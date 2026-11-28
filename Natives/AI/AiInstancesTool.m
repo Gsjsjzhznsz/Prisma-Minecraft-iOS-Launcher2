@@ -39,62 +39,13 @@
                "\n边界：若网络失败会返回错误信息，不会编造版本号。"
                "\n示例：调用后得到 [{'id':'1.21.1','type':'release'}, ...]";
     }
-    // list_instances
-    return @"列出启动器中已创建的游戏实例（即游戏目录下的版本/目录）。"
-           "\n无参数。"
-           "\n说明：每个实例项包含 profile 名称 name、gameDir、lastVersionId、当前是否选中 selected、"
-           "实例完整路径 path，以及已安装的 mods/resourcepacks/shaders/datapacks 数量（counts 子对象）。"
-           "\n数据来源为单一真实游戏根（POJAV_GAME_DIR）与 launcher_profiles.json 的 profiles。"
-           "\n边界：实例目录不存在时回退返回当前实例信息。";
+    return @"未知工具。";
 }
 
 #pragma mark - 路径与常量
 
-+ (NSString *)pojavHome {
-    const char *home = getenv("POJAV_HOME");
-    if (home && strlen(home) > 0) return @(home);
-    return [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
-}
-
-// ★ Task483：instancesDirectory / currentInstanceName 退役（instances 布局删除）
-+ (NSString *)currentInstanceName {
-    NSString *name = getPrefObject(@"general.game_directory");
-    return (name.length > 0) ? name : @"default";
-}
-
-+ (NSString *)currentGameRoot {
-    const char *root = getenv("POJAV_GAME_DIR");
-    if (root && strlen(root) > 0) return @(root);
-    return [[self pojavHome] stringByAppendingPathComponent:@"Library/Application Support/minecraft"];
-}
-
-#pragma mark - 资源计数
-
-- (NSUInteger)countOfDirectory:(NSString *)dir {
-    NSArray *items = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:nil];
-    NSUInteger count = 0;
-    for (NSString *item in items) {
-        if ([item hasPrefix:@"."]) continue;
-        count++;
-    }
-    return count;
-}
-
-- (NSDictionary *)resourceCountsForDirectory:(NSString *)gameRoot {
-    return @{
-        @"mods": @([self countOfDirectory:[gameRoot stringByAppendingPathComponent:@"mods"]]),
-        @"resourcepacks": @([self countOfDirectory:[gameRoot stringByAppendingPathComponent:@"resourcepacks"]]),
-        @"shaders": @([self countOfDirectory:[gameRoot stringByAppendingPathComponent:@"shaderpacks"]]),
-        @"datapacks": @([self countOfDirectory:[gameRoot stringByAppendingPathComponent:@"datapacks"]]),
-    };
-}
-
-- (NSString *)jsonStringFromObject:(id)object {
-    if ([NSJSONSerialization isValidJSONObject:object] == NO) return @"[]";
-    NSData *data = [NSJSONSerialization dataWithJSONObject:object options:0 error:nil];
-    if (!data) return @"[]";
-    return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-}
+// ★ Task484：list_instances 工具面随 instances 布局终局退役（list_game_versions 保形；
+//   旧 pojavHome/currentInstanceName/currentGameRoot/资源计数助手一并删除）。
 
 #pragma mark - 执行
 
@@ -114,34 +65,10 @@
         [self performListGameVersionsIncludeSnapshots:includeSnapshots completion:completion];
         return;
     }
-    if ([self.internalName isEqualToString:@"list_instances"]) {
-        [self performListInstances:completion];
-        return;
-    }
 
     NSError *err = [NSError errorWithDomain:@"AiTool" code:404
                                    userInfo:@{NSLocalizedDescriptionKey: [NSString stringWithFormat:localize(@"ai.tools.unknown_tool_fmt", nil), self.internalName]}];
     completion(nil, err);
-}
-
-#pragma mark - list_instances
-
-- (void)performListInstances:(void (^)(NSString * _Nullable result, NSError * _Nullable error))completion {
-    // ★ Task483：instances/ 多目录扫描退役——单一真实根恒为唯一条目
-    NSString *currentRoot = [[self class] currentGameRoot];
-    PLProfiles *profiles = [PLProfiles current];
-
-    NSMutableArray *entries = [NSMutableArray array];
-    [entries addObject:@{
-        @"name": [profiles selectedProfileName] ?: [[self class] currentInstanceName],
-        @"gameDir": currentRoot,
-        @"lastVersionId": [PLProfiles resolveKeyForCurrentProfile:@"lastVersionId"] ?: @"",
-        @"selected": @YES,
-        @"path": currentRoot,
-        @"counts": [self resourceCountsForDirectory:currentRoot],
-    }];
-
-    completion([self jsonStringFromObject:entries], nil);
 }
 
 #pragma mark - list_game_versions

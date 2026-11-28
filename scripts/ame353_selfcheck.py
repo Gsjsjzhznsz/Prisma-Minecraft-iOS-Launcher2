@@ -70,10 +70,10 @@ check('A2 探测卫哨（latest-* 别名短路 / 空 vid 短路 / POJAV_HOME 缺
       and 'if (![ame353_vid isKindOfClass:[NSString class]] || ame353_vid.length == 0) return nil;' in plp_code
       and 'if (ame353_home.length == 0) return nil;' in plp_code)
 
-check('A3 gameDir 展开 Task275 同口径（绝对原样 / 相对 instances/<偏好目录>/ 拼接）',
+check('A3 gameDir 展开 Task484 单根口径（绝对原样 / 相对单一真实根 minecraft/ 拼接）',
       'if ([ame353_gd isAbsolutePath]) {' in plp_code
-      and '/instances/%@/%@' in plp
-      and 'getPrefObject(@"general.game_directory")' in plp)
+      and '/minecraft/%@' in plp
+      and '/instances/%@/%@' not in plp)
 
 check('A4 祖先链近→远探测 + POJAV_HOME 必停 + GAME_DIR 锚兜底（深度 6 上限）',
       'ame353_depth < 6' in plp_code
@@ -107,8 +107,8 @@ check('B2 回读命中提前 return（defaultProfiles+[self save] 不执行 = �
 # ★Task483：扫描根随 instances 布局退役改挂单一真实数据根（POJAV_GAME_DIR）
 check('C1 单根整合包树扫描实现（<pack>/versions/<id> 目录级 + 隐藏目录跳过）',
       "- (NSDictionary *)ame_scanInstancesTreeForVersionId:(NSString *)versionId {" in idx_code
-      and 'NSString *instancesDir = [NSString stringWithUTF8String:homeC]' in idx
-      and 'Task483: 根 = 单一真实数据根' in idx
+      and 'NSString *rootDir484 = [NSString stringWithUTF8String:homeC]' in idx
+      and 'Task484: 根 = 单一真实数据根' in idx
       and '[inst hasPrefix:@"."]' in idx)
 
 check('C2 hook 顺序 ②→②\'→③（实例树在本地扫描后、Task72 磁盘兜底前）',

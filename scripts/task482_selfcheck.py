@@ -26,7 +26,7 @@ B 线（标记消费方四门）：
   B3 LauncherPrefGameDirViewController 切换入口保护（绝不 remove）
   B4 AiInstanceCreator 切换入口保护（绝不 remove + 409 如实回报）
 C 线：
-  C1 BuildTag 代际 = Task483 · 2026-11-28
+  C1 BuildTag 代际 = Task484 · 2026-11-29
   C2 Task473/ame287/Task481 三块保形（零删除）
   C3 括号平衡（四个编辑 ObjC 文件 {} 计数）
 --selftest：负样本探针 ×2（fml.toml 块剥除 / main.m 标记门剥除——判定函数必须咬人）
@@ -43,7 +43,7 @@ def rd(p):
     return (ROOT / p).read_text(encoding='utf-8')
 
 
-def run_checks(jl, mainm, prefvc, aicreator, tag):
+def run_checks(jl, mainm, prefvc, aicreator, tag):   # aicreator 形参留位（Task484 起恒空串，签名保形）
     fails = []
 
     def check(name, ok, detail=''):
@@ -99,7 +99,7 @@ def run_checks(jl, mainm, prefvc, aicreator, tag):
     check('B1-r2 main.m flatten 标记门退役反锚（单根迁移锚点移交 task483_selfcheck）',
           'ame482_flat_root' not in mainm
           and 'Task226 game-dir symlink re-pointed' not in mainm
-          and '[Task483] single-root migration done' in mainm,
+          and '[Task484] single-root migration done' in mainm,
           'main.m flatten 残留或缺 Task483 迁移锚')
 
     check('B2-r2 main.m relink 保留分支退役反锚（永不重指 instances；fail-open 原位还原除外）',
@@ -114,14 +114,13 @@ def run_checks(jl, mainm, prefvc, aicreator, tag):
           and 'ame483_singleRoot' in prefvc,
           'PrefVC 链接手术残留或缺单根锚')
 
-    check('B4-r2 切换入口(AiInstanceCreator)拒绝化反锚（创建/切换整段退役）',
-          'ame482_flatReal' not in aicreator
-          and 'single_root_rejected' in aicreator
-          and 'instances/%@' not in aicreator,
-          'AiInstanceCreator 创建路径残留')
+    check('B4-r3 切换入口(AiInstanceCreator)整文件退役反锚（★Task484 类删除）',
+          not (ROOT / 'Natives' / 'AI' / 'AiInstanceCreator.m').exists()
+          and not (ROOT / 'Natives' / 'AI' / 'AiInstanceCreator.h').exists(),
+          'AiInstanceCreator 文件应已整类删除')
 
     # ── C 线 ──
-    check('C1 BuildTag 代际', 'Task483 · 2026-11-28' in tag, 'BuildTag 未进代')
+    check('C1 BuildTag 代际', 'Task484 · 2026-11-29' in tag, 'BuildTag 未进代')
 
     check('C2 Task473/ame287/Task481 三块保形',
           '[ZL2GamePath gameDirForProfile:nil]' in jl
@@ -131,8 +130,7 @@ def run_checks(jl, mainm, prefvc, aicreator, tag):
 
     # C3 括号平衡
     for p, txt in (('JavaLauncher.m', jl), ('main.m', mainm),
-                   ('LauncherPrefGameDirViewController.m', prefvc),
-                   ('AI/AiInstanceCreator.m', aicreator)):
+                   ('LauncherPrefGameDirViewController.m', prefvc)):
         bal = txt.count('{') - txt.count('}')
         if bal != 0:
             # 排除字符串字面量干扰的粗校：全角/注释里出现花括号属正常，仅报奇偶异常
@@ -148,7 +146,7 @@ def main():
     jl = rd('Natives/JavaLauncher.m')
     mainm = rd('Natives/main.m')
     prefvc = rd('Natives/LauncherPrefGameDirViewController.m')
-    aicreator = rd('Natives/AI/AiInstanceCreator.m')
+    aicreator = ''   # ★Task484：AiInstanceCreator 整类删除
     tag = rd('Natives/BuildTag.h')
 
     if '--selftest' in args:
@@ -156,8 +154,8 @@ def main():
         jl_mut = jl.replace('earlyWindowControl = false\\n', 'XPROBE_X\n')
         f1 = run_checks(jl_mut, mainm, prefvc, aicreator, tag)
         assert any(x.startswith('A4') for x in f1), 'selftest1 失效：A4 未咬人'
-        # 探针2：剥除 main.m Task483 完成锚 → B1 必红（★483 反锚语义）
-        mainm_mut = mainm.replace('[Task483] single-root migration done', 'XPROBE_X')
+        # 探针2：剥除 main.m Task484 完成锚 → B1 必红（★484 单根迁移反锚语义）
+        mainm_mut = mainm.replace('[Task484] single-root migration done', 'XPROBE_X')
         f2 = run_checks(jl, mainm_mut, prefvc, aicreator, tag)
         assert any(x.startswith('B1') for x in f2), 'selftest2 失效：B1 未咬人'
         print('selftest 2/2 探针咬人（判定函数有效）')

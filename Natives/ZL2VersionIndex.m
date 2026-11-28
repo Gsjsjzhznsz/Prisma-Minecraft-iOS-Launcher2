@@ -303,11 +303,11 @@ NSString * const ZL2VersionIndexLogTag = @"[ZL2VersionIndex]";
     if (versionId.length == 0) return nil;
     const char *homeC = getenv("POJAV_GAME_DIR");
     if (!homeC || !*homeC) return nil;
-    NSString *instancesDir = [NSString stringWithUTF8String:homeC];   // Task483: 根 = 单一真实数据根 POJAV_GAME_DIR
+    NSString *rootDir484 = [NSString stringWithUTF8String:homeC];   // Task484: 根 = 单一真实数据根 POJAV_GAME_DIR
     NSFileManager *fileManager = [NSFileManager defaultManager];
-    for (NSString *inst in [fileManager contentsOfDirectoryAtPath:instancesDir error:nil] ?: @[]) {
+    for (NSString *inst in [fileManager contentsOfDirectoryAtPath:rootDir484 error:nil] ?: @[]) {
         if (inst.length == 0 || [inst hasPrefix:@"."]) continue;
-        NSString *cand = [[[instancesDir stringByAppendingPathComponent:inst]
+        NSString *cand = [[[rootDir484 stringByAppendingPathComponent:inst]
             stringByAppendingPathComponent:@"versions"]
             stringByAppendingPathComponent:versionId];
         BOOL isDir = NO;

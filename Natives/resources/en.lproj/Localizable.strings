@@ -3245,10 +3245,8 @@
 "ai.file.written_fmt" = "Written (%lu characters)";
 "ai.instance.created_fmt" = "Created and switched to the instance \"%@\".\nPath: %@%@";
 "ai.instance.mkdir_failed_fmt" = "Failed to create the instance directory: %@";
-"ai.instance.name_invalid" = "Parameter name is invalid";
 "ai.instance.no_loader" = "no loader";
 "ai.instance.note_fmt" = "(Note: MC %@ %@; continue with install_game_version / install_loader to install)";
-"ai.instance.param_name_required" = "Parameter name is required";
 "ai.instance.symlink_failed_fmt" = "Failed to rebuild the POJAV_GAME_DIR symlink: %@";
 "ai.instance.unspecified" = "unspecified";
 "ai.instances.manifest_failed_fmt" = "Failed to fetch the version list (both BMCLAPI and the official source are unavailable): %@";
@@ -4699,5 +4697,4 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
-"ame483.gamedir.single_root_hint" = "Single game directory is active (the instances multi-directory layout is retired); all game data now lives under Library/Application Support/minecraft";
-"ai.instance.single_root_rejected" = "Single real root is active (Task483): the instances multi-directory layout is retired; creating or switching game directories is no longer supported. Existing data has been consolidated under Library/Application Support/minecraft.";
+"ame483.gamedir.single_root_hint" = "Single game directory is active (the instances multi-directory layout is retired); all game data now lives under Documents/minecraft";

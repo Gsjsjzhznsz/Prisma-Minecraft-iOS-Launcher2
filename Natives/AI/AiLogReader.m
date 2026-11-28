@@ -67,7 +67,7 @@
     const char *home = getenv("POJAV_HOME");
     if (home && strlen(home) > 0) {
         // ★ Task483：单根兜底 = lasm（instances/<name> 拼接随布局退役）
-        return [NSString stringWithFormat:@"%s/Library/Application Support/minecraft", home];
+        return [NSString stringWithFormat:@"%s/minecraft", home];   // ★Task484：单一真实根
     }
     return [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
 }

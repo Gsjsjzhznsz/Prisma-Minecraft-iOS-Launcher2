@@ -8,8 +8,8 @@
 #import "AmeNativeMenu.h"       // Task247（T9）：伪玻璃档长按菜单 ame240 路由
 #import "LiquidGlassCompat.h"   // Task247（T9）：伪玻璃档分档判定
 
-// ★ Task483（单根终局）：instances 多实例管理页整体退役重写——单一真实数据根
-//   = lasm（Library/Application Support/minecraft），本页降级为「游戏目录」
+// ★ Task484（单根落位）：instances 多实例管理页整体退役重写——单一真实数据根
+//   = POJAV_HOME/minecraft（「文件」App 一眼可见），本页降级为「游戏目录」
 //   只读信息页：单条目展示真实根（体量统计 + 外部打开），不再列出/新建/改名/
 //   删除/切换 instances 目录（旧实现的 removeItemAtPath + 重建符号链接 =
 //   「删 instances 丢数据」直接病灶面，随 instances 布局一并退役）。
@@ -27,7 +27,7 @@
     if (gd && strlen(gd) > 0) return [NSString stringWithUTF8String:gd];
     const char *home = getenv("POJAV_HOME");
     if (home && strlen(home) > 0) {
-        return [NSString stringWithFormat:@"%s/Library/Application Support/minecraft", home];
+        return [NSString stringWithFormat:@"%s/minecraft", home];   // ★Task484：单一真实根
     }
     return [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
 }
@@ -141,7 +141,7 @@ viewForFooterInSection:(NSInteger)section
 {
     // ★ Task483：新建目录入口退役——页脚改为单一真实根说明文案
     UILabel *footer = [[UILabel alloc] init];
-    footer.text = localize(@"ame483.gamedir.single_root_hint", @"单一游戏目录已启用（instances 多目录布局已退役），游戏数据统一存放在 Library/Application Support/minecraft");
+    footer.text = localize(@"ame483.gamedir.single_root_hint", @"单一游戏目录已启用，游戏数据统一存放在 Documents/minecraft");
     footer.font = [UIFont systemFontOfSize:13];
     footer.textColor = [UIColor secondaryLabelColor];
     footer.numberOfLines = 0;

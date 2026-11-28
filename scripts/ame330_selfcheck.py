@@ -35,17 +35,25 @@ def balanced(path):
             )
 
 
-# ---- 线A：ModService 默认实例版本轴统一 ----
+# ---- 线A：ModService 默认实例版本轴统一（★Task484 退役反锚：ame329/ame330 链已删，
+#        ame329_moveEntry 原语与 ame474_promotePayloadFrom 消费方保形）----
 A = f"{ROOT}/ModService.m"
-check("A1 pass defined", A, "+ (void)ame330_unifyDefaultInstanceIntoVersionAxis {")
-check("A2 call wired into ame329 tail", A, "[ModService ame330_unifyDefaultInstanceIntoVersionAxis];")
-check("A3 plist exempted (ame329 set)", A, '@".ame269_backup", @"custom_gamedir",\n        @"launcher_preferences.plist"')
-check("A4 plist exempted (ame330 set)", A, '@"import_report.json", @".ame269_backup", @"custom_gamedir",\n        @"launcher_preferences.plist"')
-check("A5 two-layer guard", A, 'rangeOfString:@"/"].location != NSNotFound) return;')
-check("A6 ambiguity guard", A, "default-instance unify skipped")
-check("A7 marker guard", A, "无主实例绝不盲搬")
-check("A8 moveEntry reuse", A, "ame329_moveEntry(ame330_fm,")
-check("A9 anchor log", A, "[Ame330] default instance data unified into version axis")
+def anti(name, pattern):
+    checks.append(name)
+    src = open(A, encoding="utf-8").read()
+    if pattern in src:
+        failed.append(f"{name}: 退役代码残留（应已随 Task484 删除）-- pattern={pattern[:60]}")
+anti("A1-r unify pass defined 退役反锚", "+ (void)ame330_unifyDefaultInstanceIntoVersionAxis {")
+anti("A2-r ame329_unify defined 退役反锚", "+ (void)ame329_unifyInstanceDataIntoVersionAxis {")
+anti("A3-r ame474_rescue defined 退役反锚", "+ (void)ame474_rescueStrandedPayload {")
+anti("A4-r instance-axis sweep 退役反锚", "ame371_instances = [[NSString stringWithUTF8String:ame371_homeC]")
+def pos(name, pattern):
+    checks.append(name)
+    src = open(A, encoding="utf-8").read()
+    if pattern not in src:
+        failed.append(f"{name}: 保形原语缺席 -- pattern={pattern[:60]}")
+pos("A5-p ame329_moveEntry 原语保形", "static BOOL ame329_moveEntry(NSFileManager *fm, NSString *src, NSString *dstDir,")
+pos("A6-p ame474_promotePayloadFrom 保形", "+ (NSInteger)ame474_promotePayloadFrom:(NSString *)srcDir to:(NSString *)dstDir {")
 
 # ---- 线B：Runtime 首方内容自愈 ----
 B = f"{ROOT}/AmePluginRuntime.m"

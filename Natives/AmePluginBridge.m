@@ -644,7 +644,7 @@ static const NSUInteger ame317_storageMaxBytes = 4 * 1024 * 1024;
         const char *ame327_home = getenv("POJAV_HOME");
         gameDir = ame327_home
             ? [[NSString stringWithUTF8String:ame327_home]
-               stringByAppendingPathComponent:@"Library/Application Support/minecraft"]   // ★Task483：单根兜底（instances/<name> 拼接退役）
+               stringByAppendingPathComponent:@"minecraft"]   // ★Task484：单一真实根兜底
             : @"";
     }
     NSMutableDictionary *entry = [NSMutableDictionary dictionary];

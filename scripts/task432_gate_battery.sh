@@ -22,6 +22,7 @@
 #   Task479 轮 = 64 门（+task479 裸调清雷四卫/vendored MobileGL 回植门 + selftest 反向门）（+task478 闪退根修/首帧直显双面门 + selftest 反向门——88d96bc
 #     装机 'data parameter is nil' 判例：Task473 隔离布局下 ame225/ame471 裸调 JSON
 #     必缺路径抛主线程未捕获异常；MobileGL DirectVulkan 四路首帧信号全灭遮罩干等 90s）
+#   Task484 轮 = 69 门（task483 门换代 task484 + 九红门转锚：473/219/353/482/330/349）
 #   Task480 轮 = 66 门（+task480 Java 层第五雷几何候选门 + selftest 反向门——
 #     f9c9205 装机 yslnZnW 判例：ame287 alias 形态下 JVM 内 Tools.getVersionInfo
 #     经典拼串 alias/versions/<vid>/<vid>.json 双层嵌套必缺 → exit(1)）
@@ -186,11 +187,11 @@ run_py task468_self scripts/ame468_selfcheck.py --selftest
 run_py task482     scripts/task482_selfcheck.py
 run_py task482_self scripts/task482_selfcheck.py --selftest
 
-# ★Task483 单根终局（命中 instances 的代码全部删除）+ FML 致命错可见化：
-#   main.m Task483 单根迁移（rename 收编 + 空壳直删 + 残余归档 + 注册表
-#   gameDir 前缀重写）/ 启动功能链十门去 instances / PatchSVC FML 12.0.8
-#   版本守卫补丁（[FML-FATAL] 全文进日志 + exit(1)，消灭 Swing 弹窗挂死）
-run_py task483     scripts/task483_selfcheck.py
+# ★Task484 单根落位 Documents/minecraft（游戏文件夹只能在 Documents/minecraft）
+#   + 命中 instances 的代码第二轮全量删除（ame329/330/474rescue/349/371④/
+#   AiInstanceCreator/list_instances 面）+ Task473 隔离切换与 Task287 别名
+#   机制退役（FML 12 game locator versions 根硬要求，x9rnO7v 定谳 exit(1)）
+run_py task484     scripts/task484_selfcheck.py
 
 echo
 echo "════════ 电池总裁决 ════════"

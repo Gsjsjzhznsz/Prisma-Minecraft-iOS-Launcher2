@@ -82,7 +82,7 @@ static NSString * const kImportedModpacksKey = @"ImportedModpacks";
         const char *ame483_homeEnv = getenv("POJAV_HOME");
         self.customGameDir = (gameDirEnv && strlen(gameDirEnv) > 0)
             ? [NSString stringWithUTF8String:gameDirEnv]
-            : [@(ame483_homeEnv ?: ".") stringByAppendingPathComponent:@"Library/Application Support/minecraft"];
+            : [@(ame483_homeEnv ?: ".") stringByAppendingPathComponent:@"minecraft"];   // ★Task484：单一真实根
         NSFileManager *fm = [NSFileManager defaultManager];
         if (![fm fileExistsAtPath:self.customGameDir]) {
             [fm createDirectoryAtPath:self.customGameDir withIntermediateDirectories:YES attributes:nil error:nil];

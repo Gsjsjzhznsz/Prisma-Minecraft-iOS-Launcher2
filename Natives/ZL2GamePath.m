@@ -93,9 +93,10 @@
 }
 
 + (NSString *)gameDirForVersion:(NSString *)vid {
-    if (vid.length > 0 && [self isIsolationForVersion:vid]) {
-        return [self versionPathForVersion:vid];
-    }
+    // ★Task484（Task473 隔离切换退役）：FML 12 game locator 硬要求 gameDir
+    //   直接包含 versions/——隔离形态 gameDir=versions/<vid> 触发
+    //   versions/versions 嵌套 → game locator failed（mclo.gs/x9rnO7v 定谳
+    //   exit(1) 链）。恒返主根（POJAV_HOME/minecraft 扁平单根）。
     return [self gameHome];
 }
 
@@ -118,10 +119,9 @@
     if (![ame473_prof isKindOfClass:[NSDictionary class]]) ame473_prof = @{};
     NSString *ame473_vid = [ame473_prof[@"lastVersionId"] isKindOfClass:[NSString class]]
         ? ame473_prof[@"lastVersionId"] : @"";
-    // ① 版本级隔离三态（上游分支一：isolation → 版本目录）
-    if (ame473_vid.length > 0 && [self isIsolationForVersion:ame473_vid]) {
-        return [self versionPathForVersion:ame473_vid];
-    }
+    // ① ★Task484：版本级隔离切换分支退役（FML 12 game locator 硬要求
+    //   gameDir 直接包含 versions/，mclo.gs/x9rnO7v 定谳）——恒走主根；
+    //   isolationType 配置继续留存供 UI 展示，启动链不再消费。
     // ② 实例自定义路径（上游 customPath 分支同构；历史隔离形态值惰性不读）
     NSString *ame473_gd = [ame473_prof[@"gameDir"] isKindOfClass:[NSString class]]
         ? ame473_prof[@"gameDir"] : @"";
@@ -137,6 +137,9 @@
 }
 
 + (void)applyIsolationForModPackVersion:(NSString *)vid {
+    // ★Task484：整合包导入仍落 isolationType 配置（版本元数据，供版本页
+    //   展示），但启动链已不再消费（gameDirForVersion 恒主根）——payload
+    //   统一落单一真实根（POJAV_HOME/minecraft）。
     if (vid.length == 0) return;
     if ([self isolationTypeForVersion:vid] == ZL2IsolationEnable) return; // 幂等
     [self ame473_setIsolationType:ZL2IsolationEnable forVersion:vid];

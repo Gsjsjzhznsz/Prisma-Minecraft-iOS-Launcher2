@@ -3240,10 +3240,8 @@
 "ai.file.written_fmt" = "已写入（%lu 字符）";
 "ai.instance.created_fmt" = "已创建并切换到实例「%@」。\n路径：%@%@";
 "ai.instance.mkdir_failed_fmt" = "创建实例目录失败：%@";
-"ai.instance.name_invalid" = "参数 name 无效";
 "ai.instance.no_loader" = "无加载器";
 "ai.instance.note_fmt" = "（备注：MC %@ %@；请继续用 install_game_version / install_loader 安装）";
-"ai.instance.param_name_required" = "参数 name 必填";
 "ai.instance.symlink_failed_fmt" = "重建 POJAV_GAME_DIR 符号链接失败：%@";
 "ai.instance.unspecified" = "未指定";
 "ai.instances.manifest_failed_fmt" = "获取版本列表失败（BMCLAPI 与官方源均不可用）:%@";
@@ -4695,5 +4693,4 @@
 "ame477.setpg.renderer.badge_plugin" = "插件";
 "ame477.setpg.renderer.badge_builtin" = "内置";
 "ame477.repo.uninstall" = "卸载";
-"ame483.gamedir.single_root_hint" = "单一游戏目录已启用（instances 多目录布局已退役），游戏数据统一存放在 Library/Application Support/minecraft";
-"ai.instance.single_root_rejected" = "单一真实根已生效（Task483）：instances 多目录布局已退役，新建/切换游戏目录不再受支持；现有数据已统一收编到 Library/Application Support/minecraft。";
+"ame483.gamedir.single_root_hint" = "单一游戏目录已启用（instances 多目录布局已退役），游戏数据统一存放在 Documents/minecraft";

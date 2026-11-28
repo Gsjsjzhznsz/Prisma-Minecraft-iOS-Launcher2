@@ -76,33 +76,26 @@ check('B1 ZL2 全壳壁纸描边字体树级豁免（viewDidLoad ame230 + 头文
       and '#import "BackgroundManager.h"' in shell)
 
 # ══ C 线C 孤儿实例收编 ═══════════════════════════════════════
-check('C1 PLProfiles 收编方法（.h 声明 + .m 实现 + [Ame349] reconcile 日志锚）',
-      "+ (NSUInteger)ame349_reconcileOrphanInstancesLogTag:(NSString *)tag;" in plph
-      and "+ (NSUInteger)ame349_reconcileOrphanInstancesLogTag:(NSString *)tag {" in plp_code
-      and '[Ame349] reconcile(%@): scanned=%lu registered=%lu' in plp)
+check('C1-r 收编方法退役反锚（★Task484：链整链删除，实现/声明/日志锚零在场）',
+      "+ (NSUInteger)ame349_reconcileOrphanInstancesLogTag:(NSString *)tag;" not in plph
+      and "[Ame349] reconcile(%@): scanned=%lu registered=%lu" not in plp)
 
-check('C2 收编硬边界（当前游戏目录跳过 / 隐藏目录 / 真实目录 NSFileType / 空目录 / 同名或 gameDir 命中）',
-      'getPrefObject(@"general.game_directory")' in plp
-      and '[ame349_name hasPrefix:@"."]' in plp
-      and "![ame349_attrs[NSFileType] isEqualToString:NSFileTypeDirectory]" in plp_code
-      and "ame349_inner.count == 0" in plp_code
-      and '[ame349_name isEqualToString:ame349_currentGameDir]' in plp_code
-      and '[ame349_gd isEqualToString:ame349_path]' in plp_code)
+check('C2-r 收编硬边界退役反锚（ame349_* 体系符号零在场）',
+      'ame349_instancesDir' not in plp
+      and '[ame349_name isEqualToString:ame349_currentGameDir]' not in plp_code)
 
-check('C3 写入收口 applyChanges + lastVersionId 实例自带注册表回读 + 主队列 ReloadProfileList',
-      "[ame349_mgr applyChanges:" in plp_code
-      and 'stringByAppendingPathComponent:@"launcher_profiles.json"' in plp
-      and 'postNotificationName:@"ReloadProfileList" object:nil' in plp)
+check('C3-r 写入收口退役反锚（ame349_mgr applyChanges 零在场）',
+      "[ame349_mgr applyChanges:" not in plp_code)
 
-check('C4 双挂点（DataTransferService 导入收尾 tag=import + main.m 启动期 tag=startup）',
-      '[PLProfiles ame349_reconcileOrphanInstancesLogTag:@"import"]' in dt
-      and '[PLProfiles ame349_reconcileOrphanInstancesLogTag:@"startup"]' in mm
-      and mm.find("[PLProfiles updateCurrent];") < mm.find('[PLProfiles ame349_reconcileOrphanInstancesLogTag:@"startup"]'))
+check('C4-r 双挂点退役反锚（★Task484：收编链整链删除，双挂点必须零在场）',
+      '[PLProfiles ame349_reconcileOrphanInstancesLogTag:@"import"]' not in dt
+      and '[PLProfiles ame349_reconcileOrphanInstancesLogTag:@"startup"]' not in mm
+      and 'ame349_reconcileOrphanInstancesLogTag' not in plp
+      and 'ame349_reconcileOrphanInstancesLogTag' not in plph)
 
-check('C5 一代全局注册表合并（出厂默认单条闸门 + .ame349-imported 归档防复燃）',
-      '.ame349-imported' in plp
-      and "ame349_defaultOnly" in plp_code
-      and 'moveItemAtPath:ame349_legacyPath toPath:ame349_legacyArchive' in plp_code)
+check('C5-r 一代全局注册表合并退役反锚（.ame349-imported 归档机制零在场）',
+      '.ame349-imported' not in plp
+      and "ame349_defaultOnly" not in plp_code)
 
 check('D1 零新增 i18n 键（本任务设计为零词条改动）',
       'localize(@"ame349' not in dt and 'localize(@"ame349' not in shell

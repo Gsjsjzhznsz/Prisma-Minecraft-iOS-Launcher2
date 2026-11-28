@@ -485,61 +485,147 @@ void init_setupCustomControls() {
     }
 }
 
-// ★ Task483 注册表绝对路径重写：launcher_profiles.json 里 gameDir 含
-// "/instances/" 字面段（历史绝对路径任意 home 前缀形态）或以 "instances/"
-// 相对前缀的条目 → 原位重写为 lasm/<rest>（整合包 profile 全悬空防线）。
-// 同名 .ame483 备份保底（绝不删数据）。返回重写条数；文件缺席/解析失败=0。
-static NSInteger ame483_rewriteInstancesPrefixInProfiles(NSString *registryPath,
-                                                         NSString *lasmPath) {
-    if (registryPath.length == 0 || lasmPath.length == 0) return 0;
-    NSFileManager *ame483_fm = NSFileManager.defaultManager;
-    if (![ame483_fm fileExistsAtPath:registryPath]) return 0;
-    NSData *ame483_raw = [NSData dataWithContentsOfFile:registryPath];
-    if (!ame483_raw) return 0;
-    NSError *ame483_jsonErr = nil;
-    NSMutableDictionary *ame483_root = [[NSJSONSerialization JSONObjectWithData:ame483_raw
-        options:NSJSONReadingMutableContainers error:&ame483_jsonErr] mutableCopy];
-    if (!ame483_root || ![ame483_root isKindOfClass:NSDictionary.class]) return 0;
-    NSMutableDictionary *ame483_profiles = [ame483_root[@"profiles"] isKindOfClass:NSDictionary.class]
-        ? [ame483_root[@"profiles"] mutableCopy] : nil;
-    if (!ame483_profiles) return 0;
-    NSInteger ame483_changed = 0;
-    for (NSString *ame483_key in ame483_profiles.allKeys) {
-        NSMutableDictionary *ame483_p = [ame483_profiles[ame483_key] isKindOfClass:NSDictionary.class]
-            ? [ame483_profiles[ame483_key] mutableCopy] : nil;
-        if (!ame483_p) continue;
-        NSString *ame483_gd = [ame483_p[@"gameDir"] isKindOfClass:NSString.class]
-            ? ame483_p[@"gameDir"] : nil;
-        if (ame483_gd.length == 0) continue;
-        NSString *ame483_new = nil;
-        NSRange ame483_hit = [ame483_gd rangeOfString:@"/instances/" options:NSBackwardsSearch];
-        if (ame483_hit.location != NSNotFound) {
-            ame483_new = [lasmPath stringByAppendingString:
-                [ame483_gd substringFromIndex:NSMaxRange(ame483_hit) - 1]];   // 保留 '/<rest>' 尾段
-        } else if ([ame483_gd hasPrefix:@"instances/"]) {
-            ame483_new = [lasmPath stringByAppendingPathComponent:
-                [ame483_gd substringFromIndex:@"instances/".length]];
+// ★ Task484 注册表历史路径重写：launcher_profiles.json 里 gameDir 含
+// "/instances/" 字面段（历史绝对路径任意 home 前缀形态，实例名层级一并剥除）、
+// "/.ame287_forge_root" 字面段（URI-safe 别名历史形态）、以 "instances/"
+// 相对前缀、或等于/位于 lasm（Library/Application Support/minecraft，483 代
+// 旧根）之下 → 原位重写为 <root>/<tail>（整合包 profile 全悬空防线）。
+// 同名 .ame484 备份保底（绝不删数据）。返回重写条数；文件缺席/解析失败=0。
+static NSInteger ame484_rewriteLegacyPrefixInProfiles(NSString *registryPath,
+                                                      NSString *rootPath,
+                                                      NSString *lasmPath) {
+    if (registryPath.length == 0 || rootPath.length == 0) return 0;
+    NSFileManager *ame484_fm = NSFileManager.defaultManager;
+    if (![ame484_fm fileExistsAtPath:registryPath]) return 0;
+    NSData *ame484_raw = [NSData dataWithContentsOfFile:registryPath];
+    if (!ame484_raw) return 0;
+    NSError *ame484_jsonErr = nil;
+    NSMutableDictionary *ame484_doc = [[NSJSONSerialization JSONObjectWithData:ame484_raw
+        options:NSJSONReadingMutableContainers error:&ame484_jsonErr] mutableCopy];
+    if (!ame484_doc || ![ame484_doc isKindOfClass:NSDictionary.class]) return 0;
+    NSMutableDictionary *ame484_profiles = [ame484_doc[@"profiles"] isKindOfClass:NSDictionary.class]
+        ? [ame484_doc[@"profiles"] mutableCopy] : nil;
+    if (!ame484_profiles) return 0;
+    NSString *ame484_rootStd = [rootPath stringByStandardizingPath];
+    NSString *ame484_lasmStd = lasmPath.length > 0 ? [lasmPath stringByStandardizingPath] : @"";
+    NSInteger ame484_changed = 0;
+    for (NSString *ame484_key in ame484_profiles.allKeys) {
+        NSMutableDictionary *ame484_p = [ame484_profiles[ame484_key] isKindOfClass:NSDictionary.class]
+            ? [ame484_profiles[ame484_key] mutableCopy] : nil;
+        if (!ame484_p) continue;
+        NSString *ame484_gd = [ame484_p[@"gameDir"] isKindOfClass:NSString.class]
+            ? ame484_p[@"gameDir"] : nil;
+        if (ame484_gd.length == 0) continue;
+        NSString *ame484_new = nil;
+        // 判据族（互斥按序）：lasm 前缀 / instances 段（剥实例名层） / 相对 instances/ 前缀 / ame287 别名段
+        if (ame484_lasmStd.length > 0 &&
+            ([ame484_gd isEqualToString:ame484_lasmStd] ||
+             [ame484_gd hasPrefix:[ame484_lasmStd stringByAppendingString:@"/"]])) {
+            NSString *ame484_tail = [ame484_gd substringFromIndex:ame484_lasmStd.length];
+            ame484_new = ame484_tail.length > 0
+                ? [ame484_rootStd stringByAppendingString:ame484_tail]
+                : ame484_rootStd;
+        } else {
+            NSRange ame484_inst = [ame484_gd rangeOfString:@"/instances/" options:NSBackwardsSearch];
+            BOOL ame484_rel = [ame484_gd hasPrefix:@"instances/"];
+            if (ame484_inst.location != NSNotFound || ame484_rel) {
+                NSString *ame484_after = ame484_rel
+                    ? [ame484_gd substringFromIndex:@"instances/".length]
+                    : [ame484_gd substringFromIndex:NSMaxRange(ame484_inst)];
+                // 剥实例名层：instances/<id>/<tail> → 根/<tail>（收编已拉平层级）
+                NSArray *ame484_comps = [ame484_after pathComponents];
+                NSString *ame484_tail = ame484_comps.count > 1
+                    ? [ame484_after substringFromIndex:[ame484_after rangeOfString:ame484_comps[0]].location
+                                                     + ame484_comps[0].length + 1]
+                    : nil;
+                ame484_new = ame484_tail.length > 0
+                    ? [ame484_rootStd stringByAppendingPathComponent:ame484_tail]
+                    : ame484_rootStd;
+            } else {
+                NSRange ame484_ame287 = [ame484_gd rangeOfString:@"/.ame287_forge_root"];
+                if (ame484_ame287.location != NSNotFound) {
+                    NSString *ame484_tail = [ame484_gd substringFromIndex:NSMaxRange(ame484_ame287)];
+                    ame484_new = ame484_tail.length > 0
+                        ? [ame484_rootStd stringByAppendingString:ame484_tail]
+                        : ame484_rootStd;
+                }
+            }
         }
-        if (ame483_new.length == 0 || [ame483_new isEqualToString:ame483_gd]) continue;
-        ame483_p[@"gameDir"] = ame483_new;
-        ame483_profiles[ame483_key] = ame483_p;
-        ame483_changed++;
+        if (ame484_new.length == 0 || [ame484_new isEqualToString:ame484_gd]) continue;
+        ame484_p[@"gameDir"] = ame484_new;
+        ame484_profiles[ame484_key] = ame484_p;
+        ame484_changed++;
     }
-    if (ame483_changed == 0) return 0;
-    ame483_root[@"profiles"] = ame483_profiles;
-    NSData *ame483_out = [NSJSONSerialization dataWithJSONObject:ame483_root
+    if (ame484_changed == 0) return 0;
+    ame484_doc[@"profiles"] = ame484_profiles;
+    NSData *ame484_out = [NSJSONSerialization dataWithJSONObject:ame484_doc
         options:NSJSONWritingPrettyPrinted error:nil];
-    if (!ame483_out) return 0;
-    if (![ame483_fm fileExistsAtPath:[registryPath stringByAppendingString:@".ame483"]]) {
-        [ame483_fm copyItemAtPath:registryPath
-            toPath:[registryPath stringByAppendingString:@".ame483"] error:nil];
+    if (!ame484_out) return 0;
+    if (![ame484_fm fileExistsAtPath:[registryPath stringByAppendingString:@".ame484"]]) {
+        [ame484_fm copyItemAtPath:registryPath
+            toPath:[registryPath stringByAppendingString:@".ame484"] error:nil];
     }
-    if ([ame483_out writeToFile:registryPath atomically:YES]) {
-        NSLog(@"[Task483] profiles rewritten: %ld gameDir(s) re-rooted -> %@ (%@)",
-              (long)ame483_changed, lasmPath, registryPath.lastPathComponent);
-        return ame483_changed;
+    if ([ame484_out writeToFile:registryPath atomically:YES]) {
+        NSLog(@"[Task484] profiles rewritten: %ld gameDir(s) re-rooted -> %@ (%@)",
+              (long)ame484_changed, rootPath, registryPath.lastPathComponent);
+        return ame484_changed;
     }
     return 0;
+}
+
+// ★ Task484 move-if-absent 整目录收编原语：src 子项并入 dst（dst 同名在场即
+// 跳过绝不覆盖），src 搬空（仅剩隐藏条目）即摘壳。返回搬入条数。
+static NSInteger ame484_foldMoveIfAbsent(NSString *srcDir, NSString *dstDir) {
+    NSFileManager *ame484_fmf = NSFileManager.defaultManager;
+    if (![ame484_fmf fileExistsAtPath:dstDir]) {
+        [ame484_fmf createDirectoryAtPath:dstDir withIntermediateDirectories:YES attributes:nil error:nil];
+    }
+    NSInteger ame484_moved = 0;
+    for (NSString *ame484_name in [ame484_fmf contentsOfDirectoryAtPath:srcDir error:nil] ?: @[]) {
+        if (ame484_name.length == 0 || [ame484_name hasPrefix:@"."]) continue;
+        NSString *ame484_from = [srcDir stringByAppendingPathComponent:ame484_name];
+        NSString *ame484_to = [dstDir stringByAppendingPathComponent:ame484_name];
+        if ([ame484_fmf fileExistsAtPath:ame484_to]) continue;
+        if ([ame484_fmf moveItemAtPath:ame484_from toPath:ame484_to error:nil]) ame484_moved++;
+    }
+    NSArray *ame484_left = [ame484_fmf contentsOfDirectoryAtPath:srcDir error:nil] ?: @[];
+    BOOL ame484_empty = YES;
+    for (NSString *ame484_l in ame484_left) {
+        if (![ame484_l hasPrefix:@"."]) { ame484_empty = NO; break; }
+    }
+    if (ame484_empty) [ame484_fmf removeItemAtPath:srcDir error:nil];
+    return ame484_moved;
+}
+
+// ★ Task484 版本隔离形态数据上提（Task322 game/ 扁平化同族）：根下
+// versions/<vid>/ 内的游戏内容项 move-if-absent 上提到根（jar/json/prisma/
+// native/logs 不动）——安卓 Pojav 扁平布局同构；FML 12 game locator 硬要求
+// gameDir 必须直接包含 versions/，隔离形态 gameDir=versions/<vid> 是
+// x9rnO7v 定谳的 "game locator failed" 根因面。
+static NSInteger ame484_promoteIsolationPayload(NSString *rootPath) {
+    NSFileManager *ame484_fmp = NSFileManager.defaultManager;
+    NSString *ame484_versions = [rootPath stringByAppendingPathComponent:@"versions"];
+    NSArray<NSString *> *ame484_items = @[
+        @"mods", @"saves", @"config", @"resourcepacks", @"shaderpacks",
+        @"screenshots", @"crash-reports", @"options.txt",
+        @"servers.dat", @"servers.dat_old", @"usercache.json",
+        @"hotbar.nbt", @"realms_persistence.json",
+    ];
+    NSInteger ame484_promoted = 0;
+    for (NSString *ame484_vid in [ame484_fmp contentsOfDirectoryAtPath:ame484_versions error:nil] ?: @[]) {
+        if ([ame484_vid hasPrefix:@"."]) continue;
+        NSString *ame484_vd = [ame484_versions stringByAppendingPathComponent:ame484_vid];
+        BOOL ame484_isDir = NO;
+        if (![ame484_fmp fileExistsAtPath:ame484_vd isDirectory:&ame484_isDir] || !ame484_isDir) continue;
+        for (NSString *ame484_item in ame484_items) {
+            NSString *ame484_from = [ame484_vd stringByAppendingPathComponent:ame484_item];
+            if (![ame484_fmp fileExistsAtPath:ame484_from]) continue;
+            NSString *ame484_to = [rootPath stringByAppendingPathComponent:ame484_item];
+            if ([ame484_fmp fileExistsAtPath:ame484_to]) continue;   // 根在场即权威，绝不覆盖
+            if ([ame484_fmp moveItemAtPath:ame484_from toPath:ame484_to error:nil]) ame484_promoted++;
+        }
+    }
+    return ame484_promoted;
 }
 
 void init_setupMultiDir() {
@@ -556,155 +642,100 @@ void init_setupMultiDir() {
     NSString *lasmPath = [NSString stringWithFormat:@"%s/Library/Application Support/minecraft", home];
 
 
-    // ★ Task483：instances/ 不再预建（单一真实根政策， instances 目录永不重建）
+    // ★ Task484：单一真实根 = POJAV_HOME/minecraft（无空格、「文件」App 一眼
+    //   可见、URI-safe 别名机制整体退役）。instances 永不重建；lasm /
+    //   .ame287_forge_root / instances 存量一次性收编。
+    NSString *ame484_rootPath = [NSString stringWithFormat:@"%s/minecraft", home];
+    [fm createDirectoryAtPath:ame484_rootPath
+       withIntermediateDirectories:YES attributes:nil error:nil];
     NSArray *dirsToCreate = @[
         [NSString stringWithFormat:@"%s/.demo", home],
         [NSString stringWithFormat:@"%s/java_runtimes", home],
-        lasmPath.stringByDeletingLastPathComponent
     ];
     for (NSString *dir in dirsToCreate) {
         [fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
     }
-    // ★ Task483（单根终局，用户指令：命中 instances 的代码全部删除）：
-    //   病历（用户三轮复诉 + 装机 147a119 latestlog 21:22 实锚链）：Task226 每次
-    //   pre-init 把 lasm 链接重指 instances/default（="程序自动重建 instances"
-    //   本体）+ Task479/481 把版本根发布到 instances/default（="删 instances 即
-    //   丢数据"本体）+ Task482-A flatten 因绝对符号链接目标被二次拼接
-    //   （'Application Support/private/var/mobile/...' 废路）target-not-instances
-    //   跳过 = 拆链从未执行。本轮把命中 instances 的机制代码全部退役：
-    //   Task316 调用 + Task226 整段（本文件）/ Task482-A + Task331（JavaLauncher.m）
-    //   / FileLayoutService ame316 迁移体同批删除。
-    //   终局架构：<home>/Library/Application Support/minecraft（lasm）=【单一真实
-    //   数据根】（安卓 Pojav 扁平布局同构）；.ame287_forge_root 仅存 Forge URI-safe
-    //   空格别名；instances 目录迁移后删除、永不重建。
-    //   迁移规则（绝不丢数据）：
-    //     ① lasm 为符号链接 → 解析物理目标；摘链接；rename 物理树 → lasm（同卷
-    //        原子）；占用/失败 → 恢复链接 fail-open 下轮重试；
-    //     ② instances/ 残余（仅 lasm 已为真实目录时）：非空 → 整目录 move 到
-    //        lasm/<name>（整合包 profile gameDir 绝对路径经 ③ 重写后仍成立）；
-    //        同名冲突 move-if-absent 合并摘壳；空壳直接删除（装机判例 modrinth_*
-    //        空壳 = ParseJSON 噪声源）；instances/ 摘空后删除；异常残留 → 整目录
-    //        归档 instances_retired-<ts>（出游戏路径，绝不回流）；
-    //     ③ launcher_profiles.json gameDir 含 "/instances/" 字面段/前缀 → 原位
-    //        重写为 lasm/<rest>（.ame483 备份保底）；
-    //     ④ 幂等：lasm 真实且 instances/ 缺席 → 零动作（首至落 .ame483_single_root）。
-    //   验证锚点（下一轮 latestlog）：首轮 [Task483] single-root migration 行在
-    //   场；次轮全日志零 instances 数据路径、零 Task226 re-point 行。
-    {
-        NSString *ame483_home = @(home ?: "");   // ★r1：home 是 const char *，ObjC 消息须走 NSString（CI 8435 判例）
-        NSString *ame483_inst = [ame483_home stringByAppendingPathComponent:@"instances"];
-        NSString *ame483_marker = [ame483_home stringByAppendingPathComponent:@".ame483_single_root"];
-        BOOL ame483_lasmIsLink = NO;
-        NSDictionary *ame483_lasmAttrs = [fm attributesOfItemAtPath:lasmPath error:nil];
-        if (ame483_lasmAttrs && [ame483_lasmAttrs fileType] == NSFileTypeSymbolicLink) ame483_lasmIsLink = YES;
-        BOOL ame483_instExists = [fm fileExistsAtPath:ame483_inst];
-        if (!ame483_lasmIsLink && !ame483_instExists) {
-            // ④ 幂等直通：单根已达成
-            if (![fm fileExistsAtPath:ame483_marker]) {
-                [@"" writeToFile:ame483_marker atomically:YES encoding:NSUTF8StringEncoding error:nil];
-                NSLog(@"[Task483] single-root marker written -> %@", ame483_marker);
+    @try {
+        NSFileManager *ame484_mfm = [NSFileManager defaultManager];
+        NSString *ame484_marker = [ame484_rootPath stringByAppendingPathComponent:@".ame484_single_root"];
+        NSString *ame484_aliasPath = [NSString stringWithFormat:@"%s/.ame287_forge_root", home];
+        NSString *ame484_instPath = [@(home ?: "") stringByAppendingPathComponent:@"instances"];
+        NSString *ame484_oldMarker = [@(home ?: "") stringByAppendingPathComponent:@".ame483_single_root"];
+        BOOL ame484_sourcesPresent =
+            [ame484_mfm fileExistsAtPath:lasmPath] ||
+            [ame484_mfm fileExistsAtPath:ame484_aliasPath] ||
+            [ame484_mfm fileExistsAtPath:ame484_instPath];
+        if (!ame484_sourcesPresent) {
+            // 幂等直通：单根已达成
+            if (![ame484_mfm fileExistsAtPath:ame484_marker]) {
+                [@"" writeToFile:ame484_marker atomically:YES encoding:NSUTF8StringEncoding error:nil];
+                NSLog(@"[Task484] single-root marker written -> %@", ame484_marker);
             }
+            [ame484_mfm removeItemAtPath:ame484_oldMarker error:nil];   // 旧代 marker 清理
         } else {
-            @try {
-                NSInteger ame483_flattened = 0, ame483_absorbed = 0, ame483_removed = 0, ame483_profiles = 0;
-                // ① 拆链接：物理树 rename 回 lasm（同卷原子，绝不拷贝）
-                if (ame483_lasmIsLink) {
-                    NSString *ame483_phys = [lasmPath stringByResolvingSymlinksInPath] ?: @"";
-                    [fm removeItemAtPath:lasmPath error:nil];
-                    BOOL ame483_renamed = NO;
-                    if (![fm fileExistsAtPath:lasmPath]
-                            && ame483_phys.length > 0
-                            && ![ame483_phys isEqualToString:lasmPath]
-                            && [fm fileExistsAtPath:ame483_phys]) {
-                        ame483_renamed = [fm moveItemAtPath:ame483_phys toPath:lasmPath error:nil];
-                    }
-                    if (ame483_renamed) {
-                        ame483_flattened++;
-                        NSLog(@"[Task483] single-root migration: physical tree renamed -> %@ (was %@)", lasmPath, ame483_phys);
-                    } else if (![fm fileExistsAtPath:lasmPath]) {
-                        NSLog(@"[Task483] single-root migration: link removed (physical tree absent or move failed) -> %@", ame483_phys);
-                    } else {
-                        // lasm 被异常占用：恢复链接保数据可见（fail-open，下轮重试）
-                        [fm createSymbolicLinkAtPath:lasmPath withDestinationPath:ame483_phys error:nil];
-                        NSLog(@"[Task483] single-root migration: lasm occupied -- link restored (fail-open)");
-                    }
-                }
-                // ② instances/ 残余收编（仅 lasm 已为真实目录时执行，防写穿链接）
-                NSDictionary *ame483_lasmAttrs2 = [fm attributesOfItemAtPath:lasmPath error:nil];
-                BOOL ame483_lasmReal = ame483_lasmAttrs2 && [ame483_lasmAttrs2 fileType] != NSFileTypeSymbolicLink;
-                if (ame483_lasmReal && [fm fileExistsAtPath:ame483_inst]) {
-                    for (NSString *ame483_name in [fm contentsOfDirectoryAtPath:ame483_inst error:nil] ?: @[]) {
-                        if (ame483_name.length == 0 || [ame483_name hasPrefix:@"."]) continue;
-                        NSString *ame483_src = [ame483_inst stringByAppendingPathComponent:ame483_name];
-                        NSString *ame483_dst = [lasmPath stringByAppendingPathComponent:ame483_name];
-                        NSArray *ame483_inner = [fm contentsOfDirectoryAtPath:ame483_src error:nil] ?: @[];
-                        if (ame483_inner.count == 0) {
-                            // 空壳直删（modrinth_* 壳 = ParseJSON 噪声源；空目录零数据）
-                            if ([fm removeItemAtPath:ame483_src error:nil]) ame483_removed++;
-                            continue;
-                        }
-                        if (![fm fileExistsAtPath:ame483_dst]) {
-                            if ([fm moveItemAtPath:ame483_src toPath:ame483_dst error:nil]) ame483_absorbed++;
-                            continue;
-                        }
-                        // 同名冲突：move-if-absent 逐条合并后摘壳（绝不覆盖）
-                        NSInteger ame483_merged = 0;
-                        for (NSString *ame483_item in ame483_inner) {
-                            NSString *ame483_from = [ame483_src stringByAppendingPathComponent:ame483_item];
-                            NSString *ame483_to = [ame483_dst stringByAppendingPathComponent:ame483_item];
-                            if ([fm fileExistsAtPath:ame483_to]) continue;
-                            if ([fm moveItemAtPath:ame483_from toPath:ame483_to error:nil]) ame483_merged++;
-                        }
-                        NSArray *ame483_left = [fm contentsOfDirectoryAtPath:ame483_src error:nil] ?: @[];
-                        if (ame483_left.count == 0 && [fm removeItemAtPath:ame483_src error:nil]) {
-                            ame483_absorbed++;
-                            NSLog(@"[Task483] single-root migration: merged %@ (%ld items, no overwrite)", ame483_name, (long)ame483_merged);
-                        } else {
-                            NSLog(@"[Task483] single-root migration: leftover residue kept at %@ (no data loss)", ame483_src);
-                        }
-                    }
-                    NSArray *ame483_residue = [fm contentsOfDirectoryAtPath:ame483_inst error:nil] ?: @[];
-                    if (ame483_residue.count == 0) {
-                        if ([fm removeItemAtPath:ame483_inst error:nil]) {
-                            NSLog(@"[Task483] single-root migration: instances dir removed (data lives solely under %@)", lasmPath);
-                        }
-                    } else {
-                        NSString *ame483_ts = [NSString stringWithFormat:@"%f", [NSDate date].timeIntervalSince1970];
-                        ame483_ts = [ame483_ts stringByReplacingOccurrencesOfString:@"." withString:@""];
-                        NSString *ame483_archive = [ame483_home stringByAppendingPathComponent:
-                            [NSString stringWithFormat:@"instances_retired-%@", ame483_ts]];
-                        [fm removeItemAtPath:ame483_archive error:nil];
-                        if ([fm moveItemAtPath:ame483_inst toPath:ame483_archive error:nil]) {
-                            NSLog(@"[Task483] single-root migration: residue archived -> %@ (out of game path, never recreated)", ame483_archive);
-                        }
-                    }
-                    // ③ 注册表绝对路径重写（现役注册表 + 一层整合包注册表）
-                    ame483_profiles = ame483_rewriteInstancesPrefixInProfiles(
-                        [lasmPath stringByAppendingPathComponent:@"launcher_profiles.json"], lasmPath);
-                    for (NSString *ame483_pack in [fm contentsOfDirectoryAtPath:lasmPath error:nil] ?: @[]) {
-                        if ([ame483_pack hasPrefix:@"."]) continue;
-                        NSString *ame483_packReg = [[lasmPath stringByAppendingPathComponent:ame483_pack]
-                            stringByAppendingPathComponent:@"launcher_profiles.json"];
-                        ame483_profiles += ame483_rewriteInstancesPrefixInProfiles(ame483_packReg, lasmPath);
-                    }
-                }
-                [@"" writeToFile:ame483_marker atomically:YES encoding:NSUTF8StringEncoding error:nil];
-                NSLog(@"[Task483] single-root migration done: flattened=%ld absorbed=%ld removed=%ld profilesRewritten=%ld",
-                      (long)ame483_flattened, (long)ame483_absorbed, (long)ame483_removed, (long)ame483_profiles);
-            } @catch (NSException *ame483_e) {
-                NSLog(@"[Task483] single-root migration exception %@ (%@) -- continuing", ame483_e.name, ame483_e.reason);
+            NSInteger ame484_foldedLasm = 0, ame484_foldedAlias = 0, ame484_foldedInst = 0;
+            NSInteger ame484_promoted = 0, ame484_profiles = 0;
+            // ① 可见别名链摘除（minecraft 曾为 Task319 别名 → 数据实体在 lasm）
+            NSString *ame484_rootLink = [ame484_mfm destinationOfSymbolicLinkAtPath:ame484_rootPath error:nil];
+            if (ame484_rootLink.length > 0) {
+                [ame484_mfm removeItemAtPath:ame484_rootPath error:nil];
+                [ame484_mfm createDirectoryAtPath:ame484_rootPath withIntermediateDirectories:YES attributes:nil error:nil];
+                NSLog(@"[Task484] single-root migration: visible alias link dissolved (was -> %@)", ame484_rootLink);
             }
+            // ② lasm 收编（483 代旧根；符号链接摘链，真实目录 move-if-absent 并入）
+            if ([ame484_mfm fileExistsAtPath:lasmPath]) {
+                NSDictionary *ame484_lasmAttrs = [ame484_mfm attributesOfItemAtPath:lasmPath error:nil];
+                if (ame484_lasmAttrs && [ame484_lasmAttrs fileType] == NSFileTypeSymbolicLink) {
+                    [ame484_mfm removeItemAtPath:lasmPath error:nil];
+                    NSLog(@"[Task484] single-root migration: lasm alias link removed");
+                } else {
+                    ame484_foldedLasm = ame484_foldMoveIfAbsent(lasmPath, ame484_rootPath);
+                    NSLog(@"[Task484] single-root migration: lasm folded (%ld item(s) moved, no overwrite)", (long)ame484_foldedLasm);
+                }
+            }
+            // ③ 版本隔离形态数据上提（versions/<vid> 内容项 → 根）
+            ame484_promoted = ame484_promoteIsolationPayload(ame484_rootPath);
+            if (ame484_promoted > 0) {
+                NSLog(@"[Task484] single-root migration: isolation payload promoted up (%ld item(s))", (long)ame484_promoted);
+            }
+            // ④ .ame287_forge_root 退役：符号链接摘链；真实目录 move-if-absent 并入
+            if ([ame484_mfm fileExistsAtPath:ame484_aliasPath]) {
+                NSDictionary *ame484_aliasAttrs = [ame484_mfm attributesOfItemAtPath:ame484_aliasPath error:nil];
+                if (ame484_aliasAttrs && [ame484_aliasAttrs fileType] == NSFileTypeSymbolicLink) {
+                    [ame484_mfm removeItemAtPath:ame484_aliasPath error:nil];
+                    NSLog(@"[Task484] single-root migration: forge alias link removed");
+                } else {
+                    ame484_foldedAlias = ame484_foldMoveIfAbsent(ame484_aliasPath, ame484_rootPath);
+                    NSLog(@"[Task484] single-root migration: forge alias dir folded (%ld item(s))", (long)ame484_foldedAlias);
+                }
+            }
+            // ⑤ instances 残余收编（≤482 老设备升级链；空壳直删；摘空即删）
+            if ([ame484_mfm fileExistsAtPath:ame484_instPath]) {
+                ame484_foldedInst = ame484_foldMoveIfAbsent(ame484_instPath, ame484_rootPath);
+                NSLog(@"[Task484] single-root migration: instances folded (%ld item(s) moved)", (long)ame484_foldedInst);
+            }
+            // ⑥ 注册表历史路径重写（现役 + 一层整合包注册表遍）
+            ame484_profiles = ame484_rewriteLegacyPrefixInProfiles(
+                [ame484_rootPath stringByAppendingPathComponent:@"launcher_profiles.json"],
+                ame484_rootPath, lasmPath);
+            for (NSString *ame484_pack in [ame484_mfm contentsOfDirectoryAtPath:ame484_rootPath error:nil] ?: @[]) {
+                if ([ame484_pack hasPrefix:@"."]) continue;
+                NSString *ame484_packReg = [[ame484_rootPath stringByAppendingPathComponent:ame484_pack]
+                    stringByAppendingPathComponent:@"launcher_profiles.json"];
+                ame484_profiles += ame484_rewriteLegacyPrefixInProfiles(ame484_packReg, ame484_rootPath, lasmPath);
+            }
+            // ⑦ 收尾：marker 落根 + 旧代 marker 清理（instances_retired-* 归档绝不回流）
+            [@"" writeToFile:ame484_marker atomically:YES encoding:NSUTF8StringEncoding error:nil];
+            [ame484_mfm removeItemAtPath:ame484_oldMarker error:nil];
+            NSLog(@"[Task484] single-root migration done: lasm=%ld alias=%ld instances=%ld promoted=%ld profiles=%ld root=%@",
+                  (long)ame484_foldedLasm, (long)ame484_foldedAlias, (long)ame484_foldedInst,
+                  (long)ame484_promoted, (long)ame484_profiles, ame484_rootPath);
         }
+    } @catch (NSException *ame484_e) {
+        NSLog(@"[Task484] single-root migration exception %@ (%@) -- continuing", ame484_e.name, ame484_e.reason);
     }
-    // ★ Task318 → Task319/320 升级：原「minecraft 可见别名折中」（单条链接）已
-    //   升级为完整 PCL 风格顶层布局三件套 —— .minecraft（游戏目录，桌面生态
-    //   语义）+ Prisma2/（启动器数据：plugins/AI；Task319 曾定名 PCL，Task320
-    //   用户拍板改名 Prisma2）+ minecraft（「文件」App 可见别名，iOS 隐藏点前缀
-    //   的兜底），全部移交 init_setupPCLLayout() 统一管理（见下）。保留纪律：
-    //   数据导出链对符号链接跳过（DataTransferService skip symlink），不会双份
-    //   打包；Java 侧全走 POJAV_GAME_DIR 环境变量，零感知。
-    [fm changeCurrentDirectoryPath:lasmPath];
-    setenv("POJAV_GAME_DIR", lasmPath.UTF8String, 1);
+    [fm changeCurrentDirectoryPath:ame484_rootPath];
+    setenv("POJAV_GAME_DIR", ame484_rootPath.UTF8String, 1);
 }
 
 // ★ Task319/320（PCL 风格文件布局）：Plain Craft Launcher 顶层观感 = 启动器本体
@@ -896,11 +927,20 @@ void init_setupPCLLayout() {
         }
     }
 
-    // —— 5) .minecraft 顶层符号链接 → Task226 游戏目录链（三态保护：
-    //        ① 符号链接 → 幂等重指；② 真实目录/文件（用户自建）→ 不动不删；
-    //        ③ 缺失 → 创建）
-    NSString *lasmPath = [NSString stringWithFormat:@"%s/Library/Application Support/minecraft",
-                          getenv("POJAV_HOME") ?: ""];
+    // —— 5/6) ★Task484：单根落位后顶层布局收敛 —— minecraft = 单一真实根
+    //   （「文件」App 一眼可见，绝不再做别名手术）；.minecraft 保留为指向
+    //    minecraft 的唯一别名（桌面工具链硬编码 .minecraft 的兼容兜底）。
+    //    旧「minecraft 别名 → .minecraft → 游戏目录链」三级链整体退役。
+    NSString *ame484_rootLinkPath = [NSString stringWithFormat:@"%s/minecraft",
+                                     getenv("POJAV_HOME") ?: ""];
+    if (![fm fileExistsAtPath:ame484_rootLinkPath]) {
+        [fm createDirectoryAtPath:ame484_rootLinkPath withIntermediateDirectories:YES attributes:nil error:nil];
+    } else if ([fm destinationOfSymbolicLinkAtPath:ame484_rootLinkPath error:nil].length > 0) {
+        // 兜底：Task484 迁移未及的符号链接形态（理论上 setupMultiDir 已摘）
+        [fm removeItemAtPath:ame484_rootLinkPath error:nil];
+        [fm createDirectoryAtPath:ame484_rootLinkPath withIntermediateDirectories:YES attributes:nil error:nil];
+        NSLog(@"[Pre-init] Task484: minecraft symlink residue dissolved -> real dir");
+    }
     NSString *dotMC = [home stringByAppendingPathComponent:@".minecraft"];
     NSDictionary *dAttrs = [fm attributesOfItemAtPath:dotMC error:nil];
     if (dAttrs) {
@@ -909,31 +949,16 @@ void init_setupPCLLayout() {
             NSString *resolvedCur = cur.length
                 ? [[dotMC.stringByDeletingLastPathComponent stringByAppendingPathComponent:cur]
                    stringByResolvingSymlinksInPath] : @"";
-            if (![resolvedCur isEqualToString:lasmPath.stringByResolvingSymlinksInPath]) {
+            if (![resolvedCur isEqualToString:[ame484_rootLinkPath stringByResolvingSymlinksInPath]]) {
                 [fm removeItemAtPath:dotMC error:nil];
-                [fm createSymbolicLinkAtPath:dotMC withDestinationPath:lasmPath error:nil];
-                NSLog(@"[Pre-init] Task319: .minecraft re-pointed to game dir");
+                [fm createSymbolicLinkAtPath:dotMC withDestinationPath:@"minecraft" error:nil];
+                NSLog(@"[Pre-init] Task484: .minecraft alias re-pointed to single real root minecraft/");
             }
         }
         // 真实目录/文件：绝不覆盖用户数据
     } else {
-        [fm createSymbolicLinkAtPath:dotMC withDestinationPath:lasmPath error:nil];
-        NSLog(@"[Pre-init] Task319: .minecraft created -> game dir (PCL desktop semantics)");
-    }
-
-    // —— 6) minecraft 可见别名 → .minecraft（iOS「文件」App 隐藏点前缀的可见
-    //        兜底；.minecraft 因用户真实目录保护未能接管时回退指游戏目录链）
-    NSString *aliasLink = [home stringByAppendingPathComponent:@"minecraft"];
-    NSDictionary *aliasAttrs = [fm attributesOfItemAtPath:aliasLink error:nil];
-    if (aliasAttrs && [aliasAttrs fileType] != NSFileTypeSymbolicLink) return; // 用户自建：不动
-    BOOL dotMCUsable = dAttrs && [dAttrs fileType] == NSFileTypeSymbolicLink;
-    NSString *wantTarget = dotMCUsable ? @".minecraft" : lasmPath;
-    NSString *curAlias = aliasAttrs
-        ? ([fm destinationOfSymbolicLinkAtPath:aliasLink error:nil] ?: @"") : @"";
-    if (![curAlias isEqualToString:wantTarget]) {
-        if (aliasAttrs) [fm removeItemAtPath:aliasLink error:nil];
-        [fm createSymbolicLinkAtPath:aliasLink withDestinationPath:wantTarget error:nil];
-        NSLog(@"[Pre-init] Task319: minecraft alias -> %@ (Files-app visible entry)", wantTarget);
+        [fm createSymbolicLinkAtPath:dotMC withDestinationPath:@"minecraft" error:nil];
+        NSLog(@"[Pre-init] Task484: .minecraft created -> single real root minecraft/ (desktop tools semantics)");
     }
 }
 
@@ -1228,23 +1253,6 @@ int main(int argc, char *argv[]) {
     // updateCurrent 之前，profile 解析拿到的即迁移后的值）。
     ame212_migrateHolyGl4es();
     [PLProfiles updateCurrent];
-    // ★ Task349：启动期孤儿实例收编（与导入收尾同源，幂等只增）——存量设备上
-    //   由旧构建导入/迁移落位的 instances/ 目录（无注册表条目）在此一次性进
-    //   实例列表，无需重新导入。装机锚点 "[Ame349] reconcile(startup): ..."。
-    @try {
-        [PLProfiles ame349_reconcileOrphanInstancesLogTag:@"startup"];
-    } @catch (NSException *ame349_e) {
-        NSLog(@"[Pre-init] Task349: instance reconcile exception (%@)", ame349_e);
-    }
-    // ★ Task474：存量搁浅 payload 对账（ZL2 单入口第十面收尾）——Task473 补齐
-    //   导入写面之前落位 instances/<id>/ 根级的整合包内容（mods/config/存档
-    //   等，装机 4da7866 实锤 50 mod 全部下载成功但扫描根 jars=0）在此一次性
-    //   搬进 ZL2 解析根。幂等自愈；装机锚点 "[Ame474] rescued ..."。
-    @try {
-        [ModService ame474_rescueStrandedPayload];
-    } @catch (NSException *ame474_e) {
-        NSLog(@"[Pre-init] Task474: stranded payload rescue exception (%@)", ame474_e);
-    }
     init_setupAccounts();
     init_setupCustomControls();
     init_exportJIT26Script();

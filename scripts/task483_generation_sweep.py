@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """★Task483 换代重锚 sweep —— 门禁日期字面量族 Task482 · 2026-11-28 →
-Task483 · 2026-11-28（Task480 轮同款脚本家族的幂等重放）。
+Task484 · 2026-11-29（Task480 轮同款脚本家族的幂等重放）。
 
 范围：scripts/ 下 .py/.sh 全量（除 task470_artifact_verify.py——V3/V4 已在本轮
 单独手术：V3 在场翻转 + V4 退役清单补 482，避免 sweep 二次翻转 V4
@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 OLD = "Task482 · 2026-11-28"
-NEW = "Task483 · 2026-11-28"
+NEW = "Task484 · 2026-11-29"
 PREFIX_OLD = '@"Task482 · '
 PREFIX_NEW = '@"Task483 · '
 SKIP = {"task483_generation_sweep.py", "task470_artifact_verify.py"}

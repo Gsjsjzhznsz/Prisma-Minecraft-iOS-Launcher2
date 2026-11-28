@@ -2,10 +2,10 @@
 //  FileLayoutService.m
 //  Amethyst
 //
-//  ★ Task483（单根终局）：ame316 instances 布局迁移体（共享核心去重/整合包
+//  ★ Task484（单根落位）：ame316 instances 布局迁移体（共享核心去重/整合包
 //  实例扁平化/profile 重写）已随 instances 布局整体退役删除——单一真实数据根
-//  = lasm（Library/Application Support/minecraft），instances 目录永不重建，
-//  存量收编由 main.m Task483 单根迁移承担。本文件仅保留跨启动器导入器。
+//  = POJAV_HOME/minecraft（Task483 代的 lasm 旧根由 main.m Task484 迁移收编），
+//  instances 目录永不重建。本文件仅保留跨启动器导入器。
 //  核心不变量：
 //  - 导入只做 copy-if-absent，源目录只读不写；
 //  - 任何一步异常记日志后继续（不因单目录损坏阻塞启动）。
@@ -35,7 +35,7 @@
     const char *gd = getenv("POJAV_GAME_DIR");
     if (gd && strlen(gd) > 0) return @(gd);
     NSString *home = @(getenv("POJAV_HOME") ?: "");
-    return [home stringByAppendingPathComponent:@"Library/Application Support/minecraft"];
+    return [home stringByAppendingPathComponent:@"minecraft"];   // ★Task484：单一真实根
 }
 
 + (NSString *)ame316_importExternalLauncherFolder:(NSURL *)folderURL error:(NSError **)error {

@@ -416,7 +416,7 @@ NSString *const NeoForgeDirectInstallerErrorDomain = @"NeoForgeDirectInstallerEr
 #pragma mark - Helpers
 
 // 游戏目录：与 JavaLauncher.m 中 [launchTarget isKindOfClass:NSDictionary.class] 分支保持一致
-// 即 $POJAV_HOME/instances/<general.game_directory>/<profile.gameDir>
+// Task484：即单一真实根 $POJAV_HOME/minecraft（历史注释保留任务溯源）
 // 但直装时还没有 profile，无法读 gameDir，使用默认 "."
 + (NSString *)gameDirectory {
     const char *env = getenv("POJAV_GAME_DIR");

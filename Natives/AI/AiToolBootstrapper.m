@@ -16,7 +16,6 @@
 #import "AiTodoTool.h"
 #import "AiSleepTool.h"
 #import "AiDownloadProbe.h"
-#import "AiInstanceCreator.h"
 #import "AiPluginWriterTool.h"   // Task327：AI 写插件（create_plugin）
 #import "AiPluginDocsTool.h"     // ★ Task365：插件全量 API 参考按需加载（get_plugin_docs）
 
@@ -27,9 +26,8 @@
 
     // ===== 3a 阶段内置工具 =====
 
-    // 实例/版本工具（list_instances、list_game_versions）
-    [registry registerTool:[[AiInstancesTool alloc] initWithName:@"list_instances"]];
-    [registry registerTool:[[AiInstancesTool alloc] initWithName:@"list_game_versions"]];
+    // 版本工具（list_game_versions；★Task484 实例清单工具面随布局终局退役）
+        [registry registerTool:[[AiInstancesTool alloc] initWithName:@"list_game_versions"]];
 
     // 日志读取工具（read_latest_log、read_crash_report）
     [registry registerTool:[[AiLogReader alloc] initWithName:@"read_latest_log"]];
@@ -90,8 +88,7 @@
     [registry registerTool:[[AiSleepTool alloc] init]];
 
     // 新建游戏目录实例（ControlledWrite）
-    [registry registerTool:[[AiInstanceCreator alloc] init]];
-
+    
     // ★ Task327：AI 写插件（create_plugin，ControlledWrite）——对话产出
     //   manifest+main.js，校验落盘+首装授权+即时装载，效果见 设置→插件功能
     [registry registerTool:[[AiPluginWriterTool alloc] init]];

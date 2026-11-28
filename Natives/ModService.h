@@ -77,12 +77,6 @@ typedef void(^ModDownloadHandler)(NSError * _Nullable error); // Added for downl
 + (NSInteger)ame474_promotePayloadFrom:(nullable NSString *)srcDir
                                     to:(nullable NSString *)dstDir;
 
-/// ★Task474：存量搁浅对账（启动期幂等自愈）——Task473 九面路由补齐导入
-/// 写面之前落位 instances/<id>/ 根级的整合包 payload（装机 4da7866 实锤：
-/// 50/50 mod 下载成功但三个扫描根 jars=0），此处按 profile.gameDir 归属
-/// 判据（无主不盲搬，ame329 家法）一次性搬进 ZL2 解析根，搬后空壳摘除。
-/// 装机锚点 "[Ame474] rescued ..."。
-+ (void)ame474_rescueStrandedPayload;
 
 @end
 

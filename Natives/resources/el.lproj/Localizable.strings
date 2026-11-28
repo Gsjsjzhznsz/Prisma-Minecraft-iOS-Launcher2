@@ -274,10 +274,8 @@
 "ai.file.written_fmt" = "Written (%lu characters)";
 "ai.instance.created_fmt" = "Created and switched to the instance \"%@\".\nPath: %@%@";
 "ai.instance.mkdir_failed_fmt" = "Failed to create the instance directory: %@";
-"ai.instance.name_invalid" = "Parameter name is invalid";
 "ai.instance.no_loader" = "no loader";
 "ai.instance.note_fmt" = "(Note: MC %@ %@; continue with install_game_version / install_loader to install)";
-"ai.instance.param_name_required" = "Parameter name is required";
 "ai.instance.symlink_failed_fmt" = "Failed to rebuild the POJAV_GAME_DIR symlink: %@";
 "ai.instance.unspecified" = "unspecified";
 "ai.instances.manifest_failed_fmt" = "Failed to fetch the version list (both BMCLAPI and the official source are unavailable): %@";

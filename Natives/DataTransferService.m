@@ -529,11 +529,11 @@ typedef NS_ENUM(NSInteger, Ame229PickerMode) {
                     if (ame348_isV1) ame347_v1Prefs = ame348_bestDict;
                     else ame347_zipSpine = ame348_bestDict;
                 } else {
-                    NSLog(@"[DataTransfer] Task348: deep scan found no settings data anywhere in backup -- backup predates forced-spine export, files/instances unaffected");
+                    NSLog(@"[DataTransfer] Task348: deep scan found no settings data anywhere in backup -- backup predates forced-spine export, files/ unaffected");
                 }
             }
         }
-        NSMutableSet<NSString *> *ame232_touchedInstances = [NSMutableSet set];
+        BOOL ame484_rootTouched = NO;   // ★Task484：历史 instances/ 条目映射进根即置位
         if (!failMsg) {
             // 逐文件合并回 POJAV_HOME（同名覆盖 = 恢复语义）。
             NSDirectoryEnumerator *enumerator = [fm enumeratorAtPath:staging];
@@ -598,11 +598,18 @@ typedef NS_ENUM(NSInteger, Ame229PickerMode) {
                         continue;
                     }
                 }
-                // ★ Task232（反馈 #13）：记录本次实际写入的实例名（instances/<name>/...）
+                // ★ Task484（单根终局）：instances/<name>/<tail> 历史备份条目映射进
+                //   单一真实根（剥实例名层）。硬边界：实例级偏好永不顶替全局脉柱
+                //   （Task348 语义）；instances_retired-* 归档永不回流；裸目录条目跳过。
+                if ([rel hasPrefix:@"instances_retired-"]) continue;
                 if ([rel hasPrefix:@"instances/"]) {
-                    NSString *ame232_rest = [rel substringFromIndex:@"instances/".length];
-                    NSString *ame232_name = [ame232_rest componentsSeparatedByString:@"/"].firstObject;
-                    if (ame232_name.length > 0) [ame232_touchedInstances addObject:ame232_name];
+                    NSString *ame484_rest = [rel substringFromIndex:@"instances/".length];
+                    NSRange ame484_slash = [ame484_rest rangeOfString:@"/"];
+                    if (ame484_slash.location == NSNotFound) continue;   // 裸目录条目
+                    NSString *ame484_tail = [ame484_rest substringFromIndex:NSMaxRange(ame484_slash)];
+                    if ([ame484_tail hasPrefix:@"launcher_preferences"]) continue;   // 实例级偏好
+                    rel = ame484_tail;
+                    ame484_rootTouched = YES;
                 }
                 NSString *srcAbs = [staging stringByAppendingPathComponent:rel];
                 BOOL isDir = NO;
@@ -667,8 +674,7 @@ typedef NS_ENUM(NSInteger, Ame229PickerMode) {
         //   init_setupMultiDir 合并迁移（内容进当前实例、绝不覆盖、外壳归档
         //   -lasm-legacy-backup、符号链接重指）。此前要等下次重启才迁移，
         //   且用户看不出发生了什么 = "导入无效果"的观感来源之一。
-        // ② 恢复进 instances/<name>/ 的数据若与当前实例名不一致（备份来自
-        //   别的实例名），现在如实记日志——下轮反馈可据此定位。
+        // ② ★Task484：旧「恢复进 instances/<name>/ 与当前实例名不一致」观测面随布局终局退役——备份条目统一映射进单一真实根。
         if (!failMsg) {
             // ★ Task345：顺序修正——先快照旧偏好里的游戏目录，等 loadPreferences
             //   重载后再对比。原顺序 init_setupMultiDir 在重载【前】跑，用的是
@@ -721,26 +727,9 @@ typedef NS_ENUM(NSInteger, Ame229PickerMode) {
             } @catch (NSException *ame345_e) {
                 NSLog(@"[DataTransfer] Task345: post-reload consistency exception (%@)", ame345_e);
             }
-            // ★ Task349：导入后孤儿实例收编——旧版备份（≤345 无脉柱形态）常无
-            //   可恢复的现役注册表（launcher_profiles.json 缺席/一代全局位落位），
-            //   恢复进 instances/ 的实例目录因此不进实例列表 = "已恢复 3 个实例
-            //   但界面只显示 1 个"的观感断层（装机 0ad0735 IMG_0522 实锤）。
-            //   收编幂等只增（同名键/gameDir 命中/当前游戏目录/隐藏/链接/空目录
-            //   一律跳过），随后 AppLanguageChanged 根重建即见新卡，无需重启。
-            @try {
-                NSUInteger ame349_registered = [PLProfiles ame349_reconcileOrphanInstancesLogTag:@"import"];
-                if (ame349_registered > 0) {
-                    NSLog(@"[DataTransfer] Task349: %lu orphan instance(s) registered into profile list after import",
-                          (unsigned long)ame349_registered);
-                }
-            } @catch (NSException *ame349_e) {
-                NSLog(@"[DataTransfer] Task349: instance reconcile exception (%@)", ame349_e);
-            }
-            // ★ Task351：游离存档深扫归位——Task345 清点只覆盖 instances/<n>/saves，
-            //   旧布局备份（≤345）的游戏数据常恢复到 instances/ 之外（POJAV_HOME
-            //   根/saves、Library/Application Support/minecraft/saves 等 legacy 位），
-            //   清点恒 0 = “导入的数据不完整”观感第三源。清点前执行：整目录归位
-            //   到当前实例 saves/（同名后缀防覆盖），Task230/345/232 全链即见真值。
+            // ★ Task351：游离存档深扫归位（★Task484 根版）——旧布局备份的游戏数据
+            //   常恢复到单一真实根之外的 legacy 位，清点前整目录归位到根 saves/
+            //   （同名后缀防覆盖），导入摘要即见真值。
             NSUInteger ame351_rescued = 0;
             @try {
                 NSString *ame351_gd = [getPrefObject(@"general.game_directory") isKindOfClass:NSString.class]
@@ -755,48 +744,20 @@ typedef NS_ENUM(NSInteger, Ame229PickerMode) {
                                                                     object:[getPrefObject(@"general.app_language") isKindOfClass:NSString.class]
                                                                         ? (NSString *)getPrefObject(@"general.app_language") : @"system"];
             });
-            NSString *ame227_gd = [getPrefObject(@"general.game_directory") isKindOfClass:NSString.class]
-                ? (NSString *)getPrefObject(@"general.game_directory") : @"default";
-            if (ame227_gd.length == 0) ame227_gd = @"default";
-            NSString *ame227_instPath = [NSString stringWithFormat:@"%s/instances/%@",
-                getenv("POJAV_HOME"), ame227_gd];
-            BOOL ame227_hasInstance = [fm fileExistsAtPath:ame227_instPath];
-            NSLog(@"[DataTransfer] Task227: current instance = %@ (%@), restored-instance-present = %@",
-                  ame227_gd, ame227_instPath.lastPathComponent, ame227_hasInstance ? @"YES" : @"NO");
-            // Task230：实例/存档清单（摘要 toast 的数据源 + 取证锚点）
-            NSUInteger ame230_instanceCount = 0;
-            NSString *ame230_instancesDir = [NSString stringWithFormat:@"%s/instances", getenv("POJAV_HOME")];
-            NSArray<NSString *> *ame230_instances = [fm contentsOfDirectoryAtPath:ame230_instancesDir error:nil] ?: @[];
-            for (NSString *ame230_name in ame230_instances) {
-                BOOL ame230_isDir = NO;
-                NSString *ame230_p = [ame230_instancesDir stringByAppendingPathComponent:ame230_name];
-                if ([fm fileExistsAtPath:ame230_p isDirectory:&ame230_isDir] && ame230_isDir) ame230_instanceCount++;
+            // ★ Task484：导入摘要单根化（旧实例清单/存档分布/自动切实例三级联
+            //   随 instances 布局终局退役）——备份条目已映射进单一真实根，摘要
+            //   如实报根 saves 清单。
+            NSString *ame484_root = @(getenv("POJAV_GAME_DIR") ?: "");
+            if (ame484_root.length == 0) {
+                ame484_root = [NSString stringWithFormat:@"%s/minecraft", getenv("POJAV_HOME")];
             }
-            NSUInteger ame230_savesCount = [fm contentsOfDirectoryAtPath:
-                [ame227_instPath stringByAppendingPathComponent:@"saves"] error:nil].count;
-            NSLog(@"[DataTransfer] Task230: import summary -- %lu instance(s) under POJAV_HOME, current=%@ saves=%lu (touched=%@)",
-                  (unsigned long)ame230_instanceCount, ame227_gd, (unsigned long)ame230_savesCount,
-                  [ame232_touchedInstances.allObjects componentsJoinedByString:@","]);
+            NSUInteger ame484_savesCount = [fm contentsOfDirectoryAtPath:
+                [ame484_root stringByAppendingPathComponent:@"saves"] error:nil].count;
+            NSLog(@"[DataTransfer] Task484: import summary -- single real root %@ saves=%lu (mapped=%@)",
+                  ame484_root, (unsigned long)ame484_savesCount,
+                  ame484_rootTouched ? @"instances-entries" : @"root-native");
             ame230_summaryExtras = [NSString stringWithFormat:localize(@"ame230.import.summary", nil),
-                                    (unsigned long)ame230_instanceCount, ame227_gd, (unsigned long)ame230_savesCount];
-            // ★ Task345：存档分布真相线——“存档 0 个”不再只报当前实例；
-            // 被写入实例的存档逐一列出，用户一眼看到数据落在了哪里。
-            if (ame232_touchedInstances.count > 0) {
-                NSMutableArray<NSString *> *ame345_saveMap = [NSMutableArray array];
-                NSUInteger ame345_totalSaves = 0;
-                for (NSString *ame345_n in [ame232_touchedInstances.allObjects sortedArrayUsingSelector:@selector(compare:)]) {
-                    NSUInteger ame345_sc = [fm contentsOfDirectoryAtPath:
-                        [ame230_instancesDir stringByAppendingPathComponent:
-                            [NSString stringWithFormat:@"%@/saves", ame345_n]] error:nil].count;
-                    ame345_totalSaves += ame345_sc;
-                    [ame345_saveMap addObject:[NSString stringWithFormat:@"%@(%lu)", ame345_n, (unsigned long)ame345_sc]];
-                }
-                NSLog(@"[DataTransfer] Task345: saves inventory across touched instances: %@ (total=%lu)",
-                      [ame345_saveMap componentsJoinedByString:@" · "], (unsigned long)ame345_totalSaves);
-                ame230_summaryExtras = [ame230_summaryExtras stringByAppendingFormat:@"\n%@",
-                    [NSString stringWithFormat:localize(@"ame345.import.instance_saves", nil),
-                     [ame345_saveMap componentsJoinedByString:@" · "]]];
-            }
+                                    (unsigned long)1, ame484_root, (unsigned long)ame484_savesCount];
             // ★ Task351：旧布局游离存档归位结果（与存档分布行相邻呈现）
             if (ame351_rescued > 0) {
                 ame230_summaryExtras = [ame230_summaryExtras stringByAppendingFormat:@"\n%@",
@@ -822,53 +783,11 @@ typedef NS_ENUM(NSInteger, Ame229PickerMode) {
                 ame230_summaryExtras = [ame230_summaryExtras stringByAppendingFormat:@"\n%@",
                     localize(@"ame348.import.spine_absent", nil)];
             }
-            // ★ Task232（反馈 #13：备份导入无效，第三轮）：导入"成功"但用户
-            //   看不到任何变化的主形态 = 备份里的存档落在【别的实例名】下，
-            //   当前实例（default）依旧是空的——日志全绿、界面纹丝不动。
-            //   实例感知收尾：当前实例无存档、被写入的实例里有存档时，
-            //   自动切到那个实例（重指软链 + 重导偏好 + 重建根视图），
-            //   让"导入完成"立刻可见；多候选时在摘要里列出名字让用户去
-            //   游戏目录里切换，不再无声无息。
-            if (ame230_savesCount == 0 && ame232_touchedInstances.count > 0) {
-                NSMutableArray<NSString *> *ame232_withSaves = [NSMutableArray array];
-                for (NSString *ame232_n in ame232_touchedInstances) {
-                    NSUInteger ame232_sc = [fm contentsOfDirectoryAtPath:
-                        [ame230_instancesDir stringByAppendingPathComponent:
-                            [NSString stringWithFormat:@"%@/saves", ame232_n]] error:nil].count;
-                    if (ame232_sc > 0) [ame232_withSaves addObject:ame232_n];
-                }
-                if (ame232_withSaves.count == 1) {
-                    NSString *ame232_target = ame232_withSaves[0];
-                    setPrefObject(@"general.game_directory", ame232_target);
-                    @try {
-                        init_setupMultiDir();   // 重指 instances/<target> 软链
-                    } @catch (NSException *ame232_e) {
-                        NSLog(@"[DataTransfer] Task232: instance switch symlink exception (%@)", ame232_e);
-                    }
-                    // ★ Task275 F3：自动切实例后同步 PLProfiles 注册表——init_setupMultiDir
-                    //   只重指软链/偏好不认识 PLProfiles，current 仍持【旧实例】的
-                    //   launcher_profiles.json 内存字典；此后任意一次 profile 写（装 mod
-                    //   的 saveProfile/改 serverIp/游戏内分辨率写入）会把旧实例表整体
-                    //   落盘进新实例注册表（跨实例注册表覆写，与“隔离切不回”同族漂移）。
-                    //   对齐 VersionManager 人工链（updateCurrent + 双通知）。
-                    [PLProfiles updateCurrent];
-                    [[NSNotificationCenter defaultCenter] postNotificationName:@"ReloadProfileList" object:nil];
-                    [[NSNotificationCenter defaultCenter] postNotificationName:@"SelectedProfileChanged" object:nil];
-                    ame227_gd = ame232_target;
-                    ame227_instPath = [NSString stringWithFormat:@"%s/instances/%@",
-                        getenv("POJAV_HOME"), ame232_target];
-                    ame230_savesCount = [fm contentsOfDirectoryAtPath:
-                        [ame227_instPath stringByAppendingPathComponent:@"saves"] error:nil].count;
-                    NSLog(@"[DataTransfer] Task232: auto-switched game directory to '%@' (imported instance with saves; now saves=%lu)",
-                          ame232_target, (unsigned long)ame230_savesCount);
-                    ame230_summaryExtras = [ame230_summaryExtras stringByAppendingFormat:@"\n%@",
-                        [NSString stringWithFormat:localize(@"ame232.import.switched", nil), ame232_target]];
-                } else if (ame232_withSaves.count > 1) {
-                    NSString *ame232_list = [ame232_withSaves componentsJoinedByString:@", "];
-                    NSLog(@"[DataTransfer] Task232: multiple imported instances carry saves: %@", ame232_list);
-                    ame230_summaryExtras = [ame230_summaryExtras stringByAppendingFormat:@"\n%@",
-                        [NSString stringWithFormat:localize(@"ame232.import.pick_instance", nil), ame232_list]];
-                }
+            // ★ Task484：旧 Task232 自动切实例级联随 instances 布局终局退役——
+            //   备份条目统一映射进单一真实根，"存档落在别的实例名下"问题
+            //   结构性消失，导入完成即所见。
+            if (NO && ame484_rootTouched) {   // ★Task484 级联退役（恒假占位，结构保形）
+                // （体已退役——旧存档分布/自动切实例三级联随 instances 布局终局删除）
             }
         }
 
@@ -1043,7 +962,7 @@ static void ame224_dosDateTime(NSDate *date, uint16_t *dosTime, uint16_t *dosDat
         if ([sub isEqualToString:@"servers.dat"]) return Ame224SectionIdServers;
         if ([sub isEqualToString:@"servers.dat_old"]) return Ame224SectionIdServers;
     }
-    if ([rel hasPrefix:@"instances/"]) return Ame224SectionIdInstance;
+    if ([rel hasPrefix:@"minecraft/"]) return Ame224SectionIdInstance;   // ★Task484：单一真实根整树
     if ([rel hasPrefix:@"versions/"]) return Ame224SectionIdGameFiles;
     if ([rel hasPrefix:@"libraries/"]) return Ame224SectionIdGameFiles;
     if ([rel hasPrefix:@"assets/"]) return Ame224SectionIdGameFiles;
@@ -1101,7 +1020,7 @@ static void ame224_dosDateTime(NSDate *date, uint16_t *dosTime, uint16_t *dosDat
         id ame224_gdRaw = getPrefObject(@"general.game_directory");
         NSString *ame224_gd = [ame224_gdRaw isKindOfClass:[NSString class]] ? (NSString *)ame224_gdRaw : @"default";
         if ([ame224_gd length] == 0) ame224_gd = @"default";
-        NSString *ame224_gdPrefix = [NSString stringWithFormat:@"instances/%@/", ame224_gd];
+        NSString *ame224_gdPrefix = @"minecraft/";   // ★Task484：单一真实根
         NSMutableDictionary *ame224_counts = [NSMutableDictionary dictionary];
         NSMutableDictionary *ame224_sizes = [NSMutableDictionary dictionary];
         // Task224 CI 修复 r1：块内自增的值类型捕获必须 __block
@@ -1112,7 +1031,7 @@ static void ame224_dosDateTime(NSDate *date, uint16_t *dosTime, uint16_t *dosDat
             NSString *bucket = [self ame224_bucketForRelPath:rel gameDirPrefix:ame224_gdPrefix];
             ame224_counts[bucket] = @([ame224_counts[bucket] unsignedIntegerValue] + 1);
             ame224_sizes[bucket] = @([ame224_sizes[bucket] unsignedLongLongValue] + size);
-            if ([rel hasPrefix:@"instances/"]) {
+            if ([rel hasPrefix:@"minecraft/"]) {
                 ame224_instanceFullBytes += size;
                 ame224_instanceFullFiles++;
             }
@@ -1263,7 +1182,7 @@ static void ame224_dosDateTime(NSDate *date, uint16_t *dosTime, uint16_t *dosDat
         id gdRaw = getPrefObject(@"general.game_directory");
         NSString *gd = [gdRaw isKindOfClass:[NSString class]] ? (NSString *)gdRaw : @"default";
         if ([gd length] == 0) gd = @"default";
-        NSString *gdPrefix = [NSString stringWithFormat:@"instances/%@/", gd];
+        NSString *gdPrefix = @"minecraft/";   // ★Task484：单一真实根
         NSSet *selected = [NSSet setWithArray:(sectionIds ?: @[])];
         BOOL instanceFull = [selected containsObject:Ame224SectionIdInstance];
 
@@ -1893,7 +1812,7 @@ static void ame224_dosDateTime(NSDate *date, uint16_t *dosTime, uint16_t *dosDat
         cand = [cand stringByAppendingPathComponent:@"Documents"];
         BOOL isDir = NO;
         if (![fm fileExistsAtPath:cand isDirectory:&isDir] || !isDir) continue;
-        // 启动器数据认定：三标记任一存在
+                    // 启动器数据认定：三标记任一存在（instances 标记 = ≤482 旧代安装识别，历史兼容面）
         BOOL isLauncherHome =
             [fm fileExistsAtPath:[cand stringByAppendingPathComponent:@"launcher_preferences_v2.plist"]] ||
             [fm fileExistsAtPath:[cand stringByAppendingPathComponent:@"accounts"]] ||
@@ -2123,45 +2042,39 @@ static void ame224_dosDateTime(NSDate *date, uint16_t *dosTime, uint16_t *dosDat
     });
 }
 
-#pragma mark - ★ Task351：游离存档深扫归位（旧布局备份导入收尾）
+#pragma mark - ★ Task351：游离存档深扫归位（旧布局备份导入收尾；★Task484 单根版）
 
-// instances/ 子树外的 saves/<world>/level.dat（1.0 旧布局备份的游戏数据常
-// 恢复到 POJAV_HOME 根/saves、Library/Application Support/minecraft/saves
-// 等 legacy 位——Task345 清点只覆盖 instances/<n>/saves，游离存档恒 0）。
-// 整目录 move 归位到指定实例 saves/（同名追加 -N 防覆盖），返回归位世界数。
+// 单一真实根（POJAV_GAME_DIR / POJAV_HOME/minecraft）之外的 saves/<world>/
+// level.dat（旧布局备份的游戏数据常恢复到 legacy 位）整目录 move-if-absent
+// 归位根 saves/（同名追加 -N 防覆盖），返回归位世界数。旧 instances 子树
+// 排除与实例目标随布局终局退役；Prisma2/（启动器数据）与 Library/ 整支跳过。
 - (NSUInteger)ame351_rescueStraySavesToInstance:(NSString *)instanceName
                                          logTag:(NSString *)tag {
     const char *ame351_home = getenv("POJAV_HOME");
-    if (!ame351_home || instanceName.length == 0) return 0;
-    NSString *ame351_root = [NSString stringWithUTF8String:ame351_home];
-    if (ame351_root.length == 0) return 0;
+    if (!ame351_home) return 0;
+    NSString *ame351_homeStr = [NSString stringWithUTF8String:ame351_home];
     NSFileManager *ame351_fm = [NSFileManager defaultManager];
-    NSString *ame351_instancesDir = [ame351_root stringByAppendingPathComponent:@"instances"];
-    NSString *ame351_instPrefix = [ame351_instancesDir stringByAppendingString:@"/"];
-
-    // 目标实例必须真实存在（防误建目录）
-    NSDictionary *ame351_tattrs = [ame351_fm attributesOfItemAtPath:
-        [ame351_instancesDir stringByAppendingPathComponent:instanceName] error:nil];
-    if (![ame351_tattrs[NSFileType] isEqualToString:NSFileTypeDirectory]) {
-        NSLog(@"[DataTransfer] Task351(%@): rescue target instance '%@' absent -- skip",
-              tag ?: @"?", instanceName);
-        return 0;
+    NSString *ame351_gameRoot = @(getenv("POJAV_GAME_DIR") ?: "");
+    if (ame351_gameRoot.length == 0) {
+        ame351_gameRoot = [ame351_homeStr stringByAppendingPathComponent:@"minecraft"];
     }
+    NSString *ame351_rootSaves = [ame351_gameRoot stringByAppendingPathComponent:@"saves"];
 
     NSMutableArray<NSString *> *ame351_strayWorlds = [NSMutableArray array];
-    NSDirectoryEnumerator *ame351_e = [ame351_fm enumeratorAtPath:ame351_root];
+    NSDirectoryEnumerator *ame351_e = [ame351_fm enumeratorAtPath:ame351_homeStr];
     NSString *ame351_rel = nil;
     while ((ame351_rel = [ame351_e nextObject])) {
-        // 运行期缓存不进扫（与导出跳过口径一致）
-        if ([ame351_rel hasPrefix:@"Library/Caches/"]) { [ame351_e skipDescendants]; continue; }
-        // instances/ 内的 saves 属实例本体（含嵌套 .minecraft/saves），不碰不下钻
-        if ([ame351_rel hasPrefix:ame351_instPrefix] &&
+        // 运行期缓存 / 启动器数据（Prisma2）/ 系统库不进扫（与导出跳过口径一致）
+        if ([ame351_rel hasPrefix:@"Library/"]) { [ame351_e skipDescendants]; continue; }
+        if ([ame351_rel hasPrefix:@"Prisma2/"]) { [ame351_e skipDescendants]; continue; }
+        // 单一根内部的 saves 属本体（含嵌套形态），不碰不下钻
+        if ([ame351_rel hasPrefix:@"minecraft/"] &&
             [ame351_rel.lastPathComponent isEqualToString:@"saves"]) {
             [ame351_e skipDescendants];
             continue;
         }
         if (![ame351_rel.lastPathComponent isEqualToString:@"saves"]) continue;
-        NSString *ame351_savesAbs = [ame351_root stringByAppendingPathComponent:ame351_rel];
+        NSString *ame351_savesAbs = [ame351_homeStr stringByAppendingPathComponent:ame351_rel];
         for (NSString *ame351_w in [ame351_fm contentsOfDirectoryAtPath:ame351_savesAbs error:nil] ?: @[]) {
             if ([ame351_w hasPrefix:@"."]) continue;
             NSString *ame351_wAbs = [ame351_savesAbs stringByAppendingPathComponent:ame351_w];
@@ -2175,18 +2088,16 @@ static void ame224_dosDateTime(NSDate *date, uint16_t *dosTime, uint16_t *dosDat
     }
 
     if (ame351_strayWorlds.count == 0) {
-        NSLog(@"[DataTransfer] Task351(%@): stray saves scan clean (instances/ external)",
+        NSLog(@"[DataTransfer] Task351(%@): stray saves scan clean (single-real-root external)",
               tag ?: @"?");
         return 0;
     }
 
-    NSString *ame351_destSaves = [[ame351_instancesDir
-        stringByAppendingPathComponent:instanceName] stringByAppendingPathComponent:@"saves"];
     NSUInteger ame351_rescued = 0;
     for (NSString *ame351_wAbs in ame351_strayWorlds) {
-        [ame351_fm createDirectoryAtPath:ame351_destSaves
+        [ame351_fm createDirectoryAtPath:ame351_rootSaves
              withIntermediateDirectories:YES attributes:nil error:nil];
-        NSString *ame351_dest = [ame351_destSaves stringByAppendingPathComponent:ame351_wAbs.lastPathComponent];
+        NSString *ame351_dest = [ame351_rootSaves stringByAppendingPathComponent:ame351_wAbs.lastPathComponent];
         if ([ame351_fm fileExistsAtPath:ame351_dest]) {
             NSUInteger ame351_n = 1;
             while ([ame351_fm fileExistsAtPath:[NSString stringWithFormat:@"%@-%lu",
@@ -2203,8 +2114,8 @@ static void ame224_dosDateTime(NSDate *date, uint16_t *dosTime, uint16_t *dosDat
                   tag ?: @"?", ame351_wAbs, ame351_err);
         }
     }
-    NSLog(@"[DataTransfer] Task351(%@): stray saves rescue done -- worlds=%lu dest=instances/%@/saves",
-          tag ?: @"?", (unsigned long)ame351_rescued, instanceName);
+    NSLog(@"[DataTransfer] Task351(%@): stray saves rescue done -- worlds=%lu dest=%@ (instance param retired by Task484)",
+          tag ?: @"?", (unsigned long)ame351_rescued, ame351_rootSaves);
     return ame351_rescued;
 }
 

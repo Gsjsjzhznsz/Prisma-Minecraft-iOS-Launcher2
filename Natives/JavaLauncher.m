@@ -1355,50 +1355,24 @@ static void ame482_writeFmlEarlyDisplayConfig(NSString *gameDir) {
 }
 
 static NSString *ame287_configureForgeUriSafeRoot(NSString *versionId, NSString *gameDir) {
-    if (gameDir.length == 0) {
-        return gameDir;
-    }
+    // ★Task484（mclo.gs/x9rnO7v 装机 375e5c5 全文定谳）：Forge URI-safe 别名
+    //   机制整体退役——单一真实根 POJAV_HOME/minecraft 无空格即 URI-safe，
+    //   「别名 gameDir ≠ versions 所在根」正是 FML 12 game locator 必炸的
+    //   根因面（game locator failed / indevjar failed / minecraft is not
+    //   installed → exit(1)）。本函数仅保留 Task288 残余复原：env 指向历史
+    //   别名（.ame287_forge_root）→ 还原真实根并摘除别名链接（永不重建）。
     const char *ame287_envC = getenv("POJAV_GAME_DIR");
-    BOOL ame287_envIsAlias = (ame287_envC && strstr(ame287_envC, "ame287_forge") != NULL);
-    BOOL ame287_forge = [versionId.lowercaseString containsString:@"forge"];
-    if (!ame287_forge || ![gameDir containsString:@" "]) {
-        // 未命中：若 env 还指着别名（上次 forge 命中遗留），还原到别名目标
-        //（= 当时的真实根，通常为共享根）；否则 env 不动（全局语义由
-        //  main.m 维护，禁止把本次生效目录写回全局 env——隔离启动会毒化
-        //  ModService 等以 env 为共享根基准的解析）。
-        if (ame287_envIsAlias) {
-            NSString *ame287_prev = [NSFileManager.defaultManager
-                destinationOfSymbolicLinkAtPath:@(ame287_envC) error:nil];
-            if (ame287_prev.length > 0) {
-                setenv("POJAV_GAME_DIR", ame287_prev.UTF8String, 1);
-                NSLog(@"[JavaLauncher] Task288: POJAV_GAME_DIR alias residue restored -> %@", ame287_prev);
-            }
+    if (ame287_envC && strstr(ame287_envC, "ame287_forge") != NULL) {
+        NSString *ame287_aliasPath = @(ame287_envC);
+        NSString *ame287_prev = [NSFileManager.defaultManager
+            destinationOfSymbolicLinkAtPath:ame287_aliasPath error:nil];
+        [NSFileManager.defaultManager removeItemAtPath:ame287_aliasPath error:nil];
+        if (ame287_prev.length > 0) {
+            setenv("POJAV_GAME_DIR", ame287_prev.UTF8String, 1);
+            NSLog(@"[JavaLauncher] Task288: legacy forge alias dissolved, POJAV_GAME_DIR restored -> %@", ame287_prev);
+        } else {
+            NSLog(@"[JavaLauncher] Task288: legacy forge alias residue removed (dangling) -> %@", ame287_aliasPath);
         }
-        return gameDir;
-    }
-    NSString *ame287_realRoot = gameDir;
-    const char *ame287_homeC = getenv("POJAV_HOME");
-    if (!ame287_homeC) {
-        return gameDir;
-    }
-    NSFileManager *ame287_fm = NSFileManager.defaultManager;
-    NSString *ame287_alias = [@(ame287_homeC) stringByAppendingPathComponent:@".ame287_forge_root"];
-    NSString *ame287_target = [ame287_fm destinationOfSymbolicLinkAtPath:ame287_alias error:nil];
-    if (![ame287_target isEqualToString:ame287_realRoot]) {
-        if ([[ame287_fm attributesOfItemAtPath:ame287_alias error:nil][NSFileType]
-                isEqualToString:NSFileTypeSymbolicLink]) {
-            [ame287_fm removeItemAtPath:ame287_alias error:nil];
-        }
-        if (![ame287_fm fileExistsAtPath:ame287_alias]) {
-            [ame287_fm createSymbolicLinkAtPath:ame287_alias
-                          withDestinationPath:ame287_realRoot error:nil];
-        }
-    }
-    if ([[ame287_fm destinationOfSymbolicLinkAtPath:ame287_alias error:nil]
-            isEqualToString:ame287_realRoot]) {
-        setenv("POJAV_GAME_DIR", ame287_alias.UTF8String, 1);
-        NSLog(@"[JavaLauncher] Task287: Forge URI-safe game root -> %@ (real: %@)", ame287_alias, ame287_realRoot);
-        return ame287_alias;
     }
     return gameDir;
 }
@@ -2245,7 +2219,6 @@ static NSUInteger ame467_strandedRecovery(NSArray<NSDictionary *> *missing, NSSt
         if (![ame471_roots containsObject:ame471_baseRoot]) [ame471_roots addObject:ame471_baseRoot];
     }
     [ame471_roots addObject:[ame467_home stringByAppendingPathComponent:@"libraries"]];
-    [ame471_roots addObject:[ame467_home stringByAppendingPathComponent:@"Library/Application Support/minecraft/libraries"]];
     if (vid.length > 0) {
         [ame471_roots addObject:[NSString stringWithFormat:@"%@/versions/%@/libraries",
                                  libRoot.stringByDeletingLastPathComponent, vid]];
@@ -4008,10 +3981,11 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
         NSLog(@"[JavaLauncher] GRAPHICS_API is set to %@\n", graphicsApi);
 
         // Setup gameDir
-        // ★Task473: ZL2 版本隔离系统移植（上游 ZalithLauncher2 Version.getGameDir
-        //   同构）——启动 chdir 与全部内容操作同源单入口：版本级隔离 ENABLE →
-        //   versions/<vid>/（版本夹即 .minecraft）；FOLLOW_GLOBAL 折叠全局档；
-        //   否则实例自定义路径 / 主游戏根（共享根）。
+        // ★Task484（Task473 隔离切换退役）：FML 12 game locator 硬要求 gameDir
+        //   直接包含 versions/（x9rnO7v 定谳：隔离形态 gameDir=versions/<vid>
+        //   触发 versions/versions 嵌套 → game locator failed → exit(1)）。
+        //   启动 gameDir 恒为单一真实根（POJAV_HOME/minecraft）；版本级
+        //   自定义路径分支保留（用户显式配置），隔离切换分支退役。
         {
             NSString *ame473_dir = [ZL2GamePath gameDirForProfile:nil];
             if (ame473_dir.length > 0) {
@@ -4022,16 +3996,15 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
                     ? ame473_cand : @{};
                 NSString *ame473_vid = [ame473_prof[@"lastVersionId"] isKindOfClass:[NSString class]]
                     ? ame473_prof[@"lastVersionId"] : @"";
-                NSLog(@"[JavaLauncher] Task473: gameDir = %@ (isolation=%d vid=%@)", gameDir,
-                      [ZL2GamePath isIsolationForVersion:ame473_vid] ? 1 : 0, ame473_vid);
+                NSLog(@"[JavaLauncher] Task484: gameDir = %@ (flat-single-root vid=%@)", gameDir, ame473_vid);
             }
         }
 
 
 
-        // ★ Task287（PocketJ 对标移植）：Forge URI-safe 游戏根——先于全部
-        //   mods 目录扫描与 chdir（Task97 CwdAlign 消费本 gameDir），命中
-        //   时同步重指 POJAV_GAME_DIR（headless/JVM 侧消费者同口径）。
+        // ★ Task484（Task287 退役改造）：先于全部 mods 目录扫描与 chdir
+        //   （Task97 CwdAlign 消费本 gameDir）跑一遍历史别名残余摘链
+        //   （x9rnO7v 判例：别名 gameDir ≠ versions 所在根 = FML 定位必炸面）。
         {
             NSString *ame287_vid = [launchTarget isKindOfClass:[NSDictionary class]]
                 ? launchTarget[@"id"] : @"";
