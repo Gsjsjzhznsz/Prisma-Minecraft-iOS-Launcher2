@@ -56,6 +56,95 @@ static NSString *ame468_pref_string(NSString *key) {
     return nil;
 }
 
+// Task485：MobileGL glslang 崩溃守卫（自动降级梯，marker 持久化）。
+// 病历：hs_err_pid15831（FO/Fabric modrinth_779D）与 hs_err_pid15874（fp/NeoForge
+// modrinth_06DC）逐字节同签名——libMobileGL.dylib GIT@8df5508
+// glslang::GlslangToSpv+0x1e640 空指针（si_addr=0，ldr x8,[x0] 且 x0=0），
+// 均死于 GL 上下文创建后首批着色器翻译、均为 MOBILEGL_ASYNC_SHADER_COMPILE=1
+// 的 asio 编译工作线程、DirectVulkan 档 GL4.0 路线、JVM 启动 ~5s；两实例
+// 100% 必现（fatal_trace 00:17:37 前科合计三连）。glslang 在 vendored 预编译
+// dylib 内不可修（Task469 换装 8df5508 二进制），启动器侧自动降级梯：
+//   stage1 证据初见 -> MOBILEGL_ASYNC_SHADER_COMPILE=0（编译线程池关，翻译
+//                     回主线程；线程本地 glslang 状态竞态即被结构性排除）；
+//   stage2 复发     -> MOBILEGL_BACKEND_TYPE 降档 DirectGLES（Espryt/MetalANGLE
+//                     GL->GLES 路线，结构性绕开 glslang->SPIRV->Vulkan 全链；
+//                     Task156 drawelements multidraw 守卫随档自动在场）；
+//   stage3 再复发   -> 劝换 Metal(Metallum)/升 dylib，守卫穷尽仅保形不再升级。
+// 证据 = POJAV_HOME/hs_err_pid*.log（JVM -XX:ErrorFile 落盘，Problematic frame
+// 首段即 glslang::GlslangToSpv）+ ame273_crash_report.txt，取 mtime 最新签名者；
+// marker = POJAV_HOME/.ame485_glslang_guard.plist（stage/file/decidedAt），
+// newer-than-decidedAt 的新签名文件即复发；删 marker 文件即手动复位。
+// 注：DirectVulkan 档 libMobileGL 不读 MG config.json（Task153 strings 实证），
+// GL33 降级面在该档无效——梯子只走 async -> tier 两级真旋钮。
+static NSString *ame485_guardMarkerPath(void) {
+    const char *ame485_home = getenv("POJAV_HOME");
+    if (!ame485_home || !*ame485_home) return nil;
+    return [@(ame485_home) stringByAppendingPathComponent:@".ame485_glslang_guard.plist"];
+}
+
+static BOOL ame485_fileHasGlslangSignature(NSString *path) {
+    NSFileHandle *ame485_fh = [NSFileHandle fileHandleForReadingAtPath:path];
+    if (!ame485_fh) return NO;
+    NSData *ame485_data = [ame485_fh readDataOfLength:64 * 1024];   // hs_err Problematic frame 恒在头部
+    [ame485_fh closeFile];
+    NSString *ame485_head = [[NSString alloc] initWithData:ame485_data encoding:NSUTF8StringEncoding];
+    return [ame485_head containsString:@"GlslangToSpv"];
+}
+
+// 纯求值不落盘：返回当前应处 stage（0=无证据无 marker；1/2=生效级；3=穷尽），
+// evidenceOut 回填最新签名证据文件名（hs_err_pidNNN.log / ame273_crash_report.txt）。
+static NSInteger ame485_glslangGuardStage(NSString **evidenceOut) {
+    if (evidenceOut) *evidenceOut = nil;
+    NSString *ame485_markerPath = ame485_guardMarkerPath();
+    if (!ame485_markerPath) return 0;
+    NSString *ame485_homeDir = [ame485_markerPath stringByDeletingLastPathComponent];
+    // 证据扫描：先比 mtime（便宜），仅新晋者读头 64KB 查签名（贵者最后）
+    NSString *ame485_newest = nil;
+    NSDate *ame485_newestDate = nil;
+    for (NSString *ame485_it in [fm contentsOfDirectoryAtPath:ame485_homeDir error:nil]) {
+        BOOL ame485_isHsErr = [ame485_it hasPrefix:@"hs_err_pid"] && [ame485_it hasSuffix:@".log"];
+        if (!ame485_isHsErr && ![ame485_it isEqualToString:@"ame273_crash_report.txt"]) continue;
+        NSString *ame485_full = [ame485_homeDir stringByAppendingPathComponent:ame485_it];
+        NSDictionary *ame485_attr = [fm attributesOfItemAtPath:ame485_full error:nil];
+        NSDate *ame485_mt = ame485_attr[NSFileModificationDate];
+        if (!ame485_mt) continue;
+        if (ame485_newestDate && [ame485_mt compare:ame485_newestDate] != NSOrderedDescending) continue;
+        if (!ame485_fileHasGlslangSignature(ame485_full)) continue;
+        ame485_newest = ame485_full;
+        ame485_newestDate = ame485_mt;
+    }
+    NSDictionary *ame485_marker = [NSDictionary dictionaryWithContentsOfFile:ame485_markerPath];
+    NSInteger ame485_base = ame485_marker ? [ame485_marker[@"stage"] integerValue] : 0;
+    NSDate *ame485_decidedAt = ame485_marker[@"decidedAt"];
+    if (!ame485_newest) {
+        if (evidenceOut && ame485_marker) *evidenceOut = ame485_marker[@"file"];
+        return ame485_base;   // 无新证据：缓解持久化（stage 维持不升级）
+    }
+    if (evidenceOut) *evidenceOut = [ame485_newest lastPathComponent];
+    if (!ame485_marker || ame485_base <= 0) return 1;   // 证据初见
+    if (![ame485_decidedAt isKindOfClass:[NSDate class]]) return ame485_base;   // marker 损坏：保守保形
+    BOOL ame485_recurred = ([ame485_newestDate compare:ame485_decidedAt] == NSOrderedDescending
+                            && ![ame485_marker[@"file"] isEqualToString:[ame485_newest lastPathComponent]]);
+    return ame485_recurred ? (NSInteger)MIN(ame485_base + 1, 3) : ame485_base;
+}
+
+// 求值后的落盘（幂等：stage+file 均同则零写，mtime 不 churn）
+static void ame485_glslangGuardCommit(NSInteger stage, NSString *evidenceFile) {
+    if (stage <= 0 || evidenceFile.length == 0) return;
+    NSString *ame485_markerPath = ame485_guardMarkerPath();
+    if (!ame485_markerPath) return;
+    NSDictionary *ame485_old = [NSDictionary dictionaryWithContentsOfFile:ame485_markerPath];
+    if (ame485_old && [ame485_old[@"stage"] integerValue] == stage
+        && [ame485_old[@"file"] isEqualToString:evidenceFile]) return;
+    NSDictionary *ame485_marker = @{@"stage": @(stage),
+                                    @"file": evidenceFile,
+                                    @"decidedAt": [NSDate date]};
+    if ([ame485_marker writeToFile:ame485_markerPath atomically:YES]) {
+        NSLog(@"[JavaLauncher] Task485: guard marker committed (stage=%ld file=%@; delete .ame485_glslang_guard.plist to reset)",
+              (long)stage, evidenceFile);
+    }
+}
+
 BOOL validateVirtualMemorySpace(size_t size) {
     size <<= 20; // convert to MB
     void *map = mmap(0, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
@@ -3766,6 +3855,26 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
             const char *backend = [renderer isEqualToString:@ RENDERER_NAME_MOBILEGL_GLES]
                 ? "DirectGLES"
                 : ((getPrefInt(@"mobileglues.mobilegl_backend") == 2) ? "DirectGLES" : "DirectVulkan");
+            // Task485：glslang 崩溃守卫求值（证据/marker 梯见 ame485_glslangGuardStage
+            // 函数头注释）。stage2 起 DirectVulkan 档强制降档 DirectGLES：
+            // Espryt(ANGLE) GL->GLES 路线结构性绕开 glslang->SPIRV->Vulkan 全链，
+            // 下方既有 Task156 drawelements multidraw 守卫随档自动在场；
+            // 用户显式 mobileglues.mobilegl_backend=2 与守卫同向，先解析不冲突。
+            NSString *ame485_evidence = nil;
+            NSInteger ame485_stage = ame485_glslangGuardStage(&ame485_evidence);
+            if (ame485_stage >= 2 && strcmp(backend, "DirectVulkan") == 0) {
+                backend = "DirectGLES";
+                if (ame485_stage >= 3) {
+                    NSLog(@"[JavaLauncher] Task485: glslang crash persisted on DirectGLES tier (stage 3) -- guard exhausted, staying on DirectGLES; switch renderer to Metal (Metallum) or update libMobileGL.dylib (Witch GIT@8df5508); delete .ame485_glslang_guard.plist to reset; evidence=%@",
+                          ame485_evidence);
+                } else {
+                    NSLog(@"[JavaLauncher] Task485: glslang crash recurred under async=off -- backend tier forced DirectGLES (stage 2; Espryt GL->GLES route bypasses glslang->SPIRV->Vulkan; evidence=%@)",
+                          ame485_evidence);
+                }
+            } else if (ame485_stage == 1) {
+                NSLog(@"[JavaLauncher] Task485: glslang crash guard stage 1 active (async shader compile forced OFF below; evidence=%@)",
+                      ame485_evidence);
+            }
             setenv("MOBILEGL_BACKEND_TYPE", backend, 1);
             const char *pojavHome = getenv("POJAV_HOME");
             if (pojavHome && *pojavHome) {
@@ -3815,6 +3924,14 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
                 // 重叠编译（对齐 Witch 姿态）；仅字符串 "0" 显式关。
                 NSString *ame468_async = ame468_pref_string(@"mobilegl.async_shader_compile");
                 BOOL ame468_asyncOn = !(ame468_async && [ame468_async isEqualToString:@"0"]);
+                // Task485：stage>=1 且用户未显式设偏好 -> 异步编译强制 OFF
+                //（三连崩溃全在 asio 编译工作线程；翻译回主线程，线程本地
+                // glslang 状态竞态即被结构性排除）。显式偏好恒胜出。
+                if (ame485_stage >= 1 && !(ame468_async && [ame468_async length] > 0)) {
+                    ame468_asyncOn = NO;
+                    NSLog(@"[JavaLauncher] Task485: mobilegl.async_shader_compile unset -> forced OFF by glslang crash guard (stage %ld, evidence=%@)",
+                          (long)ame485_stage, ame485_evidence);
+                }
                 setenv("MOBILEGL_ASYNC_SHADER_COMPILE", ame468_asyncOn ? "1" : "0", 1);
                 // 着色器缓存：无默认（引擎原生行为），仅用户显式偏好时透传。
                 NSString *ame468_cache = ame468_pref_string(@"mobilegl.shader_cache");
@@ -3910,6 +4027,8 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
                     }
                 }
             }
+            // Task485：守卫决策落盘（幂等：stage+file 未变零写；仅 MobileGL 会话记录）
+            ame485_glslangGuardCommit(ame485_stage, ame485_evidence);
             NSLog(@"[JavaLauncher] MobileGL renderer active: backend=%s", backend);
         } else {
             // 切换渲染器后清掉，避免残留影响后续启动

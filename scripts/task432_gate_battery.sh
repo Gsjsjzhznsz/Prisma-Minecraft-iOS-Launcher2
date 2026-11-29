@@ -26,6 +26,10 @@
 #   Task480 轮 = 66 门（+task480 Java 层第五雷几何候选门 + selftest 反向门——
 #     f9c9205 装机 yslnZnW 判例：ame287 alias 形态下 JVM 内 Tools.getVersionInfo
 #     经典拼串 alias/versions/<vid>/<vid>.json 双层嵌套必缺 → exit(1)）
+#   Task485 轮 = 71 门（+task485 glslang 崩溃守卫门 + selftest 反向门——
+#     hs_err_pid15831/15874 两实例三连必现判例：libMobileGL GIT@8df5508
+#     GlslangToSpv+0x1e640 空指针（asio 编译线程/DirectVulkan/首批着色器），
+#     ladder stage1 async OFF → stage2 DirectGLES 降档 → stage3 穷尽劝换 Metal）
 # 用法: bash scripts/task432_gate_battery.sh
 cd "$(dirname "$0")/.." || exit 1
 
@@ -192,6 +196,12 @@ run_py task482_self scripts/task482_selfcheck.py --selftest
 #   AiInstanceCreator/list_instances 面）+ Task473 隔离切换与 Task287 别名
 #   机制退役（FML 12 game locator versions 根硬要求，x9rnO7v 定谳 exit(1)）
 run_py task484     scripts/task484_selfcheck.py
+
+# ★Task485 MobileGL glslang 崩溃守卫（两实例三连必现 GlslangToSpv 空指针；
+#   ladder stage1 async OFF → stage2 DirectGLES 降档 → stage3 穷尽劝换 Metal；
+#   marker .ame485_glslang_guard.plist 持久化，用户显式偏好恒胜出）
+run_py task485     scripts/task485_selfcheck.py
+run_py task485_self scripts/task485_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"
