@@ -806,12 +806,15 @@ add_executable(AngelAuraAmethyst
   # Air AI Agent 资源/网络工具（3b：Modrinth 搜索 + 资源安装/引导）
   AI/AiAssetTools.m
 
-  # Air AI Agent 第二轮增强（enhance-ai-agent：设置 / to-do / sleep / 下载查询 / 实例创建）
+  # Air AI Agent 第二轮增强（enhance-ai-agent：设置 / to-do / sleep / 下载查询）
   AI/AiSettingsTools.m
   AI/AiTodoTool.m
   AI/AiSleepTool.m
   AI/AiDownloadProbe.m
-  AI/AiInstanceCreator.m
+  # Task484-r1：AI/AiInstanceCreator.m 已随 instances 依赖第二轮全量删除退役
+  #   （Task484 根修 C）；本清单未同步摘行 → CI run 46168849176 CMake
+  #   "Cannot find source file: AI/AiInstanceCreator.m"（add_executable 配置期
+  #   失败非编译期，本地预检盲区）——摘行即根修，并留此锚防回归。
 
   # Task 327：AI 写插件（create_plugin —— manifest+main.js 生成落盘+授权+装载）
   AI/AiPluginWriterTool.m
