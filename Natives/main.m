@@ -534,9 +534,13 @@ static NSInteger ame484_rewriteLegacyPrefixInProfiles(NSString *registryPath,
                     : [ame484_gd substringFromIndex:NSMaxRange(ame484_inst)];
                 // 剥实例名层：instances/<id>/<tail> → 根/<tail>（收编已拉平层级）
                 NSArray *ame484_comps = [ame484_after pathComponents];
-                NSString *ame484_tail = ame484_comps.count > 1
-                    ? [ame484_after substringFromIndex:[ame484_after rangeOfString:ame484_comps[0]].location
-                                                     + ame484_comps[0].length + 1]
+                // Task484-r2：NSArray 下标/firstObject 取值静态类型是 id，.length 直连
+                //   编译失败（CI 46216967666 main.m:539:72 实锚）——显式收型 NSString*
+                NSString *ame484_first = ame484_comps.count > 0
+                    ? (NSString *)ame484_comps.firstObject : nil;
+                NSString *ame484_tail = (ame484_first.length > 0 && ame484_comps.count > 1)
+                    ? [ame484_after substringFromIndex:[ame484_after rangeOfString:ame484_first].location
+                                                     + ame484_first.length + 1]
                     : nil;
                 ame484_new = ame484_tail.length > 0
                     ? [ame484_rootStd stringByAppendingPathComponent:ame484_tail]
