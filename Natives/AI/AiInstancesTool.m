@@ -216,4 +216,16 @@
     return [self jsonStringFromObject:filtered];
 }
 
+/// Task484-r3：私有 JSON 序列化工具——Task484 退役 list_instances 面重写本文件时
+///   误删本实现但 list_game_versions 两处调用点仍在（CI 46218636550
+///   AiInstancesTool.m:134:36/216:18 no visible @interface for 'AiInstancesTool'
+///   declares the selector 'jsonStringFromObject:' 实锚）；按 2de55d4f3^ 原实现回植
+///   （与 AiFileTools.m 各持私有同构，零跨类耦合）。
+- (NSString *)jsonStringFromObject:(id)object {
+    if ([NSJSONSerialization isValidJSONObject:object] == NO) return @"[]";
+    NSData *data = [NSJSONSerialization dataWithJSONObject:object options:0 error:nil];
+    if (!data) return @"[]";
+    return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+}
+
 @end
