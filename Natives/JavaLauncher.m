@@ -3601,6 +3601,39 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
 
         // Setup AMETHYST_RENDERER
         NSString *profileRenderer = [PLProfiles resolveKeyForCurrentProfile:@"renderer"];
+        // ★Task486（zink 键归一 · 上半）：向单一事实源发布本次启动版本上下文。
+        //   版本页 ameV13_writeProfileKey 写 profiles[<vid>]["renderer"]
+        //   （ameV13_profileName = 注册表字典键），而本链/解析器历史只读
+        //   selectedProfile 条目——两键错位 → 版本页选择对解析链不可见 →
+        //   auto → legacy 档位键 → libMobileGL.dylib（Task485 glslang 空指针
+        //   的活跃渲染器，12-02 第四连装机日志 Task120 行实锚；用户 zink 在
+        //   实例键里睡觉）。ame_effective_renderer 无 vid 形参（纯解析器），
+        //   故按 AME_VERSION_ROOT（Task481）同款 setenv 发布模式发新命名
+        //   空间键 AME_LAUNCH_VID，不碰既有 env；非启动路径不发布 = 解析器
+        //   存量行为零变化。
+        NSString *ame486_vid = [launchTarget[@"id"] isKindOfClass:NSString.class]
+            ? launchTarget[@"id"] : nil;
+        if (ame486_vid.length > 0) {
+            setenv("AME_LAUNCH_VID", ame486_vid.UTF8String, 1);
+        }
+        // ★Task486（zink 键归一 · 下半）：profileRenderer 镜像补读——喂
+        //   Task256 显式性判定 + Task120 日志口径（与解析器内补读同源同条
+        //   件）。实例键显式值 = 版本页显式用户选择，Task256「显式选择永远
+        //   优先」纪律同等适用（其崩案根因是 MobileGL glslang 不认 ftransform，
+        //   zink = Mesa over MoltenVK 无此缺陷，≤1.16 不受让位判定误伤）。
+        if (ame486_vid.length > 0
+            && !([profileRenderer isKindOfClass:NSString.class] && profileRenderer.length > 0
+                 && ![profileRenderer isEqualToString:@"auto"])) {
+            id ame486_entry = PLProfiles.current.profiles[ame486_vid];
+            NSString *ame486_candidate = nil;
+            if ([ame486_entry isKindOfClass:[NSDictionary class]]
+                && [ame486_entry[@"renderer"] isKindOfClass:NSString.class]) {
+                ame486_candidate = ame486_entry[@"renderer"];
+            }
+            if (ame486_candidate.length > 0 && ![ame486_candidate isEqualToString:@"auto"]) {
+                profileRenderer = ame486_candidate;
+            }
+        }
         // Task 113 -> Task 120 -> Task 131（形态变迁，详注见 LauncherPreferences.m）：
         // MobileGL 家族（Vulkan / GLES / Mithril 三后端）的设置入口现为渲染器
         // 悬浮菜单里的三个条目（上游形态，Task131 恢复）；Task120 的独立

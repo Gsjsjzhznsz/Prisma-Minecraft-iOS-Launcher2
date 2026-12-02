@@ -597,6 +597,28 @@ NSString *ame_effective_renderer(void) {
     if (![renderer isKindOfClass:NSString.class] || renderer.length == 0) {
         renderer = @"auto";
     }
+    // ★Task486（zink 键归一 / 实例键补读）：selectedProfile 无显式 renderer
+    //   时补读 AME_LAUNCH_VID 指向的实例条目键（启动链 setenv 发布，Task481
+    //   AME_VERSION_ROOT 同款新命名空间键；非启动上下文 env 未命中 = 存量
+    //   行为零变化）。显式选择永远优先纪律不变：selectedProfile 显式值 /
+    //   实例键 "auto" / 实例键缺席 三态全不进本块。GameSurfaceView
+    //   layerClass（Task124 同源纪律）/ SurfaceViewController / Task144 等
+    //   消费方同走本函数 = 全消费方与启动决策自动同源。日志仅在实际生效
+    //   时打（fallback 每次启动至多数行 = 装机判读锚点）。
+    const char *ame486_vid = getenv("AME_LAUNCH_VID");
+    if (ame486_vid && ame486_vid[0] && [renderer isEqualToString:@"auto"]) {
+        id ame486_entry = PLProfiles.current.profiles[@(ame486_vid)];
+        NSString *ame486_candidate = nil;
+        if ([ame486_entry isKindOfClass:[NSDictionary class]]
+            && [ame486_entry[@"renderer"] isKindOfClass:NSString.class]) {
+            ame486_candidate = ame486_entry[@"renderer"];
+        }
+        if (ame486_candidate.length > 0 && ![ame486_candidate isEqualToString:@"auto"]) {
+            renderer = ame486_candidate;
+            NSLog(@"[Prisma] Task486: instance-key renderer fallback active (vid=%@, instance renderer=%@ -- version-page choice now visible to the resolve chain)",
+                  @(ame486_vid), ame486_candidate);
+        }
+    }
     // (1a) Task 142："mg" 逻辑键 —— 渲染器层不写后端，后端按 mg 设置
     // （mobileglues.renderer_backend，默认 Vulkan 直连）在启动时解析。
     if ([renderer isEqualToString:@ RENDERER_KEY_MG]) {

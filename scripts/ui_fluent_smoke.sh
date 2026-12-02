@@ -419,9 +419,11 @@ PLIST
     sleep 4
     # 崩溃哨兵（r11 重写）：宿主级 pgrep（模拟器 app=宿主进程，比 simctl spawn
     # launchctl list 稳定——run 39654817069 实证 launchctl 存在漏报 app 的竞态假
-    # 阴性：同一 PID 在 console-pty 重挂时仍存活）+ 3 次重试防抖。
+    # 阴性：同一 PID 在 console-pty 重挂时仍存活）。
+    # ★Task486：等进程出现最长 30s——4 连启冷启实测 ~10s（12-02 取证），旧
+    #   3×1s≈3s 窗在冷启下必假阴性（"launch 成功但进程已亡"误判同族再+1）。
     local alive=0 li
-    for li in 1 2 3; do
+    for li in $(seq 1 30); do
       if pgrep -f "AmeFluentPreview.app" >/dev/null 2>&1; then alive=1; break; fi
       sleep 1
     done
@@ -433,7 +435,9 @@ PLIST
       ls -lt ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -13
       for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -3); do
         echo "── 崩溃报告(最近): $f"
-        grep -aoE '"exception"[^}]{0,260}|"asi":\{[^}]{0,600}|Application Specific Information[^}]{0,400}|unrecognized selector[^"]{0,140}|dyld[^"]{0,200}|"terminationDetails":"[^"]{0,300}' "$f" | head -15
+        # ★Task486：量词全改 ≤250——BSD grep 重复上限 255，超限分支（260/400/600）
+        #   整条交替式静默失配 = 取证面恒空（#274/#275 取证期实锚判例）
+        grep -aoE '"exception"[^}]{0,250}|"asi":\{[^}]{0,250}|Application Specific Information[^}]{0,250}|unrecognized selector[^"]{0,140}|dyld[^"]{0,200}|"terminationDetails":"[^"]{0,250}' "$f" | head -15
       done
       # console-pty 直捕（取证期临时）：app 的 stdout/stderr 原样落日志，崩溃
       # 栈/NSException reason/dyld 报错直接可见；后台+超时自杀防阻塞
@@ -491,7 +495,8 @@ PLIST
     sleep 4
     local alive2 fl2
     alive2=0
-    for fl2 in 1 2 3; do
+    # ★Task486：同款 30s 等进程窗（冷启 ~10s，旧 3×1s 必假阴性）
+    for fl2 in $(seq 1 30); do
       if pgrep -f "AmeFluentPreview.app" >/dev/null 2>&1; then alive2=1; break; fi
       sleep 1
     done
@@ -896,7 +901,8 @@ PLIST
     ls -lt ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -10
     for f in $(ls -t ~/Library/Logs/DiagnosticReports/AmeShellSmoke*.ips 2>/dev/null | head -2); do
       echo "── 崩溃报告: $f"
-      grep -aoE '"exception"[^}]{0,260}|"asi":\{[^}]{0,600}|Application Specific Information[^}]{0,400}|unrecognized selector[^"]{0,140}|dyld[^"]{0,200}' "$f" | head -15
+      # ★Task486：同款量词 ≤250 收敛（BSD grep 255 上限，取证面恒空同族）
+      grep -aoE '"exception"[^}]{0,250}|"asi":\{[^}]{0,250}|Application Specific Information[^}]{0,250}|unrecognized selector[^"]{0,140}|dyld[^"]{0,200}' "$f" | head -15
     done
     FAIL=1
     return

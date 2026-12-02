@@ -30,6 +30,11 @@
 #     hs_err_pid15831/15874 两实例三连必现判例：libMobileGL GIT@8df5508
 #     GlslangToSpv+0x1e640 空指针（asio 编译线程/DirectVulkan/首批着色器），
 #     ladder stage1 async OFF → stage2 DirectGLES 降档 → stage3 穷尽劝换 Metal）
+#   Task486 轮 = 73 门（+task486 zink 键归一门 + smoke harness 两修复门 +
+#     selftest 反向门——12-02 第四连定谳：stage2 DirectGLES 假设被证伪，
+#     Espryt 设备创建翻译仍过 GlslangToSpv；fp 无显式 renderer 补读实例键
+#     AME_LAUNCH_VID 让版本页 zink 选择生效 = 结构性离开 libMobileGL/glslang；
+#     ui_fluent_smoke.sh BSD grep 255 上限取证面恒空 + 3×1s 存活哨兵冷启假阴性）
 # 用法: bash scripts/task432_gate_battery.sh
 cd "$(dirname "$0")/.." || exit 1
 
@@ -202,6 +207,13 @@ run_py task484     scripts/task484_selfcheck.py
 #   marker .ame485_glslang_guard.plist 持久化，用户显式偏好恒胜出）
 run_py task485     scripts/task485_selfcheck.py
 run_py task485_self scripts/task485_selfcheck.py --selftest
+
+# ★Task486 zink 键归一（fp 无显式 renderer 时补读实例键 AME_LAUNCH_VID，
+#   版本页 zink 选择对解析链生效 = 结构性离开 libMobileGL/glslang；12-02
+#   第四连 stage2 证伪定谳）+ smoke harness 两修复（BSD grep 255 上限 +
+#   30s 等进程存活哨兵）
+run_py task486     scripts/task486_selfcheck.py
+run_py task486_self scripts/task486_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"
