@@ -42,6 +42,13 @@
 #     sha fd907f65…→28490080…），守卫 eval/commit 收 activeDylibSha +
 #     marker dylibSha 归属 + generation reset（旧代证据对新代不再起梯，
 #     MobileGlues DirectVulkan 全功能档不再被旧代 stage 残留压档））
+#   Task488 轮 = 77 门（+task488 名称纠错门 + selftest 反向门——用户钦定
+#     MobileGL ≠ MobileGlues 两渲染器：历史 MobileGlues-cpp 5.1.0 ≠ 现
+#     vendored MobileGL@8df5508；显示名面 56 文件 1256 处纠回 MobileGL
+#     （54 表值面 + 依赖表 + 崩溃建议），插件包改名换代 mobileglues-dev
+#     1.0.1 → mobilegl-dev 1.0.2（渲染器本体不内置，需要走渲染器仓库在线
+#     下载 = Task475 架构延续；确定性构建双仓同指纹判例），内部键
+#     （driverType/mobileglues.* 偏好键/i18n 键名）零动 = 行为零变化）
 # 用法: bash scripts/task432_gate_battery.sh
 cd "$(dirname "$0")/.." || exit 1
 
@@ -227,6 +234,12 @@ run_py task486_self scripts/task486_selfcheck.py --selftest
 #   = 修 dylib 本体；守卫代际归属 generation reset 解旧代 stage 残留压档）
 run_py task487     scripts/task487_selfcheck.py
 run_py task487_self scripts/task487_selfcheck.py --selftest
+
+# ★Task488 名称纠错（用户钦定 MobileGL ≠ MobileGlues 两渲染器）：显示名面
+#   56 文件 1256 处纠回 MobileGL + 插件包改名换代 mobilegl-dev 1.0.2
+#   （渲染器本体不内置，需要走渲染器仓库在线下载；内部键零动 = 行为零变化）
+run_py task488     scripts/task488_selfcheck.py
+run_py task488_self scripts/task488_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"

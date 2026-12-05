@@ -167,7 +167,7 @@
 "ai.asset.version_not_in_manifest" = "The version was not found in the version manifest";
 "ai.asset.write_version_json_failed" = "Failed to write the version JSON";
 "ai.crash.gl.explanation" = "It's like a driver holding a class-B license trying to drive a heavy truck — the license class doesn't match. The game tried to initialize the display through the graphics interface (OpenGL/GLFW/GLX), but the current renderer's support is incomplete or the driver is incompatible.";
-"ai.crash.gl.sugg1" = "Switch to another renderer in the launcher settings (e.g. MobileGlues / GL4ES / Auto).";
+"ai.crash.gl.sugg1" = "Switch to another renderer in the launcher settings (e.g. MobileGL / GL4ES / Auto).";
 "ai.crash.gl.sugg2" = "Update the launcher or the game to a newer version, or lower the OpenGL version requirement.";
 "ai.crash.gl.sugg3" = "Reset/restore the default renderer configuration in the settings and try again.";
 "ai.crash.gl262.explanation" = "Minecraft 26.2 triggered an OpenGL syntax error in the iOS rendering layer — a compatibility issue between the current renderer and this version.";
@@ -252,7 +252,7 @@
 "ai.settings.get_result_fmt" = "key: %@\nGlobal value: %@\nInstance effective value (%@): %@\nCurrent game directory: %@";
 "ai.settings.instance_missing_fmt" = "Instance %@ does not exist";
 "ai.settings.invalid_graphics_api" = "Invalid graphics API value; options are default/prefer_vulkan/prefer_opengl";
-"ai.settings.invalid_renderer" = "Invalid renderer value; options are auto/GL4ES/ANGLE/MobileGlues/Zink/MoltenVK/LTW";
+"ai.settings.invalid_renderer" = "Invalid renderer value; options are auto/GL4ES/ANGLE/MobileGL/Zink/MoltenVK/LTW";
 "ai.settings.key_value_required" = "Parameters key and value are required";
 "ai.settings.param_key_required" = "Parameter key is required";
 "ai.settings.serialize_failed" = "Failed to serialize the settings table";
@@ -492,8 +492,8 @@
 "preference.section.ai" = "AI Agent";
 "preference.section.video" = "Video and Audio Settings";
 "preference.section.footer.video" = "Auto renderer allows Prisma to choose the best option based on Minecraft version. Decreasing resolution reduces GPU workload for better performance.";
-"preference.section.mobileglues" = "MobileGlues Renderer";
-"preference.section.footer.mobileglues" = "These settings take effect when the renderer is set to MobileGlues or Vulkan. The Vulkan renderer's OpenGL fallback uses MobileGlues, so config.json is read. The Auto renderer resolves to ANGLE and does not load MobileGlues, so settings do not apply. The config is written to <POJAV_HOME>/MG/config.json at game launch.";
+"preference.section.mobileglues" = "MobileGL Renderer";
+"preference.section.footer.mobileglues" = "These settings take effect when the renderer is set to MobileGL or Vulkan. The Vulkan renderer's OpenGL fallback uses MobileGL, so config.json is read. The Auto renderer resolves to ANGLE and does not load MobileGL, so settings do not apply. The config is written to <POJAV_HOME>/MG/config.json at game launch.";
 "preference.section.control" = "Control customization";
 "preference.section.debug" = "Debug & JIT";
 "preference.section.footer.debug" = "In addition to debugging these settings may be useful for custom controls. You may need to restart the launcher to make the changes effective.";
@@ -554,7 +554,7 @@
 "preference.title.renderer.debug.auto" = "Auto";
 "preference.title.renderer.debug.virgl" = "VirGLRenderer(≤26.2)";
 "preference.title.renderer.debug.angle" = "ANGLE (1.17+) - exports OpenGL 3.2 (Core Profile, limited)";
-"preference.title.renderer.debug.mg" = "MobileGlues (1.17+) - exports OpenGL 4.0, EXPERIMENTAL";
+"preference.title.renderer.debug.mg" = "MobileGL (1.17+) - exports OpenGL 4.0, EXPERIMENTAL";
 "preference.title.renderer.debug.zink" = "Zink (Mesa 25.0.7) - exports OpenGL 4.1";
 "preference.title.renderer.debug.ltw" = "LTW - OpenGL Core→ES wrapper (1.17+)";
 "preference.title.renderer.debug.vgpu" = "VGPU (≤1.17)";
@@ -593,7 +593,7 @@
 "preference.title.max_glsl_cache_size" = "GLSL Cache Size";
 "preference.detail.max_glsl_cache_size" = "Maximum number of compiled GLSL shaders to cache. 0 disables caching.";
 "preference.title.multidraw_mode" = "Multidraw Mode";
-"preference.detail.multidraw_mode" = "Multi-draw backend preference order (MobileGlues 'multidrawOrder'). Auto = the renderer's default ladder (native/EXT first, then batched indirect); Indirect = GPU indirect family first (lowest translation overhead); Emulated = CPU unrolled loops first (most conservative fallback). Only effective with the MobileGlues renderer.";
+"preference.detail.multidraw_mode" = "Multi-draw backend preference order (MobileGL 'multidrawOrder'). Auto = the renderer's default ladder (native/EXT first, then batched indirect); Indirect = GPU indirect family first (lowest translation overhead); Emulated = CPU unrolled loops first (most conservative fallback). Only effective with the MobileGL renderer.";
 "preference.title.mg_multidraw_mode-0" = "Auto";
 "preference.title.mg_multidraw_mode-1" = "Indirect";
 "preference.title.mg_multidraw_mode-2" = "Emulated";
@@ -610,7 +610,7 @@
 "preference.title.mg_custom_gl_version-4.5" = "OpenGL 4.5";
 "preference.title.mg_custom_gl_version-4.6" = "OpenGL 4.6";
 "preference.title.fsr1_setting" = "FSR 1.0 Upscaling";
-"preference.detail.fsr1_setting" = "AMD FidelityFX Super Resolution 1.0 upscaling. Picking a preset lowers the render resolution (Ultra Quality 77% / Quality 67% / Balanced 59% / Performance 50%) and the renderer upscales it back to the full-resolution surface. Only works with the MobileGlues (built-in FSR1) and Zink (EASU) renderers. The mg family (Vulkan / ES / OpenGL 4.0 backends), MoltenVK and gl4es do not support launcher-side FSR -- for those renderers use the Resolution scaler in Video settings instead.";
+"preference.detail.fsr1_setting" = "AMD FidelityFX Super Resolution 1.0 upscaling. Picking a preset lowers the render resolution (Ultra Quality 77% / Quality 67% / Balanced 59% / Performance 50%) and the renderer upscales it back to the full-resolution surface. Only works with the MobileGL (built-in FSR1) and Zink (EASU) renderers. The mg family (Vulkan / ES / OpenGL 4.0 backends), MoltenVK and gl4es do not support launcher-side FSR -- for those renderers use the Resolution scaler in Video settings instead.";
 "preference.title.mg_fsr1_setting-0" = "Off";
 "preference.title.mg_fsr1_setting-1" = "Ultra Quality";
 "preference.title.mg_fsr1_setting-2" = "Quality";
@@ -2250,12 +2250,12 @@
 "preference.detail.multi_threaded" = "Download game assets with multiple threads for higher speed. Some mirrors may not support it.";
 "preference.detail.ui_theme" = "Choose light/dark/system appearance.";
 "preference.title.renderer.debug.mithril" = "Mithril (1.17+) - OpenGL 3.3 Core via Vulkan/Metal, EXPERIMENTAL";
-"preference.title.renderer_backend" = "MobileGlues backend";
-"preference.detail.renderer_backend" = "Backend selection for the mg renderer (floating popup). Vulkan direct (default): MobileGL translates desktop GL straight to Vulkan/MoltenVK. GLES backend: MobileGlues translates desktop GL to OpenGL ES through the built-in ANGLE. OpenGL 4.0: MobileGlues with the GL 4.0 profile. The GLES and OpenGL 4.0 backends support the FSR 1.0 preset linkage (FSR presets live in Video settings); Vulkan direct does not support FSR. Applies whenever the renderer is set to mg; each game can pick mg in its own game settings page.";
-"preference.title.renderer_backend-mobilegl" = "MobileGlues (Vulkan direct)";
-"preference.title.renderer_backend-mobilegl_gles" = "MobileGlues (GLES backend)";
-"preference.title.renderer_backend-mithril" = "MobileGlues (OpenGL 4.0)";
-"preference.title.renderer.debug.mgfamily" = "MobileGlues (1.17+)";
+"preference.title.renderer_backend" = "MobileGL backend";
+"preference.detail.renderer_backend" = "Backend selection for the mg renderer (floating popup). Vulkan direct (default): MobileGL translates desktop GL straight to Vulkan/MoltenVK. GLES backend: MobileGL translates desktop GL to OpenGL ES through the built-in ANGLE. OpenGL 4.0: MobileGL with the GL 4.0 profile. The GLES and OpenGL 4.0 backends support the FSR 1.0 preset linkage (FSR presets live in Video settings); Vulkan direct does not support FSR. Applies whenever the renderer is set to mg; each game can pick mg in its own game settings page.";
+"preference.title.renderer_backend-mobilegl" = "MobileGL (Vulkan direct)";
+"preference.title.renderer_backend-mobilegl_gles" = "MobileGL (GLES backend)";
+"preference.title.renderer_backend-mithril" = "MobileGL (OpenGL 4.0)";
+"preference.title.renderer.debug.mgfamily" = "MobileGL (1.17+)";
 "preference.warning.mg_backend_missing_dylib" = "The rendering library for mg backend (%@) is missing; fell back to the default backend (Vulkan direct).";
 "preference.warning.renderer_missing_dylib" = "%@ is not bundled in this build. The game will fall back to Auto (ANGLE). To enable it, place the dylib in the app Frameworks folder.";
 "preference.title.announcement_preview_level" = "Announcement Detail Level";
@@ -2344,7 +2344,7 @@
 "ame189.rp.mem_limit" = "Increased Memory Limit";
 "ame189.rp.not_selected" = "Not Selected";
 "ame189.rp.system" = "System";
-"ame189.svc.ltw_unsupported" = "The LTW renderer does not support MC %@:\n\n26.x's cloud rendering pipeline needs texture buffers (samplerBuffer), which LTW's ES 3.0 backend on iOS cannot provide — it always crashes at the title screen.\n\nSwitch to Zink or MobileGlues in Settings → Video → Renderer and retry. LTW still works for 1.21.x and earlier.";
+"ame189.svc.ltw_unsupported" = "The LTW renderer does not support MC %@:\n\n26.x's cloud rendering pipeline needs texture buffers (samplerBuffer), which LTW's ES 3.0 backend on iOS cannot provide — it always crashes at the title screen.\n\nSwitch to Zink or MobileGL in Settings → Video → Renderer and retry. LTW still works for 1.21.x and earlier.";
 "ame189.uikit.account_repair_msg" = "Account tokens are missing from the keychain (common after changing install methods or restoring a backup).\n\nTap \"Remove account and sign in again\" to remove \"%@\" and open the sign-in page. Signing in restores skins and multiplayer.";
 "ame189.uikit.restart_button" = "Restart & Launch";
 "ame189.uikit.restart_msg" = "The mod installer used this session's Java runtime (only one JVM per process).\n\nTap \"Restart & Launch\" to quit. When you reopen the launcher, \"%@\" will auto-launch with JIT authorization.";
@@ -2813,9 +2813,9 @@
 "about.qq.copied" = "QQ group number copied";
 "about.update.section" = "Launcher Updates";
 "about.license.title" = "License";
-"about.license.body" = "This launcher is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). The full license text is the LICENSE file at the repository root; third-party components are covered by their own licenses under ThirdParty/ and Natives/external/ (PojavLauncher: GPLv3, MobileGlues: LGPL-3.0, and others as noted there). Source code: https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher";
+"about.license.body" = "This launcher is licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). The full license text is the LICENSE file at the repository root; third-party components are covered by their own licenses under ThirdParty/ and Natives/external/ (PojavLauncher: GPLv3, MobileGL: LGPL-3.0, and others as noted there). Source code: https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher";
 "about.credits.title" = "Credits";
-"about.credits.body" = "Prisma is a fork of Amethyst-iOS-MyRemastered (herbrine8403), which builds on the official PojavLauncher iOS port (PojavLauncherTeam). SDL3 embedding ported from ZalithLauncher2. Renderer lineage includes gl4es, Zink/Mesa, MobileGlues, ANGLE and virglrenderer. Thanks to every upstream author and contributor.";
+"about.credits.body" = "Prisma is a fork of Amethyst-iOS-MyRemastered (herbrine8403), which builds on the official PojavLauncher iOS port (PojavLauncherTeam). SDL3 embedding ported from ZalithLauncher2. Renderer lineage includes gl4es, Zink/Mesa, MobileGL, ANGLE and virglrenderer. Thanks to every upstream author and contributor.";
 "about.credits.kxdw" = "Contributor: kxdw (Bilibili @KX_dw) -- community contributor, thanks for the support!";
 "welcome.hero.subtitle" = "A Minecraft: Java Edition launcher for iOS";
 "welcome.next" = "Next";
@@ -3388,7 +3388,7 @@
 "ame369.setpg.fullscreen_external" = "Fullscreen Output (External Display)";
 "ame369.setpg.fullscreen_external.subtitle" = "Show the game fullscreen when an external screen is connected";
 "ame369.setpg.more_video_graphics" = "More Video & Graphics Settings";
-"ame369.setpg.more_video_graphics.subtitle" = "Full sections: FSR levels, MobileGlues, audio and more";
+"ame369.setpg.more_video_graphics.subtitle" = "Full sections: FSR levels, MobileGL, audio and more";
 "ame369.common.more_settings" = "More Settings";
 "ame369.common.memory" = "Memory Allocation";
 "ame369.setpg.memory_heap_fmt" = "JVM heap cap (MB) for instance “%@”";
@@ -4060,7 +4060,7 @@
 "ame429.j.toolbar.saveas" = "Save a copy";
 "ame429.list.delete_confirm" = "Uninstall this renderer plugin? Its entry will disappear from the renderer list on next launch (running sessions are unaffected).";
 "ame429.list.delete_ok" = "Uninstall";
-"ame429.list.section_renderers" = "Renderer Plugins (MobileGlues plugin packages)";
+"ame429.list.section_renderers" = "Renderer Plugins (MobileGL plugin packages)";
 "ame429.s1.action.backup" = "Back Up a World…";
 "ame429.s1.action.duplicate" = "Duplicate a World…";
 "ame429.s1.action.list" = "Backup List…";
@@ -4330,7 +4330,7 @@
 "ame449.jitgate.magnifier_no_response" = "apple-magnifier:// not handled (the TrollStore JIT helper has not taken over; often TrollStore is too old). Update TrollStore, or switch the JIT enabler to stikjit / SideStore / StosDebug in Settings and retry.\napple-magnifier:// not handled. Update TrollStore or switch the JIT enabler in Settings.";
 "ame449.setpg.group.renderer" = "Renderer";
 "ame449.setpg.group.video" = "Video enhancements";
-"ame449.setpg.group.mg" = "MobileGlues advanced";
+"ame449.setpg.group.mg" = "MobileGL advanced";
 "ame449.setpg.group.memory_jvm" = "Memory & JVM";
 "ame449.setpg.group.isolation" = "Version isolation";
 "ame449.setpg.group.audio" = "Audio & compatibility";

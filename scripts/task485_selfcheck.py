@@ -25,7 +25,7 @@ B 线（回归红线）：
   B2 Task156 ESPRYT / Task470 伴侣对 / Task484 flat-single-root 保形
   B3 DirectGLES 既有态保形（RENDERER_NAME_MOBILEGL_GLES / mobilegl_backend==2 派生不动）
 C 线（结构与代际）：
-  C1 BuildTag = Task487 · 2026-12-05
+  C1 BuildTag = Task488 · 2026-12-05
   C2 括号平衡（JavaLauncher.m）
   C3 --selftest 反向探针（变异样本必红）
 用法: python3 scripts/task485_selfcheck.py [--selftest]
@@ -114,8 +114,8 @@ def main():
           'GLES 档既有派生被误改')
 
     print('══ C 线：结构与代际 ══')
-    check('C1 BuildTag 代际 = Task487 · 2026-12-05',
-          'Task487 · 2026-12-05' in tag and 'Task484 · 2026-11-29' not in tag,
+    check('C1 BuildTag 代际 = Task488 · 2026-12-05',
+          'Task488 · 2026-12-05' in tag and 'Task484 · 2026-11-29' not in tag,
           'BuildTag 未进代')
     check('C2 括号平衡（JavaLauncher.m）',
           jl.count('{') == jl.count('}'),

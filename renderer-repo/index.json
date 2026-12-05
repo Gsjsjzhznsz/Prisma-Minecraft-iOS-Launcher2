@@ -4,14 +4,14 @@
   "updated": "2026-12-05",
   "renderers": [
     {
-      "id": "mobileglues-dev",
-      "name": "MobileGlues（iOS 适配档）",
-      "version": "1.0.1",
+      "id": "mobilegl-dev",
+      "name": "MobileGL（iOS 适配档）",
+      "version": "1.0.2",
       "author": "Prisma",
-      "summary": "MobileGlues 渲染器插件包（Witch fork 8df5508 代 + Task487 补丁）：16 旋钮调优面 + 着色器缓存；1.0.1 修复首次 MakeCurrent 设备创建期 glslang convertSwizzle 空对象段错误（原 1.0.0 在本机启动即崩 hs_err_pid23916 同签名），安装后在设置→渲染器选择该档位。",
-      "file": "plugins/mobileglues-dev-1.0.1.zip",
-      "size": 4827370,
-      "sha256": "aae19397e4f580629d00a12947d93ee4900f953ff0a3400c845377ec63dd4817",
+      "summary": "MobileGL 渲染器插件包（MobileGL 本体，Witch fork 8df5508 代 + Task487 补丁）：16 旋钮调优面 + 着色器缓存；1.0.2 名称纠错（MobileGL ≠ MobileGlues，两个不同渲染器）；1.0.1 修复首次 MakeCurrent 设备创建期 glslang convertSwizzle 空对象段错误（原 1.0.0 在本机启动即崩 hs_err_pid23916 同签名），安装后在设置→渲染器选择该档位。",
+      "file": "plugins/mobilegl-dev-1.0.2.zip",
+      "size": 4827477,
+      "sha256": "1c6b8a6944f5d01855e7b35e75a464430d4e9acae687f8c65f5825576b05125f",
       "official": true
     }
   ]

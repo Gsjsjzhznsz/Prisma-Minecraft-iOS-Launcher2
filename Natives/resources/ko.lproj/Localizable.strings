@@ -248,7 +248,7 @@
 "ai.asset.version_not_in_manifest" = "The version was not found in the version manifest";
 "ai.asset.write_version_json_failed" = "Failed to write the version JSON";
 "ai.crash.gl.explanation" = "It's like a driver holding a class-B license trying to drive a heavy truck — the license class doesn't match. The game tried to initialize the display through the graphics interface (OpenGL/GLFW/GLX), but the current renderer's support is incomplete or the driver is incompatible.";
-"ai.crash.gl.sugg1" = "Switch to another renderer in the launcher settings (e.g. MobileGlues / GL4ES / Auto).";
+"ai.crash.gl.sugg1" = "Switch to another renderer in the launcher settings (e.g. MobileGL / GL4ES / Auto).";
 "ai.crash.gl.sugg2" = "Update the launcher or the game to a newer version, or lower the OpenGL version requirement.";
 "ai.crash.gl.sugg3" = "Reset/restore the default renderer configuration in the settings and try again.";
 "ai.crash.gl262.explanation" = "Minecraft 26.2 triggered an OpenGL syntax error in the iOS rendering layer — a compatibility issue between the current renderer and this version.";
@@ -333,7 +333,7 @@
 "ai.settings.get_result_fmt" = "key: %@\nGlobal value: %@\nInstance effective value (%@): %@\nCurrent game directory: %@";
 "ai.settings.instance_missing_fmt" = "Instance %@ does not exist";
 "ai.settings.invalid_graphics_api" = "Invalid graphics API value; options are default/prefer_vulkan/prefer_opengl";
-"ai.settings.invalid_renderer" = "Invalid renderer value; options are auto/GL4ES/ANGLE/MobileGlues/Zink/MoltenVK/LTW";
+"ai.settings.invalid_renderer" = "Invalid renderer value; options are auto/GL4ES/ANGLE/MobileGL/Zink/MoltenVK/LTW";
 "ai.settings.key_value_required" = "Parameters key and value are required";
 "ai.settings.param_key_required" = "Parameter key is required";
 "ai.settings.serialize_failed" = "Failed to serialize the settings table";
@@ -468,8 +468,8 @@
 "preference.section.ai" = "AI 에이전트";
 "preference.section.video" = "비디오 및 오디오 설정";
 "preference.section.footer.video" = "자동 렌더러를 사용하면 Prisma가 Minecraft 버전에 따라 최적의 옵션을 선택합니다. 해상도를 낮추면 GPU 부하가 줄어 성능이 향상됩니다.";
-"preference.section.mobileglues" = "MobileGlues 렌더러";
-"preference.section.footer.mobileglues" = "이 설정은 렌더러가 MobileGlues 또는 Vulkan일 때 적용됩니다. Vulkan 렌더러의 OpenGL 폴백은 MobileGlues를 사용하므로 config.json을 읽습니다. Auto 렌더러는 ANGLE로 해석되어 MobileGlues를 로드하지 않으므로 설정이 적용되지 않습니다. 설정은 게임 실행 시 <POJAV_HOME>/MG/config.json에 기록됩니다.";
+"preference.section.mobileglues" = "MobileGL 렌더러";
+"preference.section.footer.mobileglues" = "이 설정은 렌더러가 MobileGL 또는 Vulkan일 때 적용됩니다. Vulkan 렌더러의 OpenGL 폴백은 MobileGL를 사용하므로 config.json을 읽습니다. Auto 렌더러는 ANGLE로 해석되어 MobileGL를 로드하지 않으므로 설정이 적용되지 않습니다. 설정은 게임 실행 시 <POJAV_HOME>/MG/config.json에 기록됩니다.";
 "preference.section.debug" = "UI 디버깅 설정";
 "preference.section.footer.debug" = "디버깅 외에도 이 설정은 커스텀 컨트롤에 유용할 수 있습니다. 변경 사항을 적용하려면 런처를 다시 시작해야 할 수 있습니다.";
 "preference.title.confirm" = "확실합니까?";
@@ -522,7 +522,7 @@
 "preference.title.renderer.debug.auto" = "자동";
 "preference.title.renderer.debug.virgl" = "VirGLRenderer(≤26.2)";
 "preference.title.renderer.debug.angle" = "ANGLE(1.17+) - OpenGL 3.2 내보냄 (Core Profile, 제한적)";
-"preference.title.renderer.debug.mg" = "MobileGlues(1.17+) - OpenGL 4.0, 실험적";
+"preference.title.renderer.debug.mg" = "MobileGL(1.17+) - OpenGL 4.0, 실험적";
 "preference.title.renderer.debug.zink" = "Zink(Mesa 25.0.7) - OpenGL 4.1";
 "preference.title.renderer.debug.ltw" = "LTW - OpenGL Core→ES 래퍼 (1.17+)";
 "preference.title.renderer.debug.vgpu" = "VGPU(≤1.17)";
@@ -561,7 +561,7 @@
 "preference.title.max_glsl_cache_size" = "GLSL 캐시 크기";
 "preference.detail.max_glsl_cache_size" = "캐시할 컴파일된 GLSL 셰이더의 최대 개수입니다. 0이면 캐싱이 비활성화됩니다.";
 "preference.title.multidraw_mode" = "멀티드로우 모드";
-"preference.detail.multidraw_mode" = "멀티 드로우 백엔드 우선순위(MobileGlues 'multidrawOrder' 메커니즘)입니다. 자동 = 렌더러의 기본 순서(네이티브/EXT 우선, 이후 배치 간접); 간접 = GPU 간접 계열 우선(변환 오버헤드 최소); 에뮬레이션 = CPU 전개 루프 우선(가장 보수적인 폴백). MobileGlues 렌더러에서만 적용됩니다.";
+"preference.detail.multidraw_mode" = "멀티 드로우 백엔드 우선순위(MobileGL 'multidrawOrder' 메커니즘)입니다. 자동 = 렌더러의 기본 순서(네이티브/EXT 우선, 이후 배치 간접); 간접 = GPU 간접 계열 우선(변환 오버헤드 최소); 에뮬레이션 = CPU 전개 루프 우선(가장 보수적인 폴백). MobileGL 렌더러에서만 적용됩니다.";
 "preference.title.mg_multidraw_mode-0" = "자동";
 "preference.title.mg_multidraw_mode-1" = "간접";
 "preference.title.mg_multidraw_mode-2" = "에뮬레이션";
@@ -578,7 +578,7 @@
 "preference.title.mg_custom_gl_version-4.5" = "OpenGL 4.5";
 "preference.title.mg_custom_gl_version-4.6" = "OpenGL 4.6";
 "preference.title.fsr1_setting" = "FSR 1.0 업스케일링";
-"preference.detail.fsr1_setting" = "AMD FidelityFX Super Resolution 1.0 업스케일링입니다. 프리셋을 선택하면 렌더 해상도가 낮아지고(울트라 품질 77% / 품질 67% / 균형 59% / 성능 50%) 렌더러가 전체 해상도 표면으로 다시 업스케일합니다. MobileGlues 렌더러(mg의 GLES 및 OpenGL 4.0 백엔드 포함)와 Zink(EASU)에서 작동합니다. mg의 Vulkan 직접 백엔드(MobileGL), MoltenVK, gl4es는 런처 측 FSR을 지원하지 않습니다 — Vulkan 직접에서는 비디오 설정의 해상도 스케일러를 사용하세요.";
+"preference.detail.fsr1_setting" = "AMD FidelityFX Super Resolution 1.0 업스케일링입니다. 프리셋을 선택하면 렌더 해상도가 낮아지고(울트라 품질 77% / 품질 67% / 균형 59% / 성능 50%) 렌더러가 전체 해상도 표면으로 다시 업스케일합니다. MobileGL 렌더러(mg의 GLES 및 OpenGL 4.0 백엔드 포함)와 Zink(EASU)에서 작동합니다. mg의 Vulkan 직접 백엔드(MobileGL), MoltenVK, gl4es는 런처 측 FSR을 지원하지 않습니다 — Vulkan 직접에서는 비디오 설정의 해상도 스케일러를 사용하세요.";
 "preference.title.mg_fsr1_setting-0" = "끄기";
 "preference.title.mg_fsr1_setting-1" = "울트라 품질";
 "preference.title.mg_fsr1_setting-2" = "품질";
@@ -2229,12 +2229,12 @@
 "crash.suggestion.missingmods_share" = "latestlog.txt를 공유해 피드백을 보내 주세요 — 크래시 보고서의 누락 클래스 목록으로 원인을 바로 찾을 수 있습니다";
 "i18n_str_2068" = "앱 언어";
 "preference.title.renderer.debug.mithril" = "Mithril(1.17+) - Vulkan/Metal 경유 OpenGL 3.3 코어, 실험적";
-"preference.title.renderer_backend" = "MobileGlues 백엔드";
-"preference.detail.renderer_backend" = "mg 렌더러의 백엔드 선택(플로팅 팝업)입니다. Vulkan 직접(기본값): MobileGL이 데스크톱 GL을 Vulkan/MoltenVK로 직접 변환합니다. GLES 백엔드: MobileGlues가 내장 ANGLE을 통해 데스크톱 GL을 OpenGL ES로 변환합니다. OpenGL 4.0: MobileGlues가 GL 4.0 프로파일로 변환합니다. GLES 및 OpenGL 4.0 백엔드는 FSR 1.0 프리셋 연동을 지원하고(FSR 프리셋은 비디오 설정에 있음), Vulkan 직접은 FSR을 지원하지 않습니다. 렌더러가 mg로 설정되면 이 설정대로 시작되며, 각 게임은 자신의 게임 설정 페이지에서 mg를 선택할 수 있습니다.";
-"preference.title.renderer_backend-mobilegl" = "MobileGlues (Vulkan 직접)";
-"preference.title.renderer_backend-mobilegl_gles" = "MobileGlues (GLES 백엔드)";
-"preference.title.renderer_backend-mithril" = "MobileGlues (OpenGL 4.0)";
-"preference.title.renderer.debug.mgfamily" = "MobileGlues (1.17+)";
+"preference.title.renderer_backend" = "MobileGL 백엔드";
+"preference.detail.renderer_backend" = "mg 렌더러의 백엔드 선택(플로팅 팝업)입니다. Vulkan 직접(기본값): MobileGL이 데스크톱 GL을 Vulkan/MoltenVK로 직접 변환합니다. GLES 백엔드: MobileGL가 내장 ANGLE을 통해 데스크톱 GL을 OpenGL ES로 변환합니다. OpenGL 4.0: MobileGL가 GL 4.0 프로파일로 변환합니다. GLES 및 OpenGL 4.0 백엔드는 FSR 1.0 프리셋 연동을 지원하고(FSR 프리셋은 비디오 설정에 있음), Vulkan 직접은 FSR을 지원하지 않습니다. 렌더러가 mg로 설정되면 이 설정대로 시작되며, 각 게임은 자신의 게임 설정 페이지에서 mg를 선택할 수 있습니다.";
+"preference.title.renderer_backend-mobilegl" = "MobileGL (Vulkan 직접)";
+"preference.title.renderer_backend-mobilegl_gles" = "MobileGL (GLES 백엔드)";
+"preference.title.renderer_backend-mithril" = "MobileGL (OpenGL 4.0)";
+"preference.title.renderer.debug.mgfamily" = "MobileGL (1.17+)";
 "preference.warning.mg_backend_missing_dylib" = "mg 백엔드(%@)의 렌더링 라이브러리가 없어 기본 백엔드(Vulkan 직접)로 폴백했습니다.";
 "preference.warning.renderer_missing_dylib" = "이 빌드에는 %@이(가) 포함되어 있지 않습니다. 게임은 Auto(ANGLE)로 폴백합니다. 활성화하려면 해당 dylib를 앱의 Frameworks 폴더에 넣어 주세요.";
 "preference.detail.announcement_preview_level" = "홈 화면에서 공지가 표시되는 상세 수준을 조절합니다.";
@@ -2311,7 +2311,7 @@
 "ame189.rp.mem_limit" = "확장 메모리 제한";
 "ame189.rp.not_selected" = "선택 안 됨";
 "ame189.rp.system" = "시스템";
-"ame189.svc.ltw_unsupported" = "LTW 렌더러는 MC %@을(를) 지원하지 않습니다:\n\n26.x의 클라우드 렌더링 파이프라인에는 텍스처 버퍼(samplerBuffer)가 필요하지만, iOS에서 LTW의 ES 3.0 백엔드는 이를 제공할 수 없어 시작 후 반드시 타이틀 화면에서 크래시됩니다.\n\n설정 → 비디오 설정 → 렌더러에서 Zink 또는 MobileGlues로 전환한 후 다시 시도해 주세요. LTW는 1.21.x 이하 버전에서 계속 사용할 수 있습니다.";
+"ame189.svc.ltw_unsupported" = "LTW 렌더러는 MC %@을(를) 지원하지 않습니다:\n\n26.x의 클라우드 렌더링 파이프라인에는 텍스처 버퍼(samplerBuffer)가 필요하지만, iOS에서 LTW의 ES 3.0 백엔드는 이를 제공할 수 없어 시작 후 반드시 타이틀 화면에서 크래시됩니다.\n\n설정 → 비디오 설정 → 렌더러에서 Zink 또는 MobileGL로 전환한 후 다시 시도해 주세요. LTW는 1.21.x 이하 버전에서 계속 사용할 수 있습니다.";
 "ame189.uikit.account_repair_msg" = "계정 자격 증명이 사라졌습니다(설치 방식 변경이나 백업 복원 후에 흔합니다).\n\n'계정 삭제 후 다시 로그인'을 누르면 '%@'이(가) 제거되고 로그인 페이지가 열립니다. 로그인하면 정품 스킨과 멀티플레이 기능이 복원됩니다.";
 "ame189.uikit.restart_button" = "재시작 후 시작";
 "ame189.uikit.restart_msg" = "모드 인스톨러가 이번 세션의 Java 런타임을 사용했습니다(프로세스당 JVM은 한 번만 만들 수 있습니다).\n\n'재시작 후 시작'을 누르면 런처가 종료되고, 다시 열면 '%@'이(가) JIT 승인과 함께 자동으로 시작됩니다.";
@@ -2784,9 +2784,9 @@
 "about.qq.copied" = "QQ 그룹 번호가 복사되었어요";
 "about.update.section" = "런처 업데이트";
 "about.license.title" = "라이선스";
-"about.license.body" = "이 런처는 GNU Affero General Public License v3.0 (AGPL-3.0)에 따라 배포돼요. 전체 라이선스 내용은 저장소 루트의 LICENSE 파일에 있고, 서드파티 구성 요소는 각자의 라이선스를 따라요 (ThirdParty/ 및 Natives/external/ 디렉터리: PojavLauncher는 GPLv3, MobileGlues는 LGPL-3.0 등, 자세한 내용은 해당 디렉터리 참고). 소스 코드: https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher";
+"about.license.body" = "이 런처는 GNU Affero General Public License v3.0 (AGPL-3.0)에 따라 배포돼요. 전체 라이선스 내용은 저장소 루트의 LICENSE 파일에 있고, 서드파티 구성 요소는 각자의 라이선스를 따라요 (ThirdParty/ 및 Natives/external/ 디렉터리: PojavLauncher는 GPLv3, MobileGL는 LGPL-3.0 등, 자세한 내용은 해당 디렉터리 참고). 소스 코드: https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher";
 "about.credits.title" = "크레딧";
-"about.credits.body" = "Prisma는 Amethyst-iOS-MyRemastered (herbrine8403)의 포크이며, 이는 공식 PojavLauncher iOS 포트 (PojavLauncherTeam)를 기반으로 해요. SDL3 임베딩은 ZalithLauncher2에서 이식했어요. 렌더러 계보에는 gl4es, Zink/Mesa, MobileGlues, ANGLE, virglrenderer가 있어요. 모든 업스트림 작성자와 기여자분들께 감사드려요.";
+"about.credits.body" = "Prisma는 Amethyst-iOS-MyRemastered (herbrine8403)의 포크이며, 이는 공식 PojavLauncher iOS 포트 (PojavLauncherTeam)를 기반으로 해요. SDL3 임베딩은 ZalithLauncher2에서 이식했어요. 렌더러 계보에는 gl4es, Zink/Mesa, MobileGL, ANGLE, virglrenderer가 있어요. 모든 업스트림 작성자와 기여자분들께 감사드려요.";
 "about.credits.kxdw" = "기여자: kxdw (비리비리 @KX_dw) — 커뮤니티 기여자, 지원에 감사드려요!";
 "welcome.hero.subtitle" = "iOS용 Minecraft: Java Edition 런처";
 "welcome.next" = "다음";
@@ -3438,7 +3438,7 @@
 "ame369.setpg.fullscreen_external" = "전체 화면 출력(외부 디스플레이)";
 "ame369.setpg.fullscreen_external.subtitle" = "외부 화면이 연결되면 게임을 전체 화면으로 표시합니다";
 "ame369.setpg.more_video_graphics" = "추가 비디오 및 그래픽 설정";
-"ame369.setpg.more_video_graphics.subtitle" = "전체 섹션: FSR 레벨, MobileGlues, 오디오 등";
+"ame369.setpg.more_video_graphics.subtitle" = "전체 섹션: FSR 레벨, MobileGL, 오디오 등";
 "ame369.common.more_settings" = "더 많은 설정";
 "ame369.common.memory" = "메모리 할당";
 "ame369.setpg.memory_heap_fmt" = "인스턴스 “%@”의 JVM 힙 상한(MB)";
@@ -4110,7 +4110,7 @@
 "ame429.j.toolbar.saveas" = "사본 저장";
 "ame429.list.delete_confirm" = "이 렌더러 플러그인을 제거할까요? 다음 시작 때 렌더러 목록에서 사라집니다(실행 중인 세션에는 영향이 없습니다).";
 "ame429.list.delete_ok" = "제거";
-"ame429.list.section_renderers" = "렌더러 플러그인(MobileGlues 플러그인 패키지)";
+"ame429.list.section_renderers" = "렌더러 플러그인(MobileGL 플러그인 패키지)";
 "ame429.s1.action.backup" = "월드 백업…";
 "ame429.s1.action.duplicate" = "월드 복제…";
 "ame429.s1.action.list" = "백업 목록…";
@@ -4380,7 +4380,7 @@
 "ame449.jitgate.magnifier_no_response" = "apple-magnifier://를 처리하지 못했습니다(TrollStore JIT 헬퍼가 인수하지 않았습니다. 보통 TrollStore가 너무 오래된 경우입니다). TrollStore를 업데이트하거나 설정에서 JIT 활성화 도구를 stikjit / SideStore / StosDebug로 바꾼 뒤 다시 시도하세요.\napple-magnifier://를 처리하지 못했습니다. TrollStore를 업데이트하거나 설정에서 JIT 활성화 도구를 바꾸세요.";
 "ame449.setpg.group.renderer" = "렌더러";
 "ame449.setpg.group.video" = "비디오 향상";
-"ame449.setpg.group.mg" = "MobileGlues 고급";
+"ame449.setpg.group.mg" = "MobileGL 고급";
 "ame449.setpg.group.memory_jvm" = "메모리 및 JVM";
 "ame449.setpg.group.isolation" = "버전 격리";
 "ame449.setpg.group.audio" = "오디오 및 호환성";

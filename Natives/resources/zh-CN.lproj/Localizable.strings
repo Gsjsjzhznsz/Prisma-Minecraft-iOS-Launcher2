@@ -187,8 +187,8 @@
 "preference.section.ai" = "AI 助手";
 "preference.section.video" = "视频设置";
 "preference.section.footer.video" = "自动渲染器允许 Prisma 选择基于 Minecraft 版本的最佳选项。减少分辨率降低 GPU 工作量以提高性能。";
-"preference.section.mobileglues" = "MobileGlues 渲染器";
-"preference.section.footer.mobileglues" = "这些设置在渲染器选择为 MobileGlues 或 Vulkan 时生效。Vulkan 渲染器的 OpenGL 回退使用 MobileGlues（对齐 Ynnyny 仓库），config.json 会被读取。Auto 渲染器会被解析为 ANGLE，不会加载 MobileGlues，设置不生效。配置将在游戏启动时写入 <POJAV_HOME>/MG/config.json。";
+"preference.section.mobileglues" = "MobileGL 渲染器";
+"preference.section.footer.mobileglues" = "这些设置在渲染器选择为 MobileGL 或 Vulkan 时生效。Vulkan 渲染器的 OpenGL 回退使用 MobileGL（对齐 Ynnyny 仓库），config.json 会被读取。Auto 渲染器会被解析为 ANGLE，不会加载 MobileGL，设置不生效。配置将在游戏启动时写入 <POJAV_HOME>/MG/config.json。";
 "preference.section.control" = "自定义控制键";
 "preference.section.debug" = "调试与 JIT";
 "preference.section.footer.debug" = "除了调试外，这些设置可能对自定义控件有用。您可能需要重新启动启动器才能使更改生效。";
@@ -261,7 +261,7 @@
 "preference.title.renderer.debug.auto" = "自动";
 "preference.title.renderer.debug.virgl" = "VirGLRenderer(≤26.2)";
 "preference.title.renderer.debug.angle" = "ANGLE（1.17+）- OpenGL 3.2";
-"preference.title.renderer.debug.mg" = "MobileGlues（1.17+）- OpenGL 4.0~4.6";
+"preference.title.renderer.debug.mg" = "MobileGL（1.17+）- OpenGL 4.0~4.6";
 "preference.title.renderer.debug.zink" = "Zink（Mesa 25.0.7）- OpenGL 4.1";
 "preference.title.renderer.debug.ltw" = "LTW （1.17+）- gl2es（严重不稳定）";
 "preference.title.renderer.debug.vgpu" = "VGPU（≤1.17）";
@@ -292,7 +292,7 @@
 "preference.title.allow_microphone" = "允许麦克风输入";
 "preference.detail.allow_microphone" = "仅当您使用 SimpleVoiceChat Mod 时启用此项。静音开关将被忽略，并且会影响其他应用的音频质量。";
 
-/* MobileGlues 设置 */
+/* MobileGL 设置 */
 "preference.title.enable_no_error" = "GL 无错误模式";
 "preference.detail.enable_no_error" = "控制 GL_NO_ERROR 行为。0=默认，1=始终无错误，2=从不。";
 "preference.title.mg_enable_no_error-0" = "默认";
@@ -307,7 +307,7 @@
 "preference.title.max_glsl_cache_size" = "GLSL 缓存大小";
 "preference.detail.max_glsl_cache_size" = "已编译 GLSL 着色器的最大缓存数量。0 表示禁用缓存。";
 "preference.title.multidraw_mode" = "多重绘制模式";
-"preference.detail.multidraw_mode" = "多重绘制后端优先序（MobileGlues multidrawOrder 机制）。自动 = 渲染器默认序（原生/EXT 优先，其后批量间接）；间接 = GPU 间接族优先（转译开销最小）；模拟 = CPU 循环优先（最保守兜底）。仅 MobileGlues 渲染器有效。";
+"preference.detail.multidraw_mode" = "多重绘制后端优先序（MobileGL multidrawOrder 机制）。自动 = 渲染器默认序（原生/EXT 优先，其后批量间接）；间接 = GPU 间接族优先（转译开销最小）；模拟 = CPU 循环优先（最保守兜底）。仅 MobileGL 渲染器有效。";
 "preference.title.mg_multidraw_mode-0" = "自动";
 "preference.title.mg_multidraw_mode-1" = "间接";
 "preference.title.mg_multidraw_mode-2" = "模拟";
@@ -324,7 +324,7 @@
 "preference.title.mg_custom_gl_version-4.5" = "OpenGL 4.5";
 "preference.title.mg_custom_gl_version-4.6" = "OpenGL 4.6";
 "preference.title.fsr1_setting" = "FSR 1.0 超分辨率";
-"preference.detail.fsr1_setting" = "AMD FidelityFX Super Resolution 1.0 超分辨率。选择档位即自动降低渲染分辨率（超高品质 77%／高品质 67%／均衡 59%／性能优先 50%），再由渲染器放大回全分辨率表面。仅对 MobileGlues（内置 FSR1）与 Zink（EASU 升采样）渲染器生效；mg 系列（Vulkan／ES／OpenGL 4.0 后端）、MoltenVK、gl4es 均不支持启动器侧 FSR——这些渲染器需要画质／帧率权衡时，请改用视频设置中的「分辨率」缩放。";
+"preference.detail.fsr1_setting" = "AMD FidelityFX Super Resolution 1.0 超分辨率。选择档位即自动降低渲染分辨率（超高品质 77%／高品质 67%／均衡 59%／性能优先 50%），再由渲染器放大回全分辨率表面。仅对 MobileGL（内置 FSR1）与 Zink（EASU 升采样）渲染器生效；mg 系列（Vulkan／ES／OpenGL 4.0 后端）、MoltenVK、gl4es 均不支持启动器侧 FSR——这些渲染器需要画质／帧率权衡时，请改用视频设置中的「分辨率」缩放。";
 "preference.title.mg_fsr1_setting-0" = "关闭";
 "preference.title.mg_fsr1_setting-1" = "超高品质";
 "preference.title.mg_fsr1_setting-2" = "高品质";
@@ -2053,12 +2053,12 @@
 "crash.suggestion.missingmods_share" = "分享 latestlog.txt 反馈，可凭崩溃报告中的缺失类清单直接定位";
 "i18n_str_2068" = "应用语言";
 "preference.title.renderer.debug.mithril" = "Mithril（1.17+）- OpenGL 3.3 核心，经 Vulkan/Metal，实验性";
-"preference.title.renderer_backend" = "MobileGlues 渲染后端";
-"preference.detail.renderer_backend" = "mg 渲染器的后端选择（原地悬浮浮窗）。Vulkan 直连（默认）：MobileGL 把桌面 GL 直接翻译到 Vulkan/MoltenVK。GLES 后端：MobileGlues 经内置 ANGLE 把桌面 GL 翻译为 OpenGL ES。OpenGL 4.0：MobileGlues 以 GL 4.0 档位翻译。GLES 与 OpenGL 4.0 后端支持 FSR 1.0 档位联动（FSR 档位在视频设置中）；Vulkan 直连不支持 FSR。渲染器选择 mg 时按此启动；每个游戏可在自己的游戏设置页选择 mg。";
-"preference.title.renderer_backend-mobilegl" = "MobileGlues (Vulkan 直连)";
-"preference.title.renderer_backend-mobilegl_gles" = "MobileGlues (GLES 后端)";
-"preference.title.renderer_backend-mithril" = "MobileGlues (OpenGL 4.0)";
-"preference.title.renderer.debug.mgfamily" = "MobileGlues (1.17+)";
+"preference.title.renderer_backend" = "MobileGL 渲染后端";
+"preference.detail.renderer_backend" = "mg 渲染器的后端选择（原地悬浮浮窗）。Vulkan 直连（默认）：MobileGL 把桌面 GL 直接翻译到 Vulkan/MoltenVK。GLES 后端：MobileGL 经内置 ANGLE 把桌面 GL 翻译为 OpenGL ES。OpenGL 4.0：MobileGL 以 GL 4.0 档位翻译。GLES 与 OpenGL 4.0 后端支持 FSR 1.0 档位联动（FSR 档位在视频设置中）；Vulkan 直连不支持 FSR。渲染器选择 mg 时按此启动；每个游戏可在自己的游戏设置页选择 mg。";
+"preference.title.renderer_backend-mobilegl" = "MobileGL (Vulkan 直连)";
+"preference.title.renderer_backend-mobilegl_gles" = "MobileGL (GLES 后端)";
+"preference.title.renderer_backend-mithril" = "MobileGL (OpenGL 4.0)";
+"preference.title.renderer.debug.mgfamily" = "MobileGL (1.17+)";
 "preference.warning.mg_backend_missing_dylib" = "mg 后端（%@）的渲染库缺失，已回落默认后端（Vulkan 直连）。";
 "preference.warning.renderer_missing_dylib" = "本构建未随包携带 %@，游戏将回退为 Auto（ANGLE）。如需启用，请把对应 dylib 放入 app 的 Frameworks 目录。";
 "preference.detail.announcement_preview_level" = "控制公告在主界面展示的详细程度。";
@@ -2149,7 +2149,7 @@
 "ame189.rp.mem_limit" = "扩展内存限制";
 "ame189.rp.not_selected" = "未选择";
 "ame189.rp.system" = "系统";
-"ame189.svc.ltw_unsupported" = "LTW 渲染器不支持 MC %@：\n\n26.x 的云渲染管线需要纹理缓冲（samplerBuffer），而 LTW 在 iOS 上的 ES 3.0 后端无法提供，启动后必崩在标题界面。\n\n请到 设置 → 视频设置 → 渲染器 切换到 Zink 或 MobileGlues 后重试。LTW 仍可用于 1.21.x 及更早版本。";
+"ame189.svc.ltw_unsupported" = "LTW 渲染器不支持 MC %@：\n\n26.x 的云渲染管线需要纹理缓冲（samplerBuffer），而 LTW 在 iOS 上的 ES 3.0 后端无法提供，启动后必崩在标题界面。\n\n请到 设置 → 视频设置 → 渲染器 切换到 Zink 或 MobileGL 后重试。LTW 仍可用于 1.21.x 及更早版本。";
 "ame189.uikit.account_repair_msg" = "账号凭据已丢失（更换安装方式/恢复备份后常见）。\n\n点击「删除账号并重新登录」将移除「%@」并直接打开登录页面，登录后即可恢复正版皮肤与联机功能。";
 "ame189.uikit.restart_button" = "重启并启动";
 "ame189.uikit.restart_msg" = "Forge 安装器占用了本次会话的 Java 运行时（进程内只能创建一次 JVM）。\n\n点击「重启并启动」后启动器将退出，重新打开后将自动启动「%@」并完成 JIT 授权。";
@@ -2629,9 +2629,9 @@
 "about.qq.copied" = "QQ 群号已复制";
 "about.update.section" = "启动器更新";
 "about.license.title" = "许可证";
-"about.license.body" = "本启动器以 GNU Affero General Public License v3.0（AGPL-3.0）授权。完整许可证内容见仓库根目录的 LICENSE 文件；第三方组件遵循各自许可证（ThirdParty/ 与 Natives/external/ 目录：PojavLauncher 为 GPLv3、MobileGlues 为 LGPL-3.0 等，详见对应目录）。源代码：https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher";
+"about.license.body" = "本启动器以 GNU Affero General Public License v3.0（AGPL-3.0）授权。完整许可证内容见仓库根目录的 LICENSE 文件；第三方组件遵循各自许可证（ThirdParty/ 与 Natives/external/ 目录：PojavLauncher 为 GPLv3、MobileGL 为 LGPL-3.0 等，详见对应目录）。源代码：https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher";
 "about.credits.title" = "致谢";
-"about.credits.body" = "Prisma 派生自 Amethyst-iOS-MyRemastered（herbrine8403），后者基于 PojavLauncher 官方 iOS 移植（PojavLauncherTeam）。SDL3 嵌入方案移植自 ZalithLauncher2。渲染器谱系包含 gl4es、Zink/Mesa、MobileGlues、ANGLE 与 virglrenderer。感谢所有上游作者与贡献者。";
+"about.credits.body" = "Prisma 派生自 Amethyst-iOS-MyRemastered（herbrine8403），后者基于 PojavLauncher 官方 iOS 移植（PojavLauncherTeam）。SDL3 嵌入方案移植自 ZalithLauncher2。渲染器谱系包含 gl4es、Zink/Mesa、MobileGL、ANGLE 与 virglrenderer。感谢所有上游作者与贡献者。";
 "about.credits.kxdw" = "贡献者：kxdw（哔哩哔哩 @KX_dw）——社区贡献者，感谢支持！";
 
 /* Task218: welcome wizard + crash diagnosis */
@@ -3174,7 +3174,7 @@
 "ai.asset.version_not_in_manifest" = "未在版本清单中找到该版本";
 "ai.asset.write_version_json_failed" = "写入版本 JSON 失败";
 "ai.crash.gl.explanation" = "就像司机拿着 B 照却要开大货车，发现驾照不对口。游戏想用图形接口（OpenGL/GLFW/GLX）初始化显示，但当前渲染器支持不完整或驱动不兼容。";
-"ai.crash.gl.sugg1" = "在启动器设置中切换到其它渲染器（如 MobileGlues / GL4ES / Auto）。";
+"ai.crash.gl.sugg1" = "在启动器设置中切换到其它渲染器（如 MobileGL / GL4ES / Auto）。";
 "ai.crash.gl.sugg2" = "更新启动器或游戏到较新版本，或降低 OpenGL 版本要求。";
 "ai.crash.gl.sugg3" = "在设置里重置/恢复默认渲染配置后再试。";
 "ai.crash.gl262.explanation" = "Minecraft 26.2 在 iOS 渲染层触发了 OpenGL 语法错误，是当前渲染器与该版本的兼容性问题。";
@@ -3259,7 +3259,7 @@
 "ai.settings.get_result_fmt" = "key: %@\n全局值: %@\n实例生效值（%@）: %@\n当前游戏目录: %@";
 "ai.settings.instance_missing_fmt" = "实例 %@ 不存在";
 "ai.settings.invalid_graphics_api" = "无效的图形 API 取值；可选 default/prefer_vulkan/prefer_opengl";
-"ai.settings.invalid_renderer" = "无效的渲染器取值；可选 auto/GL4ES/ANGLE/MobileGlues/Zink/MoltenVK/LTW";
+"ai.settings.invalid_renderer" = "无效的渲染器取值；可选 auto/GL4ES/ANGLE/MobileGL/Zink/MoltenVK/LTW";
 "ai.settings.key_value_required" = "参数 key 与 value 必填";
 "ai.settings.param_key_required" = "参数 key 必填";
 "ai.settings.serialize_failed" = "序列化设置表失败";
@@ -3583,7 +3583,7 @@
 "ame369.setpg.fullscreen_external" = "全屏输出（外接显示器）";
 "ame369.setpg.fullscreen_external.subtitle" = "连接外接屏幕时以全屏显示游戏画面";
 "ame369.setpg.more_video_graphics" = "更多视频与图形设置";
-"ame369.setpg.more_video_graphics.subtitle" = "FSR 档位、MobileGlues、音频等完整分区";
+"ame369.setpg.more_video_graphics.subtitle" = "FSR 档位、MobileGL、音频等完整分区";
 "ame369.common.more_settings" = "更多设置";
 "ame369.common.memory" = "内存分配";
 "ame369.setpg.memory_heap_fmt" = "当前实例「%@」的 JVM 堆上限（MB）";
@@ -4267,7 +4267,7 @@
 "ame429.j.toolbar.saveas" = "另存副本";
 "ame429.list.delete_confirm" = "卸载该渲染器插件？下次启动后渲染器列表将不再出现该档位（运行中的会话不受影响）。";
 "ame429.list.delete_ok" = "卸载";
-"ame429.list.section_renderers" = "渲染器插件（MobileGlues 插件包）";
+"ame429.list.section_renderers" = "渲染器插件（MobileGL 插件包）";
 "ame429.s1.action.backup" = "备份世界…";
 "ame429.s1.action.duplicate" = "复制世界…";
 "ame429.s1.action.list" = "备份列表…";
@@ -4620,7 +4620,7 @@
 "ame449.jitgate.magnifier_no_response" = "apple-magnifier:// 无响应（TrollStore JIT 助手未接管，常见于 TrollStore 版本过旧）。请更新 TrollStore，或在设置的 JIT 开启工具改用 stikjit / SideStore / StosDebug 后重试。\napple-magnifier:// not handled. Update TrollStore or switch the JIT enabler in Settings.";
 "ame449.setpg.group.renderer" = "渲染器";
 "ame449.setpg.group.video" = "视频增强";
-"ame449.setpg.group.mg" = "MobileGlues 高级";
+"ame449.setpg.group.mg" = "MobileGL 高级";
 "ame449.setpg.group.memory_jvm" = "内存与 JVM";
 "ame449.setpg.group.isolation" = "版本隔离";
 "ame449.setpg.group.audio" = "音频与兼容";

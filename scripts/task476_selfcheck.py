@@ -52,11 +52,11 @@ def main():
     if '--selftest' in sys.argv:
         p1 = lambda s: 'ame378_quickNavTileWithSymbol' in s
         p2 = lambda s: 'index[@"renderers"]' in s
-        p3 = lambda s: 'ame415_buildTag = @"Task487 · ' in s
+        p3 = lambda s: 'ame415_buildTag = @"Task488 · ' in s
         ok = True
         ok &= check('S1 selftest 剥转盘带字工厂必红', not p1(home.replace('ame378_quickNavTileWithSymbol', '')) and p1(home))
         ok &= check('S2 selftest 剥 renderers 解析必红', not p2(repovc.replace('index[@"renderers"]', 'index[@"renderers_x"]')) and p2(repovc))
-        ok &= check('S3 selftest 翻旧代际必红', not p3(tag.replace('Task487 · ', 'Task476 · ')) and p3(tag))
+        ok &= check('S3 selftest 翻旧代际必红', not p3(tag.replace('Task488 · ', 'Task476 · ')) and p3(tag))
         if not ok:
             print('SELFTEST FAIL')
             return 1
@@ -109,7 +109,7 @@ def main():
         e0 = pidx['renderers'][0]
         zp = ROOT / 'plugin-repo' / e0['file']
         zsha = hashlib.sha256(zp.read_bytes()).hexdigest()
-        v_ok = (e0['id'] == 'mobileglues-dev'
+        v_ok = (e0['id'] == 'mobilegl-dev'
                 and zsha == e0['sha256']
                 and zp.stat().st_size == e0['size']
                 and pidx['updated'] == '2026-12-05')
@@ -127,10 +127,10 @@ def main():
         pass
     check('V2 renderer-repo 面零回归（B7b 同口径）', v2_ok)
     check('V3 plugin-repo/plugins/ 渲染器包实体在场',
-          (ROOT / 'plugin-repo/plugins/mobileglues-dev-1.0.1.zip').is_file())
+          (ROOT / 'plugin-repo/plugins/mobilegl-dev-1.0.2.zip').is_file())
 
     # ── W 线 ──
-    check('W1 BuildTag Task477 进代', 'ame415_buildTag = @"Task487 · ' in tag)
+    check('W1 BuildTag Task477 进代', 'ame415_buildTag = @"Task488 · ' in tag)
 
     if fails:
         print(f'[FAIL] task476_selfcheck {len(fails)} 项:')

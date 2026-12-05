@@ -609,7 +609,7 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
     fsrRow.title = localize(@"preference.title.fsr1_setting", nil);
     fsrRow.subtitle = localize(@"preference.detail.fsr1_setting", nil);
     // ★ Ame361：存储键重映射 mobileglues.*（旧页 Task83 同款——消费方
-    //   JavaLauncher/MobileGlues 读 mobileglues.fsr1_setting；写错段
+    //   JavaLauncher/MobileGL 读 mobileglues.fsr1_setting；写错段
     //   video.fsr1_setting 未注册被静默丢弃 = FSR 档位不生效根因）。
     //   注册表默认为 NSNumber（@(0)），双态解析（旧页 ame130 同款）：
     //   NSString 直用 / NSNumber stringValue / nil 回退出厂默认。
@@ -675,7 +675,7 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
                        key:@"video"
          defaultCollapsed:YES];
 
-    // ── ★ Task344 旧设置全量迁移：MobileGlues 高级九项 ──
+    // ── ★ Task344 旧设置全量迁移：MobileGL 高级九项 ──
     ZL2SettingCardGroup *mgGroup = [[ZL2SettingCardGroup alloc] init];
     // 渲染后端（getRendererFamilyKeys/Names 与旧页同取值域）
     NSArray<NSString *> *familyKeys = getRendererFamilyKeys();
@@ -808,11 +808,11 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
 
     // Task432 退役批次一：旧设置页本体删除，长尾功能迁移见第 8 期报告 §5.4
     //（原「更多视频与图形设置」引流行整行摘除——push LauncherPreferencesViewController
-    //  的兜底链随批次一退役；FSR/MobileGlues/音频行已在上方分组直挂）
+    //  的兜底链随批次一退役；FSR/MobileGL/音频行已在上方分组直挂）
 }
 
 - (void)ame_refreshState {
-    // Task344：新行族（FSR/MobileGlues）一并随切轨刷新——全量重建最简一致
+    // Task344：新行族（FSR/MobileGL）一并随切轨刷新——全量重建最简一致
     //（rendererRow/resolutionRow/fullscreenRow 在 ame_buildGroups 内重读重挂）
     [self ame_rebuildGroups];
 }
@@ -4071,9 +4071,9 @@ didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
         @[@"Mesa 3D",         @"ame428.dep.mesa",
           @"MIT",
           @"https://gitlab.freedesktop.org/mesa/mesa"],
-        @[@"MobileGlues",     @"ame428.dep.mobileglues",
+        @[@"MobileGL",     @"ame428.dep.mobileglues",
           @"GNU LGPL v2.1",
-          @"https://github.com/MobileGL-Dev/MobileGlues/blob/main/LICENSE"],
+          @"https://github.com/MobileGL-Dev/MobileGL/blob/main/LICENSE"],
         @[@"Caciocavallo",    @"ame428.dep.caciocavallo",
           @"GNU GPL v2",
           @"https://github.com/PojavLauncherTeam/caciocavallo/blob/master/LICENSE"],
