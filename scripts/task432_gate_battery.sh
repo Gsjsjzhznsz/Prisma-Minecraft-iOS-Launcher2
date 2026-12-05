@@ -35,6 +35,13 @@
 #     Espryt 设备创建翻译仍过 GlslangToSpv；fp 无显式 renderer 补读实例键
 #     AME_LAUNCH_VID 让版本页 zink 选择生效 = 结构性离开 libMobileGL/glslang；
 #     ui_fluent_smoke.sh BSD grep 255 上限取证面恒空 + 3×1s 存活哨兵冷启假阴性）
+#   Task487 轮 = 75 门（+task487 convertSwizzle 空判补丁产物面门 + 守卫代际
+#     归属门 + selftest 反向门——装机五连定谳：崩点 +0x52c8c0 =
+#     convertSwizzle 内部对 null TIntermAggregate 的 getSequence() 虚调用；
+#     修复 = 0x52c8bc 四字节 cbz 空判补丁（vendored + 1.0.1 插件包同落，
+#     sha fd907f65…→28490080…），守卫 eval/commit 收 activeDylibSha +
+#     marker dylibSha 归属 + generation reset（旧代证据对新代不再起梯，
+#     MobileGlues DirectVulkan 全功能档不再被旧代 stage 残留压档））
 # 用法: bash scripts/task432_gate_battery.sh
 cd "$(dirname "$0")/.." || exit 1
 
@@ -214,6 +221,12 @@ run_py task485_self scripts/task485_selfcheck.py --selftest
 #   30s 等进程存活哨兵）
 run_py task486     scripts/task486_selfcheck.py
 run_py task486_self scripts/task486_selfcheck.py --selftest
+
+# ★Task487 glslang convertSwizzle 空对象二进制补丁（装机五连定谳 +0x52c8c0；
+#   vendored + 1.0.1 插件包同落四字节 cbz 空判，用户钦定「我就是要 MobileGlues」
+#   = 修 dylib 本体；守卫代际归属 generation reset 解旧代 stage 残留压档）
+run_py task487     scripts/task487_selfcheck.py
+run_py task487_self scripts/task487_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"

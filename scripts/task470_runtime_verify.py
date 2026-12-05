@@ -212,7 +212,7 @@ def main():
     #   crash-2026-11-26_23.15.39 实锚）；Witch fork 8df5508 指纹执法。
     _mg = os.path.join(FW, "libMobileGL.dylib")
     mg_here = os.path.isfile(_mg) and os.path.getsize(_mg) == 16447088
-    pkg_zip = os.path.join(ROOT, "renderer-repo", "plugins", "mobileglues-dev-1.0.0.zip")
+    pkg_zip = os.path.join(ROOT, "renderer-repo", "plugins", "mobileglues-dev-1.0.1.zip")
     check("R4 vendored libMobileGL 在场（Task479 回植 16447088B）+ renderer-repo 插件包在场",
           mg_here and os.path.isfile(pkg_zip),
           f"vendored_ok={mg_here} zip={os.path.isfile(pkg_zip)}")

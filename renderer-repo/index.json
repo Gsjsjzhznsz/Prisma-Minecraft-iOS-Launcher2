@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "repo": "Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2",
-  "updated": "2026-11-25",
+  "updated": "2026-12-05",
   "renderers": [
     {
       "id": "mobileglues-dev",
       "name": "MobileGlues（iOS 适配档）",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Prisma",
-      "summary": "MobileGlues 渲染器插件包（Witch fork 8df5508 代）：16 旋钮调优面 + 着色器缓存；安装后在设置→渲染器选择该档位。",
-      "file": "plugins/mobileglues-dev-1.0.0.zip",
-      "size": 4826908,
-      "sha256": "171c7a1c6753d5c3143a3aedc657cb72baf15e32ebb5a810c007b0a24a700f1d",
+      "summary": "MobileGlues 渲染器插件包（Witch fork 8df5508 代 + Task487 补丁）：16 旋钮调优面 + 着色器缓存；1.0.1 修复首次 MakeCurrent 设备创建期 glslang convertSwizzle 空对象段错误（原 1.0.0 在本机启动即崩 hs_err_pid23916 同签名），安装后在设置→渲染器选择该档位。",
+      "file": "plugins/mobileglues-dev-1.0.1.zip",
+      "size": 4827370,
+      "sha256": "aae19397e4f580629d00a12947d93ee4900f953ff0a3400c845377ec63dd4817",
       "official": true
     }
   ]

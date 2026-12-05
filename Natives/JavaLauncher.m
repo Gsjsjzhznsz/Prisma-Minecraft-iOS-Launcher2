@@ -34,6 +34,7 @@
 #import "installer/ForgeProcessorExecutor.h"   // ★Task467：NeoForge processor 产物保环 Tier B 执行器
 #import "external/UnzipKit/UZKArchive.h"      // ★Task467：installer jar 抽 install_profile.json（NeoForgeDirectInstaller dataFromZip 同源 API）
 #import "PLRendererPluginService.h"   // ★Task429：渲染器插件（§11.4）——仅头文件类型面；消费一律 NSClassFromString 软链，零链接符号依赖
+#include <CommonCrypto/CommonDigest.h>   // ★Task487：守卫 dylib 代际归属 sha256（CC_SHA256 全量对账）
 
 // ★Task428（1.2）：PLProfiles 新增类方法的本地前置声明（PLProfiles.h 不在
 //   授权清单内；启动链消费有效隔离解析——单一事实源在 PLProfiles.m，
@@ -93,7 +94,17 @@ static BOOL ame485_fileHasGlslangSignature(NSString *path) {
 
 // 纯求值不落盘：返回当前应处 stage（0=无证据无 marker；1/2=生效级；3=穷尽），
 // evidenceOut 回填最新签名证据文件名（hs_err_pidNNN.log / ame273_crash_report.txt）。
-static NSInteger ame485_glslangGuardStage(NSString **evidenceOut) {
+// ★Task487 收 activeDylibSha 参数：marker 的 dylib 代归属（dylibSha 字段）≠ 当前
+// 装载代 → generation reset（删 marker 复位）。语义链：Task487 给 vendored
+// libMobileGL.dylib 与 1.0.1 插件包同落 convertSwizzle 空判四字节补丁（sha
+// fd907f65… → 28490080…），旧代 hs_err 证据对新代不再成立——而 hs_err 文本
+// 无 sha（补丁 size-preserving，GlslangToSpv 符号地址不变，代际不可从文本
+// 区分），归属只能由 marker 携带；不 reset 则旧 stage 残留永远压着修复代
+// DirectVulkan 档（stage>=2 强制 DirectGLES），用户装了修复版 MobileGlues
+// 却回不到全功能档 = 本轮要解的用户诉求。复位后旧证据一概不算（新代真崩
+// 新 hs_err 下轮初见起梯，梯子完整保留）；旧代 marker（Task485，无 dylibSha
+// 字段）在 vendored 换代后同样整体复位；用户删 marker 手动复位语义不变。
+static NSInteger ame485_glslangGuardStage(NSString **evidenceOut, NSString *activeDylibSha) {
     if (evidenceOut) *evidenceOut = nil;
     NSString *ame485_markerPath = ame485_guardMarkerPath();
     if (!ame485_markerPath) return 0;
@@ -114,6 +125,18 @@ static NSInteger ame485_glslangGuardStage(NSString **evidenceOut) {
         ame485_newestDate = ame485_mt;
     }
     NSDictionary *ame485_marker = [NSDictionary dictionaryWithContentsOfFile:ame485_markerPath];
+    // ★Task487 generation reset：marker 代归属 ≠ 当前装载代 → 删 marker 复位。
+    // activeDylibSha 非 16 hex（helper 失败）不触发，保守保形。
+    if (ame485_marker && activeDylibSha.length == 16) {
+        NSString *ame485_markerSha = ame485_marker[@"dylibSha"];
+        if (!(ame485_markerSha && [ame485_markerSha isEqualToString:activeDylibSha])) {
+            [fm removeItemAtPath:ame485_markerPath error:nil];
+            NSLog(@"[JavaLauncher] Task487: glslang guard generation reset -- marker dylibSha=%@ vs active=%@, old evidence cleared (new dylib may lift the stage ladder; delete .ame485_glslang_guard.plist to reset manually)",
+                  ame485_markerSha ?: @"(pre-487 marker, no sha)", activeDylibSha);
+            ame485_marker = nil;
+            ame485_newest = nil;   // 旧代证据清零（文本无 sha、mtime 无法分代）
+        }
+    }
     NSInteger ame485_base = ame485_marker ? [ame485_marker[@"stage"] integerValue] : 0;
     NSDate *ame485_decidedAt = ame485_marker[@"decidedAt"];
     if (!ame485_newest) {
@@ -128,20 +151,24 @@ static NSInteger ame485_glslangGuardStage(NSString **evidenceOut) {
     return ame485_recurred ? (NSInteger)MIN(ame485_base + 1, 3) : ame485_base;
 }
 
-// 求值后的落盘（幂等：stage+file 均同则零写，mtime 不 churn）
-static void ame485_glslangGuardCommit(NSInteger stage, NSString *evidenceFile) {
+// 求值后的落盘（幂等：stage+file+代归属均同则零写，mtime 不 churn）
+static void ame485_glslangGuardCommit(NSInteger stage, NSString *evidenceFile, NSString *activeDylibSha) {
     if (stage <= 0 || evidenceFile.length == 0) return;
     NSString *ame485_markerPath = ame485_guardMarkerPath();
     if (!ame485_markerPath) return;
     NSDictionary *ame485_old = [NSDictionary dictionaryWithContentsOfFile:ame485_markerPath];
+    NSString *ame485_oldSha = ame485_old[@"dylibSha"] ?: @"";
+    NSString *ame485_newSha = activeDylibSha ?: @"";
     if (ame485_old && [ame485_old[@"stage"] integerValue] == stage
-        && [ame485_old[@"file"] isEqualToString:evidenceFile]) return;
+        && [ame485_old[@"file"] isEqualToString:evidenceFile]
+        && [ame485_oldSha isEqualToString:ame485_newSha]) return;
     NSDictionary *ame485_marker = @{@"stage": @(stage),
                                     @"file": evidenceFile,
-                                    @"decidedAt": [NSDate date]};
+                                    @"decidedAt": [NSDate date],
+                                    @"dylibSha": ame485_newSha};
     if ([ame485_marker writeToFile:ame485_markerPath atomically:YES]) {
-        NSLog(@"[JavaLauncher] Task485: guard marker committed (stage=%ld file=%@; delete .ame485_glslang_guard.plist to reset)",
-              (long)stage, evidenceFile);
+        NSLog(@"[JavaLauncher] Task485: guard marker committed (stage=%ld file=%@ dylibSha=%@; delete .ame485_glslang_guard.plist to reset)",
+              (long)stage, evidenceFile, ame485_newSha.length ? ame485_newSha : @"?");
     }
 }
 
@@ -375,6 +402,41 @@ static double ame130_export_rcas_env(void) {
 + (BOOL)isRendererPluginId:(NSString *)key;
 + (nullable PLRendererPluginEntry *)entryForRendererKey:(NSString *)key;
 @end
+
+// ★Task487：守卫证据的 dylib 代际归属 helper——计算当前会话实际装载的
+// MobileGL dylib 的 sha256 前 16 hex：①渲染器插件已装（renderer key 命中
+// 插件条目）→ resolvedDylibPath（插件目录 libmobileglues.dylib，egl_bridge
+// Task475 源①优先装载同一文件）；②未装 → bundle Frameworks/
+// libMobileGL.dylib（vendored Task469 代，Task487 起带 convertSwizzle 空判
+// 四字节补丁）。读失败/软链缺失 → nil（守卫视为代归属未知，generation
+// reset 不触发，保守保形）。定义于影子协议之后：消费点 init_loadMobile
+// GluesConfig 先于原定义位置的 Task429 判例同款（声明面已前置，实现体
+// 位置保持就近）。
+static NSString *ame487_activeMobileGlDylibShaPrefix(NSString *renderer) {
+    NSString *ame487_path = nil;
+    id<Ame429RendererServiceShadow> ame487_svc =
+        (id<Ame429RendererServiceShadow>)NSClassFromString(@"PLRendererPluginService");
+    if ([ame487_svc respondsToSelector:@selector(entryForRendererKey:)]
+        && renderer.length > 0) {
+        PLRendererPluginEntry *ame487_entry = [ame487_svc entryForRendererKey:renderer];
+        ame487_path = ame487_entry.resolvedDylibPath;
+    }
+    if (ame487_path.length == 0) {
+        ame487_path = [[NSBundle mainBundle].bundlePath
+            stringByAppendingPathComponent:@"Frameworks/libMobileGL.dylib"];
+    }
+    if (![[NSFileManager defaultManager] fileExistsAtPath:ame487_path]) return nil;
+    NSData *ame487_data = [NSData dataWithContentsOfFile:ame487_path
+                                                 options:NSDataReadingMappedIfSafe
+                                                   error:nil];
+    if (ame487_data.length == 0) return nil;
+    unsigned char ame487_digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(ame487_data.bytes, (CC_LONG)ame487_data.length, ame487_digest);
+    NSMutableString *ame487_hex = [NSMutableString stringWithCapacity:16];
+    for (int ame487_i = 0; ame487_i < 8; ame487_i++)
+        [ame487_hex appendFormat:@"%02x", ame487_digest[ame487_i]];
+    return ame487_hex;
+}
 
 // ★Task434（二代 issue#3 跟进）：JIT26 调试映射运行时能力探针。
 //   依据 Task433 jre17 libjvm 反汇编取证（上方 Task433 闸注释同源）：
@@ -3894,7 +3956,13 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
             // 下方既有 Task156 drawelements multidraw 守卫随档自动在场；
             // 用户显式 mobileglues.mobilegl_backend=2 与守卫同向，先解析不冲突。
             NSString *ame485_evidence = nil;
-            NSInteger ame485_stage = ame485_glslangGuardStage(&ame485_evidence);
+            // ★Task487：当前会话实际装载的 MobileGL dylib 代归属（插件①优先 /
+            // vendored ②回退，与 egl_bridge dlopen 同源），供守卫 generation reset
+            // 与 marker 归属携带；修复代（convertSwizzle 空判补丁）装上后旧代
+            // marker/证据整体复位，stage 梯从零重评，用户诉求的 MobileGlues 全
+            // 功能档（DirectVulkan）不再被旧代 stage 残留压档。
+            NSString *ame487_dylibSha = ame487_activeMobileGlDylibShaPrefix(renderer);
+            NSInteger ame485_stage = ame485_glslangGuardStage(&ame485_evidence, ame487_dylibSha);
             if (ame485_stage >= 2 && strcmp(backend, "DirectVulkan") == 0) {
                 backend = "DirectGLES";
                 if (ame485_stage >= 3) {
@@ -4060,8 +4128,8 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
                     }
                 }
             }
-            // Task485：守卫决策落盘（幂等：stage+file 未变零写；仅 MobileGL 会话记录）
-            ame485_glslangGuardCommit(ame485_stage, ame485_evidence);
+            // Task485：守卫决策落盘（幂等：stage+file+代归属均同零写；仅 MobileGL 会话记录）
+            ame485_glslangGuardCommit(ame485_stage, ame485_evidence, ame487_dylibSha);
             NSLog(@"[JavaLauncher] MobileGL renderer active: backend=%s", backend);
         } else {
             // 切换渲染器后清掉，避免残留影响后续启动

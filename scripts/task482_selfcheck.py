@@ -26,7 +26,7 @@ B 线（标记消费方四门）：
   B3 LauncherPrefGameDirViewController 切换入口保护（绝不 remove）
   B4 AiInstanceCreator 切换入口保护（绝不 remove + 409 如实回报）
 C 线：
-  C1 BuildTag 代际 = Task486 · 2026-12-02
+  C1 BuildTag 代际 = Task487 · 2026-12-05
   C2 Task473/ame287/Task481 三块保形（零删除）
   C3 括号平衡（四个编辑 ObjC 文件 {} 计数）
 --selftest：负样本探针 ×2（fml.toml 块剥除 / main.m 标记门剥除——判定函数必须咬人）
@@ -120,7 +120,7 @@ def run_checks(jl, mainm, prefvc, aicreator, tag):   # aicreator 形参留位（
           'AiInstanceCreator 文件应已整类删除')
 
     # ── C 线 ──
-    check('C1 BuildTag 代际', 'Task486 · 2026-12-02' in tag, 'BuildTag 未进代')
+    check('C1 BuildTag 代际', 'Task487 · 2026-12-05' in tag, 'BuildTag 未进代')
 
     check('C2 Task473/ame287/Task481 三块保形',
           '[ZL2GamePath gameDirForProfile:nil]' in jl

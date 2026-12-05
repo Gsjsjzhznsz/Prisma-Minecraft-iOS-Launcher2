@@ -45,3 +45,46 @@
   （R3 段——全部 dylib 的 LC_LOAD_DYLIB 逐一判定 OS/bundled/rpath-bundled）
 - 装机日志锚: [JavaLauncher] Task470: MobileGL C++ runtime companion pair:
   libc++_cxx23=1 libc++abi_cxx23=1（缺失时附 WARNING + UnsatisfiedLinkError 签名）
+
+## Task487 二进制补丁代（glslang convertSwizzle 空对象守卫）
+
+- 补丁轮：Task487 · 2026-12-05（装机五连 GlslangToSpv 空指针定谳后用户钦定
+  「我就是要 MobileGlues」——启动器侧旋钮（async/tier 梯）穷尽于 Task485/486，
+  唯一出路是把 dylib 本体修好）
+- libMobileGL.dylib（vendored 与 renderer-repo 1.0.1 插件包同源同补丁）
+  - sha256: `2849008007723cfb2f013662ec8b85104a2207746f84e25dc974a5daf9ac9c23`
+  - size: 16447088 B（不变，size-preserving 四字节补丁；字符串面零变化，
+    GIT@8df5508 标记原样在场）
+  - 基底: 上一节 fd907f65…（8df5508@2026-10-16）——仅一处指令替换，其余
+    逐字节同源
+  - 崩点定谳（hs_err_pid23916 逐字节 + capstone 反汇编实锚）: 崩点 =
+    libMobileGL.dylib+0x52c8c0（dladdr 归因 GlslangToSpv@0x50e280+0x1e640，
+    真实函数 = 匿名命名空间 TGlslangToSpvTraverser::convertSwizzle@0x52c8a0
+    +0x20）；故障指令序 `ldr x8,[x0]; ldr x8,[x8,#0x1a0]; blr x8` = 对 null
+    的 TIntermAggregate 引用做 getSequence() 虚调用（虚表 +0x1a0 槽位，GCC
+    vtable dump 对账）。上游根因 = glslang GlslangToSpv.cpp:2431
+    （visitBinary EOpVectorSwizzle）等三处 convertSwizzle 调用点
+    （0x518bd0 visitUnary EOpInterpolateAtCentroid / 0x53099c
+    createInvertedSwizzle）对 `getRight()->getAsAggregate()` 零判空直接解
+    引用；首次 MakeCurrent 设备创建期 VulkanRenderer::InitializeBlitResources
+    的内部 blit 程序链接在设备上踩中非 Aggregate 右子（Java 链
+    Minecraft.<init>→GlBackend.createDevice→SDL_GL_MakeCurrent，Render
+    thread 主线程）→ *nullptr 传入 convertSwizzle 首个虚调用即崩（x0=0
+    si_addr=0 SEGV_ACCERR，与五连 hs_err 逐位吻合）
+  - 补丁: 0x52c8bc `mov x19,x1`(AA0103F3) → `cbz x0,+0x104`(B4000820)，
+    convertSwizzle 入口空判——null swizzle 节点直接跳 0x52c9c0 干净
+    epilogue（restore+ret），空选择子软降级为下游编译/链接失败而非进程
+    段错误；单一入口守卫覆盖全部三个调用点（验证下游：空 swizzle 向量在
+    spv::Builder access-chain 机器内无害）
+- 启动器侧配套（守卫代际归属）: Task485 守卫 eval/commit 收 activeDylibSha
+  参数，marker 增加 dylibSha 字段；marker 代归属 ≠ 当前装载代（插件
+  resolvedDylibPath ①优先 / vendored bundle ②回退，ame487 sha helper 对账）
+  → generation reset（删 marker 复位）——旧代 hs_err 对修复代不再起梯，
+  MobileGlues DirectVulkan 全功能档不再被旧代 stage 残留压档
+- 门禁: scripts/task487_selfcheck.py（插件包 1.0.1 双仓指纹 + vendored
+  补丁字 + 守卫源码面 + selftest 反向）入电池；ame468 S10 指纹重锚
+  （fd907f65… → 28490080…，zip 载体 1.0.0 → 1.0.1）
+- 装机锚点: 首启日志 `[JavaLauncher] Task487: glslang guard generation
+  reset -- marker dylibSha=(pre-487 marker, no sha) vs active=2849008007723cfb`
+  （存量 stage 残留设备一轮即复位）+ MobileGlues 档 DirectVulkan 会话
+  不再段错误；后续新崩照常走 Task485 三级梯（marker 带 dylibSha 归属）
