@@ -11,7 +11,8 @@
 #        ErrBadEntry 反例面；python zipfile 真打真解，资产 = 站1 zip 三件套）
 #   站3  dylib Mach-O 级验证（zip 内 libmobileglues.dylib 真货字节级：
 #        magic/cputype/filetype/LC_ID_DYLIB/segments/GL 导出符号面 ≥100/
-#        GIT@8df5508 代际标记延续）
+#        ★Task490 载体换代 = mobileglues 2.0.22 CI 锚代指纹 + [MG] 2.0.16
+#        修复落代字面量；旧 mobilegl 16.4MB 载体随包退役）
 #   站4  hook 权限链路静态接线审计（白名单两源/bootstrap 随拷/首方信任启用/
 #        JavaLauncher 刀口③+JIT 豁免 CS_DEBUGGED+main.m dyld 校验 bypass hook+
 #        driver.json 覆盖层 + ★Task475 egl_bridge 插件目录绝对路径真装载
@@ -351,7 +352,11 @@ def parse_macho(path):
 
 if PKG_DYLIB and PKG_DYLIB.is_file():
     size = PKG_DYLIB.stat().st_size
-    check(size > 5_000_000, "S3 插件包 dylib 真身体积 ≥5MB", f"{size}B")
+    # ★Task490 通道收敛：站3 载体 = renderers[0] 惟一条目 mobileglues 2.0.22
+    #   （真 MobileGlues CI 锚代 4142128B/8e782710…，Task489 上架；旧 mobilegl
+    #   16.4MB 载体随包退役）。体积地板 → CI 锚代精确指纹执法。
+    check(size == 4_142_128, "S3 插件包 dylib 真身 = MobileGlues CI 锚代 4142128B",
+          f"{size}B")
     try:
         mi = parse_macho(PKG_DYLIB)
         check(mi["magic"] == MH_MAGIC_64, "S3 Mach-O 64-bit magic (0xfeedfacf)",
@@ -377,8 +382,10 @@ if PKG_DYLIB and PKG_DYLIB.is_file():
             hit = hit | {c for c in core_gl if c.encode() in raw}
         check(len(hit) >= 3, "S3 核心 GL 入口在场（glGetString/glDrawArrays 族）",
               f"命中 {sorted(hit)}")
-        check(b"GIT@8df5508" in PKG_DYLIB.read_bytes(),
-              "S3 代际标记延续（GIT@8df5508 在场——8df5508 同源构建）")
+        # ★Task490 载体换代：代际标记 = [MG] 2.0.16 修复落代字面量（glx/lookup.cpp
+        #   源级实锚；真版本运行时组装 2.0.22 不落字面量，Task489 考古结论）
+        check(b"[MG] 2.0.16" in PKG_DYLIB.read_bytes(),
+              "S3 代际标记延续（[MG] 2.0.16 修复落代字面量在场——MobileGlues 本体）")
         check(b"GIT@874b9e8" not in PKG_DYLIB.read_bytes(),
               "S3 旧代标记双消（GIT@874b9e8）")
         print(f"[INFO] S3 插件包 dylib 依赖面：{mi['load_dylibs'][:8]}"

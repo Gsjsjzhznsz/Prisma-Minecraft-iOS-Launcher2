@@ -8,7 +8,8 @@
   S1  ame468 旋钮层在 JavaLauncher.m 落位（函数 + 12 个 MOBILEGL_* setenv 名）；
   S2  二进制反锚：每个被应用的 MOBILEGL_* 变量名必须真的存在于
       Natives/resources/Frameworks/libMobileGL.dylib 的字符串表（Task469 升代后 =
-      Witch fork GIT@8df5508 构建，16 旋钮全支持）——上游 MobileGL main 26.11 线
+      Witch fork GIT@8df5508 构建，16 旋钮全支持；★Task490 载体收敛 = vendored
+      内置件唯一渠道，不再读在线插件包）——上游 MobileGL main 26.11 线
       的更名/新增变量（FRAMES_IN_FLIGHT 新名 / SUBGROUP_EMULATION / ITRP_FIX /
       MAGMA_MAX_DRAWS_PER_COMMAND_BUFFER / MAGMA_DESCRIPTOR_TRIM_FRAMES /
       MAGMA_EXTRA_SWAPCHAIN_IMAGES / SERVER_FRAME_STATS / ESPRYT_YUV_DRIVER_CONVERSION）
@@ -25,8 +26,9 @@
   S9  偏好归一化读取器 ame468_pref_string 定义于首个调用点之前（编译序防线，
       本轮 r0 复盘：初版 helper 定义在 init_loadDefaultEnv 之后即隐式声明雷）。
   S10 升代产物代际锚（Task469）：libMobileGL.dylib 尺寸 16447088 + sha256
-      fd907f65… 前缀 + GIT@8df5508 在场 + 旧代 GIT@874b9e8 双消 +
-      libMoltenVK.dylib 14769224/sha 3378bf8d… 前缀 + 出处档案互证。
+      28490080…（Task487 补丁代）前缀 + GIT@8df5508 在场 + 旧代 GIT@874b9e8 双消 +
+      libMoltenVK.dylib 14769224/sha 3378bf8d… 前缀 + 出处档案互证；
+      ★Task490 载体收敛 = 指纹执法对象唯一化为 vendored 内置件。
 
 --selftest 反向门：合成负样本验证本门真的会咬人（缺 setenv 的假源 / 二进制
   不存在的变量名 / 默认值被改的假源，三者都必须 FAIL 才算门活着）。
@@ -177,59 +179,44 @@ def main():
     # S1/S3/S4/S5/S8/S9
     check_source(text, fails)
 
-    # S2 二进制反锚（★Task475 载体迁移：vendored dylib 出包，反锚载体 =
-    # renderer-repo 在线插件包内 libmobileglues.dylib——同一 GIT@8df5508 构建）
-    import zipfile as _zipfile
-    ZIP_MG = ROOT / "renderer-repo" / "plugins" / "mobilegl-dev-dev261205.zip"
+    # S2 二进制反锚（★Task490 载体收敛：MobileGL 唯一渠道 = vendored 内置件
+    #   Natives/resources/Frameworks/libMobileGL.dylib——Task475 在线插件包
+    #   载体随 Task490 双仓退役一并退役，反锚回拢实体本体；同一 GIT@8df5508
+    #   + Task487 补丁代构建）
     strs = None
-    if not ZIP_MG.is_file():
-        fails.append("S2 renderer-repo 插件包缺失")
+    if not DYLIB_MG.is_file():
+        fails.append("S2 vendored libMobileGL.dylib 缺失（Task479 回植/Task490 唯一渠道）")
     else:
-        with _zipfile.ZipFile(ZIP_MG) as _z:
-            if "libmobileglues.dylib" not in _z.namelist():
-                fails.append("S2 插件包内 dylib 缺席")
-            else:
-                _probe = ROOT / "build" / "ame468_dylib_probe.dylib"
-                _probe.parent.mkdir(exist_ok=True)
-                _probe.write_bytes(_z.read("libmobileglues.dylib"))
-                strs = dylib_strings(_probe)
-                _probe.unlink(missing_ok=True)
+        strs = dylib_strings(DYLIB_MG)
         if strs is None:
-            fails.append("S2 插件包 dylib 字符串表不可解析")
+            fails.append("S2 vendored dylib 字符串表不可解析")
     if strs is not None:
         blob = "\n".join(strs)
         for name in APPLIED_ENVS:
             if name not in blob:
-                fails.append(f"S2 二进制反锚失败（插件包 dylib 无此变量）: {name}")
+                fails.append(f"S2 二进制反锚失败（vendored dylib 无此变量）: {name}")
         for name in GHOST_ENVS:
             if name in blob:
                 # dylib 自己有的名字反而进 GHOST 清单 = 清单配置错（双保险反向校验）
                 fails.append(f"S2 GHOST 清单配置矛盾（dylib 实际支持）: {name}")
 
-    # S10 升代产物代际锚（★Task475 载体迁移：指纹沿袭执法对象 =
-    # renderer-repo 插件包 dylib——vendored 出包后在线资产必须同源同指纹）
+    # S10 升代产物代际锚（★Task490 载体收敛：指纹执法对象 = vendored 内置件
+    #   唯一本体；在线插件包载体随 Task490 双仓退役，历史判例留档）
     import hashlib as _hashlib
-    import zipfile as _zipfile2
-    ZIP_MG2 = ROOT / "renderer-repo" / "plugins" / "mobilegl-dev-dev261205.zip"
-    if ZIP_MG2.is_file():
-        _pkgdylib = ROOT / "build" / "ame468_s10_dylib_probe.dylib"
-        _pkgdylib.parent.mkdir(exist_ok=True)
-        with _zipfile2.ZipFile(ZIP_MG2) as _z2:
-            _pkgdylib.write_bytes(_z2.read("libmobileglues.dylib"))
-        _sz = _pkgdylib.stat().st_size
+    if DYLIB_MG.is_file():
+        _sz = DYLIB_MG.stat().st_size
         if _sz != 16447088:
-            fails.append(f"S10 插件包 dylib 尺寸漂移 {_sz} != 16447088")
-        _sha = _hashlib.sha256(_pkgdylib.read_bytes()).hexdigest()
+            fails.append(f"S10 vendored dylib 尺寸漂移 {_sz} != 16447088")
+        _sha = _hashlib.sha256(DYLIB_MG.read_bytes()).hexdigest()
         if not _sha.startswith("2849008007723cfb"):
-            fails.append(f"S10 插件包 dylib sha256 漂移 {_sha[:16]}…")
-        _blob = "\n".join(dylib_strings(_pkgdylib) or [])
+            fails.append(f"S10 vendored dylib sha256 漂移 {_sha[:16]}…（非 Task487 补丁代）")
+        _blob = "\n".join(dylib_strings(DYLIB_MG) or [])
         if "GIT@8df5508" not in _blob:
-            fails.append("S10 插件包 dylib 无 GIT@8df5508 标记（未换装？）")
+            fails.append("S10 vendored dylib 无 GIT@8df5508 标记（未换装？）")
         if "GIT@874b9e8" in _blob:
             fails.append("S10 旧代标记残留（GIT@874b9e8）")
-        _pkgdylib.unlink(missing_ok=True)
     else:
-        fails.append("S10 renderer-repo 插件包缺失")
+        fails.append("S10 vendored libMobileGL.dylib 应在场（Task479 回植/Task490 唯一渠道）")
     # ★Task479 回植翻转：vendored dylib/PROVENANCE 在场指纹（Task475 出包
     #   判例反悔——现代 MC 开箱基线；Task469 升代 Witch fork 8df5508 语义）
     if not DYLIB_MG.exists():
@@ -268,7 +255,7 @@ def main():
 
     # S 代际锚（轻校验；完整执法在 task439_buildtag_anchor.py）
     tag = BUILD_TAG.read_text(encoding="utf-8", errors="replace")
-    if 'ame415_buildTag = @"Task489 · ' not in tag:
+    if 'ame415_buildTag = @"Task490 · ' not in tag:
         fails.append("S BuildTag 未进代 Task488")
 
     if fails:

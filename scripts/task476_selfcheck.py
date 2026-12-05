@@ -52,11 +52,11 @@ def main():
     if '--selftest' in sys.argv:
         p1 = lambda s: 'ame378_quickNavTileWithSymbol' in s
         p2 = lambda s: 'index[@"renderers"]' in s
-        p3 = lambda s: 'ame415_buildTag = @"Task489 · ' in s
+        p3 = lambda s: 'ame415_buildTag = @"Task490 · ' in s
         ok = True
         ok &= check('S1 selftest 剥转盘带字工厂必红', not p1(home.replace('ame378_quickNavTileWithSymbol', '')) and p1(home))
         ok &= check('S2 selftest 剥 renderers 解析必红', not p2(repovc.replace('index[@"renderers"]', 'index[@"renderers_x"]')) and p2(repovc))
-        ok &= check('S3 selftest 翻旧代际必红', not p3(tag.replace('Task489 · ', 'Task476 · ')) and p3(tag))
+        ok &= check('S3 selftest 翻旧代际必红', not p3(tag.replace('Task490 · ', 'Task476 · ')) and p3(tag))
         if not ok:
             print('SELFTEST FAIL')
             return 1
@@ -109,13 +109,15 @@ def main():
         e0 = pidx['renderers'][0]
         zp = ROOT / 'plugin-repo' / e0['file']
         zsha = hashlib.sha256(zp.read_bytes()).hexdigest()
-        v_ok = (e0['id'] == 'mobilegl-dev'
+        # ★Task490 通道收敛：renderers[] = [mobileglues] 单条目（mobilegl-dev 退役）
+        v_ok = (e0['id'] == 'mobileglues'
+                and len(pidx['renderers']) == 1
                 and zsha == e0['sha256']
                 and zp.stat().st_size == e0['size']
                 and pidx['updated'] == '2026-12-05')
     except Exception as exc:
         v1_detail = str(exc)
-    check('V1 plugin-repo renderers[] 实体对表', v_ok, v1_detail)
+    check('V1 plugin-repo renderers[] 实体对表（Task490 收敛 = mobileglues 单条目）', v_ok, v1_detail)
     v2_ok = False
     try:
         ridx = json.loads((ROOT / 'renderer-repo/index.json').read_text(encoding='utf-8'))
@@ -126,11 +128,12 @@ def main():
     except Exception:
         pass
     check('V2 renderer-repo 面零回归（B7b 同口径）', v2_ok)
-    check('V3 plugin-repo/plugins/ 渲染器包实体在场',
-          (ROOT / 'plugin-repo/plugins/mobilegl-dev-dev261205.zip').is_file())
+    check('V3 plugin-repo/plugins/ 渲染器包实体在场（Task490 收敛：mobileglues 唯一 + mobilegl 退役）',
+          (ROOT / 'plugin-repo/plugins/mobileglues-2.0.22.zip').is_file()
+          and not (ROOT / 'plugin-repo/plugins/mobilegl-dev-dev261205.zip').is_file())
 
     # ── W 线 ──
-    check('W1 BuildTag Task477 进代', 'ame415_buildTag = @"Task489 · ' in tag)
+    check('W1 BuildTag Task477 进代', 'ame415_buildTag = @"Task490 · ' in tag)
 
     if fails:
         print(f'[FAIL] task476_selfcheck {len(fails)} 项:')

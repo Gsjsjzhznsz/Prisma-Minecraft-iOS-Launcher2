@@ -2237,6 +2237,7 @@
 "preference.title.renderer.debug.mgfamily" = "MobileGL (1.17+)";
 "preference.warning.mg_backend_missing_dylib" = "mg 백엔드(%@)의 렌더링 라이브러리가 없어 기본 백엔드(Vulkan 직접)로 폴백했습니다.";
 "preference.warning.renderer_missing_dylib" = "이 빌드에는 %@이(가) 포함되어 있지 않습니다. 게임은 Auto(ANGLE)로 폴백합니다. 활성화하려면 해당 dylib를 앱의 Frameworks 폴더에 넣어 주세요.";
+"preference.warning.renderer_retired_plugin" = "The renderer plugin “%@” has been retired: MobileGL is now built into the app. This launch falls back to the built-in MobileGL.";
 "preference.detail.announcement_preview_level" = "홈 화면에서 공지가 표시되는 상세 수준을 조절합니다.";
 "preference.detail.app_language" = "런처 인터페이스 언어를 설정합니다. '시스템'을 선택하면 기기 언어를 따릅니다.";
 "preference.detail.curseforge_api_key" = "CurseForge 모드와 모드팩을 탐색/다운로드할 CurseForge API Key를 설정합니다. 설정하지 않으면 내장 기본 Key를 사용합니다.";

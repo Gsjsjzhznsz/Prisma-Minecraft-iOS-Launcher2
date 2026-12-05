@@ -2258,6 +2258,7 @@
 "preference.title.renderer.debug.mgfamily" = "MobileGL (1.17+)";
 "preference.warning.mg_backend_missing_dylib" = "The rendering library for mg backend (%@) is missing; fell back to the default backend (Vulkan direct).";
 "preference.warning.renderer_missing_dylib" = "%@ is not bundled in this build. The game will fall back to Auto (ANGLE). To enable it, place the dylib in the app Frameworks folder.";
+"preference.warning.renderer_retired_plugin" = "The renderer plugin “%@” has been retired: MobileGL is now built into the app. This launch falls back to the built-in MobileGL.";
 "preference.title.announcement_preview_level" = "Announcement Detail Level";
 "preference.title.app_language" = "App Language";
 "preference.title.curseforge_api_key" = "CurseForge API Key";

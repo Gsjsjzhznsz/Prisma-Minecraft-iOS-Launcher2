@@ -28,7 +28,7 @@ C 线（内部键保形 + 代际）：
   C1 偏好键保形（mobileglues.fsr1_setting / mobileglues.mobilegl_backend
      消费点原样——改名 sweep 零误伤红线）
   C2 PLRendererPluginService 驱动键保形（kPL429DriverMobileGlues）
-  C3 BuildTag = Task489 · 2026-12-05
+  C3 BuildTag = Task490 · 2026-12-05
   C4 括号平衡（ZL2SettingPages.m + PLCrashView.m）
 用法: python3 scripts/task488_selfcheck.py [--selftest]
 """
@@ -81,47 +81,39 @@ def main():
           and 'MobileGlues' not in crash,
           '崩溃建议残留旧名')
 
-    print('══ B 线：插件包改名换代载体 ══')
-    zips_ok = True
-    for sub in ('renderer-repo', 'plugin-repo'):
-        zp = ROOT / sub / 'plugins/mobilegl-dev-dev261205.zip'
-        if not zp.is_file():
-            zips_ok = False
-            continue
-        with zipfile.ZipFile(zp) as z:
-            if 'libmobileglues.dylib' not in z.namelist():
-                zips_ok = False
-                continue
-            if hashlib.sha256(z.read('libmobileglues.dylib')).hexdigest() != DYLIB_SHA:
-                zips_ok = False
-    old_gone = all(
-        not (ROOT / sub / f'plugins/mobileglues-dev-{v}.zip').exists()
-        for sub in ('renderer-repo', 'plugin-repo') for v in ('1.0.0', '1.0.1'))
-    check('B1 mobilegl-dev dev261205 双仓在场 + 包内 dylib=补丁代 + 旧名两代退役',
-          zips_ok and old_gone, '载体缺失/指纹漂移/旧包残留')
+    print('══ B 线：插件包改名换代载体（★Task490 翻转向：mobilegl 包双仓退役，'
+          'MobileGL 唯一渠道 = 内置 vendored 本体）══')
+    retired_ok = all(
+        not (ROOT / sub / f'plugins/{z}').exists()
+        for sub in ('renderer-repo', 'plugin-repo')
+        for z in ('mobilegl-dev-dev261205.zip', 'mobileglues-dev-1.0.0.zip',
+                  'mobileglues-dev-1.0.1.zip'))
+    check('B1 mobilegl 插件包双仓退役（Task490 收敛）+ 旧名各代退役保形',
+          retired_ok, '退役载体残留 = 通道收敛被破坏')
     idx_ok = True
     for sub in ('renderer-repo', 'plugin-repo'):
         d = json.loads((ROOT / sub / 'index.json').read_text())
+        ids = [r['id'] for r in d['renderers']]
+        if ids != ['mobileglues']:
+            idx_ok = False
+            continue
         r = d['renderers'][0]
         zp = ROOT / sub / r['file']
         sha = hashlib.sha256(zp.read_bytes()).hexdigest() if zp.is_file() else ''
-        if not (r['id'] == 'mobilegl-dev' and r['version'] == 'dev261205'
-                and 'MobileGL' in r.get('name', '')
-                and r['file'] == 'plugins/mobilegl-dev-dev261205.zip'
+        if not (r['version'] == '2.0.22' and r['file'] == 'plugins/mobileglues-2.0.22.zip'
                 and r['sha256'] == sha and r['size'] == zp.stat().st_size):
             idx_ok = False
-    check('B2 双 index id/name/version + size/sha 实测对账', idx_ok, 'index 指纹脱节')
-    man_ok = False
-    zp = ROOT / 'renderer-repo/plugins/mobilegl-dev-dev261205.zip'
-    if zp.is_file():
-        with zipfile.ZipFile(zp) as z:
-            man = json.loads(z.read('manifest.json'))
-        man_ok = (man.get('id') == 'mobilegl-dev'
-                  and man.get('rendererName') == 'MobileGL (iOS)'
-                  and man.get('driverType') == 'mobileglues'
-                  and man.get('version') == 'dev261205')
-    check('B3 包内 manifest rendererName=MobileGL (iOS) + driverType 保形',
-          man_ok, 'manifest 名称/驱动键漂移')
+    check('B2 双 index renderers = [mobileglues] 单条目 + 指纹实测对账（Task490 收敛）',
+          idx_ok, 'index 未收敛或指纹脱节')
+    # B3 ★Task490：MobileGL 显示名唯一承载面 = 内置 vendored 本体 + 内置 l10n
+    #（A1 执法）+ 退役 id 集在服务层在片（防历史错名档复活）。
+    ps490 = rd('Natives/PLRendererPluginService.m')
+    name_ok = ('kPL490RetiredRendererIds' in ps490
+               and '@"mobileglues-dev"' in ps490
+               and '@"mobilegl-dev"' in ps490
+               and 'rendererChoiceOverrides' in ps490)
+    check('B3 退役 id 集在场（错名代/纠名代不再出渲染器档；显示名由内置 l10n 唯一承载）',
+          name_ok, '退役集缺失 = 错名档复活面')
 
     print('══ C 线：内部键保形 + 代际 ══')
     svc = rd('Natives/SurfaceViewController.m')
@@ -135,8 +127,8 @@ def main():
     check('C2 驱动键白名单保形',
           'kPL429DriverMobileGlues    = @"mobileglues";' in ps,
           'driverType 键漂移 = 驱动面失联')
-    check('C3 BuildTag 代际 = Task489 · 2026-12-05',
-          'Task489 · 2026-12-05' in tag and 'Task487 · 2026-12-05' not in tag,
+    check('C3 BuildTag 代际 = Task490 · 2026-12-05',
+          'Task490 · 2026-12-05' in tag and 'Task487 · 2026-12-05' not in tag,
           'BuildTag 未进代')
     check('C4 括号平衡（ZL2SettingPages.m + PLCrashView.m）',
           settings.count('{') == settings.count('}')

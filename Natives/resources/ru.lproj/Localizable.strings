@@ -2438,6 +2438,7 @@
 "preference.title.renderer.debug.mgfamily" = "MobileGL (1.17+)";
 "preference.warning.mg_backend_missing_dylib" = "Отсутствует библиотека рендеринга для бэкенда mg (%@); выполнен откат к бэкенду по умолчанию (Vulkan direct).";
 "preference.warning.renderer_missing_dylib" = "В этой сборке не упакован %@. Игра откатится к Auto (ANGLE). Чтобы включить, положите соответствующий dylib в каталог Frameworks приложения.";
+"preference.warning.renderer_retired_plugin" = "The renderer plugin “%@” has been retired: MobileGL is now built into the app. This launch falls back to the built-in MobileGL.";
 "preference.detail.announcement_preview_level" = "Управляет тем, насколько подробно объявления показываются на главном экране.";
 "preference.detail.app_language" = "Задаёт язык интерфейса лаунчера. Вариант «Системный» следует языку устройства.";
 "preference.detail.curseforge_api_key" = "Задаёт ключ CurseForge API для просмотра/загрузки модов и модпаков CurseForge; если не задан, используется встроенный ключ по умолчанию.";

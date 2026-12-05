@@ -26,8 +26,9 @@ B 线（vendored MobileGL 回植）：
   B1 vendored dylib 16447088B（Witch fork 8df5508）在场 + PROVENANCE 在场
   B2 task435 S4b 翻转为在场锚（builtin-renderers 出包锚保留）
 C 线（代际 + 通道）：
-  C1 BuildTag Task489 · 2026-12-05 进代
-  C2 renderer-repo 在线插件通道保留（index.json + 插件包在场）
+  C1 BuildTag Task490 · 2026-12-05 进代
+  C2 renderer-repo 在线插件通道保留（index.json + mobileglues 包在场；
+     ★Task490 通道收敛 = mobilegl-dev 包退役，mobileglues 唯一现役档）
 --selftest：负样本 ×2（剥根自纠消费点 / 剥 dylib——判定函数必须咬人）
 用法: python3 scripts/task479_selfcheck.py [--selftest]
 """
@@ -84,8 +85,8 @@ def run_checks(svc, fpe, tag, audit435, dylib_size, prov_exists, repo_ok):
 
     # ── C 线 ──
     check('C1 BuildTag Task479 进代',
-          'Task489 · 2026-12-05' in tag and 'Task478 · 2026-11-26' not in tag)
-    check('C2 renderer-repo 插件通道保留', repo_ok)
+          'Task490 · 2026-12-05' in tag and 'Task478 · 2026-11-26' not in tag)
+    check('C2 renderer-repo 插件通道保留（Task490 收敛 = mobileglues 唯一档）', repo_ok)
     return fails
 
 
@@ -100,7 +101,8 @@ def main():
     dylib_size = dy.stat().st_size if dy.exists() else -1
     prov_exists = pv.exists()
     repo_ok = (ROOT / 'renderer-repo/index.json').exists() \
-        and (ROOT / 'renderer-repo/plugins/mobilegl-dev-dev261205.zip').exists()
+        and (ROOT / 'renderer-repo/plugins/mobileglues-2.0.22.zip').exists() \
+        and not (ROOT / 'renderer-repo/plugins/mobilegl-dev-dev261205.zip').exists()
 
     if selftest:
         f1 = run_checks(svc.replace('Ame428LocateVersionRoot(versionRoot, versionId)',

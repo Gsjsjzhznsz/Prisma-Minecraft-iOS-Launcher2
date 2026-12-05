@@ -2062,6 +2062,7 @@
 "preference.title.renderer.debug.mgfamily" = "MobileGL (1.17+)";
 "preference.warning.mg_backend_missing_dylib" = "mg 後端（%@）的渲染庫缺失，已回落預設後端（Vulkan 直連）。";
 "preference.warning.renderer_missing_dylib" = "本構建未隨包攜帶 %@，遊戲將回退為 Auto（ANGLE）。如需啟用，請把對應 dylib 放入 app 的 Frameworks 目錄。";
+"preference.warning.renderer_retired_plugin" = "渲染器插件「%@」已退役：MobileGL 現為內建元件，本次啟動已回退到內建 MobileGL。";
 "preference.detail.announcement_preview_level" = "控制公告在主介面展示的詳細程度。";
 "preference.detail.app_language" = "設定啟動器介面語言，選擇“系統”时跟随裝置語言。";
 "preference.detail.curseforge_api_key" = "設定 CurseForge API 金鑰，用于瀏覽/下載 CurseForge 模組与整合包；未設定时使用內建預設金鑰。";

@@ -2335,6 +2335,7 @@
 "preference.title.renderer.debug.mgfamily" = "MobileGL (1.17+)";
 "preference.warning.mg_backend_missing_dylib" = "បាត់បណ្ណាល័យ render សម្រាប់ backend mg (%@) ។ បានវិលត្រឡប់ទៅ backend លំនាំដើម (Vulkan direct)។";
 "preference.warning.renderer_missing_dylib" = "%@ មិនបានបង្ដប់ក្នុង build នេះទេ។ ហ្គេមនឹងវិលត្រឡប់ទៅ Auto (ANGLE)។ ដើម្បីបើកវា សូមដាក់ dylib ទៅក្នុងថត Frameworks របស់កម្មវិធី។";
+"preference.warning.renderer_retired_plugin" = "The renderer plugin “%@” has been retired: MobileGL is now built into the app. This launch falls back to the built-in MobileGL.";
 "preference.title.announcement_preview_level" = "កម្រិតលម្អិតសេចក្ដីប្រកាស";
 "preference.title.app_language" = "ភាសាកម្មវិធី";
 "preference.title.curseforge_api_key" = "CurseForge API Key";

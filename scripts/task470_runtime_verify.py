@@ -210,12 +210,18 @@ def main():
     # ★Task479 回植翻转：vendored dylib 回植在场（Task475 出包判例反悔——
     #   插件可选下载未装 = 现代 MC 开箱 GL4ES 必崩 renderpearl createBuffer，
     #   crash-2026-11-26_23.15.39 实锚）；Witch fork 8df5508 指纹执法。
+    # ★Task490 通道收敛（用户钦定「内置只有 MobileGL，插件只有 MobileGlues」）：
+    #   vendored 内置件 = MobileGL 唯一渠道；mobilegl-dev 插件包双仓退役 =
+    #   在线不再有 MobileGL 载体（退役反锚 = 防复活）。
     _mg = os.path.join(FW, "libMobileGL.dylib")
     mg_here = os.path.isfile(_mg) and os.path.getsize(_mg) == 16447088
-    pkg_zip = os.path.join(ROOT, "renderer-repo", "plugins", "mobilegl-dev-dev261205.zip")
-    check("R4 vendored libMobileGL 在场（Task479 回植 16447088B）+ renderer-repo 插件包在场",
-          mg_here and os.path.isfile(pkg_zip),
-          f"vendored_ok={mg_here} zip={os.path.isfile(pkg_zip)}")
+    pkg_retired = not any(
+        os.path.isfile(os.path.join(ROOT, sub, "plugins", pat))
+        for sub in ("renderer-repo", "plugin-repo")
+        for pat in ("mobilegl-dev-1.0.2.zip", "mobilegl-dev-dev261205.zip"))
+    check("R4 vendored libMobileGL 在场（Task479 回植 16447088B）+ mobilegl 插件包双仓退役（Task490 收敛）",
+          mg_here and pkg_retired,
+          f"vendored_ok={mg_here} retired_ok={pkg_retired}")
 
     # R5 ★Task479 PROVENANCE 随 vendored 回植在场；伴侣对实体仍在
     prov_here = os.path.isfile(PROV)

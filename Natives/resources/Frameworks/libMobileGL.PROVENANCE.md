@@ -88,3 +88,23 @@
   reset -- marker dylibSha=(pre-487 marker, no sha) vs active=2849008007723cfb`
   （存量 stage 残留设备一轮即复位）+ MobileGlues 档 DirectVulkan 会话
   不再段错误；后续新崩照常走 Task485 三级梯（marker 带 dylibSha 归属）
+
+## Task490 · 2026-12-05 —— 渲染器通道收敛（钦定终局：MobileGL 只内置，插件仓只有 MobileGlues）
+
+- 钦定: 用户原话「我就要内置 modilegl。插件只有 modilegluse」——MobileGL
+  唯一渠道 = 本内置随包件（Natives/resources/Frameworks/libMobileGL.dylib，
+  Task487 补丁代 28490080… 16447088B，字节零动）；渲染器仓库/插件仓库
+  renderers[] 收敛为仅 mobileglues 2.0.22（真·MobileGlues，Task489 上架），
+  mobilegl-dev 插件包（dev261205）双仓退役摘除。
+- 版本体系留档: MobileGL = dev26xxxx（dev+YYMMDD，用户钦定形态）——
+  仅在未来重新为 MobileGL 出插件包时启用（task489_renderer_pack.py 留档
+  语义）；现行内置渠道版本随 app 构建代际（BuildTag）。
+- App 层配套: PLRendererPluginService kPL490RetiredRendererIds 退役集
+  （mobileglues-demo/mobileglues-dev/mobilegl-dev 三代历史包 = 同一
+  MobileGL 本体的错名/纠名代）——渲染器列表不再收编（rendererChoiceOverrides
+  过滤），存量选择键 ame_effective_renderer 按 Task138 守卫同款回落 auto
+  → 内置本件（同一二进制行为等价）；管理页可见可卸载保形（文件零删除）。
+- 装机锚点: 存量选中 mobileglues-dev/mobilegl-dev 的设备升级后渲染器
+  列表只见内置 MobileGL（+可选安装的 MobileGlues 插件档），首启一次性
+  提示（preference.warning.renderer_retired_plugin）+ 日志
+  `[Prisma] Task490: renderer '…' is a retired MobileGL plugin generation`。

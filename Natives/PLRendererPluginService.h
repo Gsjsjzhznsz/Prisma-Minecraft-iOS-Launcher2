@@ -97,6 +97,19 @@ NS_ASSUME_NONNULL_BEGIN
 + (BOOL)isRendererPluginId:(NSString *)key;
 + (nullable PLRendererPluginEntry *)entryForRendererKey:(NSString *)key;
 
+/// ★Task490 渲染器通道收敛（用户钦定「内置只有 MobileGL，插件只有
+/// MobileGlues」）：三代历史 MobileGL 插件包 id 是否已退役。退役 id 的
+/// 内容均为 MobileGL 本体（mobileglues-demo 演示代 / mobileglues-dev
+/// 错名代 / mobilegl-dev 纠名代——同一 Task487 补丁二进制），与内置
+/// libMobileGL.dylib 同源；MobileGL 唯一渠道 = 内置随包件后，这些档位
+/// 只会造成列表重复与错名困惑。退役语义：
+///   · rendererChoiceOverrides 不再收编（渲染器列表不再出现）；
+///   · ame_effective_renderer 对存量选择键按 Task138 守卫同款回落 auto
+///     → 内置 MobileGL（同一二进制，行为等价）；
+///   · 管理页（availableRenderers）不受影响 = 已装目录仍可见可卸载，
+///     文件零删除（用户自己决定是否清掉）。
++ (BOOL)isRetiredRendererPluginId:(NSString *)pluginId;
+
 /// 启停（state.json enabled 表；启用=渲染器列表出现档位，停用=隐去，
 /// 不触碰用户当前选中值——选中了停用插件的会话由启动链回退 auto）
 + (BOOL)isRendererPluginEnabled:(NSString *)pluginId;

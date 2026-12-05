@@ -54,6 +54,10 @@
 #     2.0.22（Task483 CI 锚代，26.3 适配代 2.0.18 血统延续，REVISION 8 起
 #     自带 swizzle 空判）；mobilegl 换代 dev261205（版本体系 dev26xxxx 每次
 #     重打随日期，dylib 本体字节零动 = Task487 补丁代））
+#   Task490 轮 = 81 门（+task490 通道收敛门 + selftest 反向门——用户钦定
+#     「内置只有 MobileGL，插件只有 MobileGlues」：双仓收敛 mobileglues 单
+#     条目 + mobilegl 包双仓退役 + 三代历史包 id 退役集（列表过滤 + 解析链
+#     回落 auto 同一二进制）+ 管理面保形 + dev26xxxx 版本体系留档）
 # 用法: bash scripts/task432_gate_battery.sh
 cd "$(dirname "$0")/.." || exit 1
 
@@ -252,6 +256,14 @@ run_py task488_self scripts/task488_selfcheck.py --selftest
 #   dev261205（dylib 本体字节零动 = Task487 补丁代 28490080…）
 run_py task489     scripts/task489_selfcheck.py
 run_py task489_self scripts/task489_selfcheck.py --selftest
+
+# ★Task490 渲染器通道收敛（用户钦定「内置只有 MobileGL，插件只有 MobileGlues」）：
+#   双仓 renderers 收敛 [mobileglues] 单条目 + mobilegl 插件包双仓退役；
+#   三代历史 MobileGL 包 id 进退役集（列表过滤 + 解析链回落 auto = 同一二进制）；
+#   管理页可见可卸载保形；MobileGL 内置唯一渠道（Task487 补丁代指纹执法移住
+#   vendored 本体）；dev26xxxx 版本体系留档未来 MobileGL 包
+run_py task490     scripts/task490_selfcheck.py
+run_py task490_self scripts/task490_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"

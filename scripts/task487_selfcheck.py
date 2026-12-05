@@ -34,7 +34,7 @@ B 线（守卫代际归属源码面）：
 C 线（指纹重锚 + 代际）：
   C1 ame468 S10 指纹重锚（2849008007723cfb + zip 载体 1.0.1）
   C2 PROVENANCE Task487 代条目（sha + 崩点 0x52c8c0 + 补丁语义链）
-  C3 BuildTag = Task489 · 2026-12-05
+  C3 BuildTag = Task490 · 2026-12-05
   C4 括号平衡（JavaLauncher.m）
 用法: python3 scripts/task487_selfcheck.py [--selftest]
 """
@@ -89,43 +89,35 @@ def main():
         words_ok = (w_new == NEW_WORD and w_next == NEXT_WORD)
     check('A2 崩点指令字对账（cbz x0 在场 + 旧 mov 消 + 非空路径原样）',
           words_ok, '补丁字漂移或非空路径被动')
-    zips_ok = True
-    zip_sha = ''
-    for sub in ('renderer-repo', 'plugin-repo'):
-        zp = ROOT / sub / 'plugins/mobilegl-dev-dev261205.zip'
-        if not zp.is_file():
-            zips_ok = False
-            continue
-        with zipfile.ZipFile(zp) as z:
-            if 'libmobileglues.dylib' not in z.namelist():
-                zips_ok = False
-                continue
-            if hashlib.sha256(z.read('libmobileglues.dylib')).hexdigest() != NEW_SHA:
-                zips_ok = False
-    check('A3 插件包 mobilegl-dev dev261205 双仓在场 + 包内 dylib sha 对账 + 旧代退役',
-          zips_ok
-          and not (ROOT / 'renderer-repo/plugins/mobileglues-dev-1.0.1.zip').exists()
-          and not (ROOT / 'plugin-repo/plugins/mobileglues-dev-1.0.1.zip').exists(),
-          '插件包面缺失/指纹漂移/旧代未退役')
+    # ★Task490 通道收敛（用户钦定「内置只有 MobileGL，插件只有 MobileGlues」）：
+    #   mobilegl-dev 插件包双仓退役 = 补丁代指纹唯一载体为 vendored 本体（A1/A2）。
+    #   A3 翻转向：插件包双仓退役 + 历史各代退役保形（防复活）。
+    retired_ok = all(
+        not (ROOT / sub / f'plugins/{z}').exists()
+        for sub in ('renderer-repo', 'plugin-repo')
+        for z in ('mobilegl-dev-dev261205.zip', 'mobilegl-dev-1.0.2.zip',
+                  'mobileglues-dev-1.0.1.zip', 'mobileglues-dev-1.0.0.zip'))
+    check('A3 mobilegl 插件包双仓退役（Task490 收敛：内置唯一渠道）+ 历史各代退役保形',
+          retired_ok, '退役载体残留 = 通道收敛被破坏')
     idx_ok = True
     for sub in ('renderer-repo', 'plugin-repo'):
         d = json.loads((ROOT / sub / 'index.json').read_text())
+        ids = [r['id'] for r in d['renderers']]
+        if ids != ['mobileglues']:
+            idx_ok = False
+            continue
         r = d['renderers'][0]
         zp = ROOT / sub / r['file']
         sha = hashlib.sha256(zp.read_bytes()).hexdigest() if zp.is_file() else ''
-        if not (r['version'] == 'dev261205' and r['file'] == 'plugins/mobilegl-dev-dev261205.zip'
+        if not (r['version'] == '2.0.22' and r['file'] == 'plugins/mobileglues-2.0.22.zip'
                 and r['sha256'] == sha and r['size'] == zp.stat().st_size):
             idx_ok = False
-    check('A4 双 index 登记 dev261205 + size/sha 与 zip 实测一致', idx_ok, 'index 指纹脱节')
-    man_ok = False
-    zp = ROOT / 'renderer-repo/plugins/mobilegl-dev-dev261205.zip'
-    if zp.is_file():
-        with zipfile.ZipFile(zp) as z:
-            man = json.loads(z.read('manifest.json'))
-        man_ok = (man.get('version') == 'dev261205' and 'Task487' in man.get('description', '')
-                  and man.get('id') == 'mobilegl-dev'
-                  and man.get('rendererName') == 'MobileGL (iOS)')
-    check('A5 插件包 manifest 1.0.2 + MobileGL 名称 + Task487 语义', man_ok, 'manifest 版本/语义漂移')
+    check('A4 双 index renderers = [mobileglues] 单条目 + 指纹实测一致（Task490 收敛）',
+          idx_ok, 'index 未收敛或指纹脱节')
+    man_ok = ('Task487' in prov and 'convertSwizzle' in prov
+              and '0x52c8c0' in prov)
+    check('A5 Task487 补丁语义由 PROVENANCE 承载（插件包 manifest 载体已退役）',
+          man_ok, 'PROVENANCE 补丁语义缺失')
 
     print('══ B 线：守卫代际归属源码面 ══')
     check('B1 eval/commit sha 参数签名',
@@ -158,18 +150,19 @@ def main():
           'Task485 梯被回退')
 
     print('══ C 线：指纹重锚 + 代际 ══')
-    check('C1 ame468 S10 指纹重锚（新 sha + 1.0.1 载体 + 旧载体清零）',
+    check('C1 ame468 S10 指纹重锚（新 sha + vendored 载体唯一化 + 旧载体清零；Task490 收敛）',
           '2849008007723cfb' in ame468
-          and 'mobilegl-dev-dev261205.zip' in ame468
+          and '"Natives" / "resources" / "Frameworks" / "libMobileGL.dylib"' in ame468
+          and 'mobilegl-dev-dev261205.zip' not in ame468
           and 'mobileglues-dev-1.0.1.zip' not in ame468
           and 'fd907f655061aaa9' not in ame468,
-          'ame468 指纹未重锚')
+          'ame468 指纹未重锚或退役载体残留')
     check('C2 PROVENANCE Task487 代条目',
           '2849008007723cfb' in prov and '0x52c8c0' in prov
           and 'convertSwizzle' in prov and 'cbz x0' in prov.replace('cbz x0,+0x104', 'cbz x0'),
           'PROVENANCE 补记缺失')
-    check('C3 BuildTag 代际 = Task489 · 2026-12-05',
-          'Task489 · 2026-12-05' in tag and 'Task487 · 2026-12-05' not in tag,
+    check('C3 BuildTag 代际 = Task490 · 2026-12-05',
+          'Task490 · 2026-12-05' in tag and 'Task487 · 2026-12-05' not in tag,
           'BuildTag 未进代')
     check('C4 括号平衡（JavaLauncher.m）',
           jl.count('{') == jl.count('}'),

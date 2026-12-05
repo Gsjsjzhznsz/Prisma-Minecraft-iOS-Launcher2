@@ -2417,6 +2417,7 @@
 "preference.title.renderer.debug.mgfamily" = "MobileGL (1.17+)";
 "preference.warning.mg_backend_missing_dylib" = "mg バックエンド（%@）のレンダリングライブラリが見つからないため、デフォルトバックエンド（Vulkan ダイレクト）にフォールバックしました。";
 "preference.warning.renderer_missing_dylib" = "このビルドには %@ が同梱されていません。ゲームは Auto（ANGLE）にフォールバックします。有効にするには、該当する dylib をアプリの Frameworks フォルダに配置してください。";
+"preference.warning.renderer_retired_plugin" = "レンダラープラグイン「%@」は廃止されました：MobileGL はアプリ内蔵になりました。今回の起動では内蔵 MobileGL にフォールバックします。";
 "preference.detail.announcement_preview_level" = "ホーム画面にお知らせをどの程度詳しく表示するかを設定します。";
 "preference.detail.app_language" = "ランチャー UI の言語を設定します。「システム」を選ぶと端末の言語に従います。";
 "preference.detail.curseforge_api_key" = "CurseForge の Mod や Modパックを閲覧・ダウンロードするための CurseForge API キーを設定します。未設定の場合は内蔵のデフォルトキーを使用します。";

@@ -584,6 +584,12 @@ static NSArray<NSDictionary *> *rendererCandidates(void) {
 // 分叉都会复刻 Task124 的事故形态（layerClass 按旧渲染器建了普通 CALayer，
 // 实际渲染器却是 MobileGL DirectVulkan，其内部 MoltenVK 在 swapchain 创建时
 // 向普通 CALayer 发送 naturalDrawableSizeMVK -> unrecognized selector 崩溃）。
+// ★Task490 渲染器通道收敛影子协议（PLRendererPluginService 软链判例同款：
+//   本 TU 不直接 import 服务头——类查找 nil 时退役判定整体跳过 = 零链接依赖）
+@protocol Ame490RendererRetireShadow <NSObject>
++ (BOOL)isRetiredRendererPluginId:(NSString *)pluginId;
+@end
+
 NSString *ame_effective_renderer(void) {
     // Task 142：读前迁移（幂等，进程内哨兵）——把旧版直写的家族键
     // 分层入位（video.renderer/profile → "mg"，家族键 → 后端键）。
@@ -690,6 +696,35 @@ NSString *ame_effective_renderer(void) {
     // （legacy 家族键在此路径原样返回——迁移后不再出现，未迁移安装
     // 保持 Task132-140 行为，与 Task138 dylib 守卫同构。）
     if (![renderer isEqualToString:@"auto"]) {
+        // ★Task490 渲染器通道收敛（用户钦定「内置只有 MobileGL，插件只有
+        //   MobileGlues」）：三代历史 MobileGL 插件包选择键退役——包内容均为
+        //   MobileGL 本体，MobileGL 唯一渠道 = 内置 libMobileGL.dylib（Task479
+        //   回植随包）后，显式选中退役 id 与渲染器列表（rendererChoiceOverrides
+        //   同步过滤）不再呈现 = Task140「显示与实际互扮」病历的同型风险，故
+        //   解析层同刻退役：按 Task138 dylib 缺失守卫同款回落 auto → JavaLauncher
+        //   版本感知候选链 → 内置 MobileGL（同一二进制，行为等价）。一次性提示
+        //   + 日志留档；管理页可见可卸载语义保形（文件零删除）。
+        {
+            id<Ame490RendererRetireShadow> ame490_svc =
+                (id<Ame490RendererRetireShadow>)NSClassFromString(@"PLRendererPluginService");
+            if (ame490_svc &&
+                [ame490_svc respondsToSelector:@selector(isRetiredRendererPluginId:)] &&
+                [ame490_svc isRetiredRendererPluginId:renderer]) {
+                static BOOL ame490_warned = NO;
+                NSLog(@"[Prisma] Task490: renderer '%@' is a retired MobileGL plugin generation "
+                      @"-- MobileGL is built-in only now, falling back to auto (built-in "
+                      @"libMobileGL.dylib, same patched binary)", renderer);
+                if (!ame490_warned) {
+                    ame490_warned = YES;
+                    NSString *ame490_msg = [NSString stringWithFormat:
+                        localize(@"preference.warning.renderer_retired_plugin", nil), renderer];
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        [NMToast showMessage:ame490_msg];
+                    });
+                }
+                return @"auto";
+            }
+        }
         // Task 138：dylib 缺失守卫。显式选中的渲染器物理文件不在 app
         // Frameworks 时回落 auto（当前唯一现实命中 = Mithril——
         // libmithril.dylib 是需另外下载的预编译产物，而 Task132 按用户

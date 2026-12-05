@@ -31,6 +31,27 @@ static NSString * const kPL429BuiltinMarker        = @".ame429-builtin";
 static NSString * const kPL429BundleBuiltinDir     = @"builtin-renderers";
 static NSString * const kPL429DeviceABI            = @"arm64";
 static NSString * const kPL429DriverMobileGlues    = @"mobileglues";
+
+// ★Task490 渲染器通道收敛（用户钦定「内置只有 MobileGL，插件只有
+// MobileGlues」）：三代历史 MobileGL 插件包 id 退役集。这三代包内容
+// 均为 MobileGL 本体（演示代/错名代/纠名代——末代 mobilegl-dev 与内置
+// libMobileGL.dylib 同为 Task487 补丁代 28490080… 二进制），MobileGL
+// 唯一渠道 = 内置随包件后它们只剩列表重复与错名困惑：渲染器列表
+// （rendererChoiceOverrides）不再收编，存量选择键由 ame_effective_renderer
+// 按 Task138 守卫同款回落 auto → 内置 MobileGL。管理扫描面
+// （availableRenderers）不受影响 = 已装目录仍可见可卸载，文件零删除。
+// 注：真 MobileGlues（id=mobileglues，Task489 上架 2.0.22）不在本集——
+// 它是插件仓唯一现役渲染器档。
+static NSSet<NSString *> *kPL490RetiredRendererIds(void) {
+    static NSSet<NSString *> *set;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        set = [NSSet setWithArray:@[@"mobileglues-demo",   // Task429 演示代
+                                    @"mobileglues-dev",   // Task435-487 错名代（实为 MobileGL）
+                                    @"mobilegl-dev"]];    // Task488-489 纠名代（实为 MobileGL）
+    });
+    return set;
+}
 // ★Task475 渲染器真插件化（在线下载单一获取面）：代码侧演示档种子通道
 //（kPL429DemoBuiltinId / kPL429SeedBuiltinManifest / kPL429SeedBuiltinDriverConfig）
 // 随内置包出包一并退役——渲染器能力改由 renderer-repo 在线仓库下载提供，
@@ -288,11 +309,21 @@ static NSString * const kPL429DriverMobileGlues    = @"mobileglues";
     return [self entryForRendererKey:key] != nil;
 }
 
+// ★Task490 退役 id 判定（语义契约见 PLRendererPluginService.h 同名注释；
+// 只判 id 字面量，不触扫描面——管理页可见可卸载语义保形）
++ (BOOL)isRetiredRendererPluginId:(NSString *)pluginId {
+    if (pluginId.length == 0) return NO;
+    return [kPL490RetiredRendererIds() containsObject:pluginId];
+}
+
 #pragma mark - 渲染器列表动态扩展（消费面）
 
 + (NSArray<NSDictionary *> *)rendererChoiceOverrides {
     NSMutableArray<NSDictionary *> *out = [NSMutableArray array];
     for (PLRendererPluginEntry *e in [self availableRenderers]) {
+        // ★Task490 退役 id 不再收编（MobileGL 内置唯一渠道钦定；三代历史
+        // MobileGL 包与内置档重复 = 用户「好乱」病历根因）。管理页仍可见。
+        if ([self isRetiredRendererPluginId:e.pluginId]) continue;
         // 仅收编：已启用 + dylib 白名单校验通过（管理信息不因停用丢失——
         // 停用条目仍可在 availableRenderers/管理页可见，只是不出渲染器档）
         if (!e.enabled) continue;
