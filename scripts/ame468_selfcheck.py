@@ -180,7 +180,7 @@ def main():
     # S2 二进制反锚（★Task475 载体迁移：vendored dylib 出包，反锚载体 =
     # renderer-repo 在线插件包内 libmobileglues.dylib——同一 GIT@8df5508 构建）
     import zipfile as _zipfile
-    ZIP_MG = ROOT / "renderer-repo" / "plugins" / "mobilegl-dev-1.0.2.zip"
+    ZIP_MG = ROOT / "renderer-repo" / "plugins" / "mobilegl-dev-dev261205.zip"
     strs = None
     if not ZIP_MG.is_file():
         fails.append("S2 renderer-repo 插件包缺失")
@@ -210,7 +210,7 @@ def main():
     # renderer-repo 插件包 dylib——vendored 出包后在线资产必须同源同指纹）
     import hashlib as _hashlib
     import zipfile as _zipfile2
-    ZIP_MG2 = ROOT / "renderer-repo" / "plugins" / "mobilegl-dev-1.0.2.zip"
+    ZIP_MG2 = ROOT / "renderer-repo" / "plugins" / "mobilegl-dev-dev261205.zip"
     if ZIP_MG2.is_file():
         _pkgdylib = ROOT / "build" / "ame468_s10_dylib_probe.dylib"
         _pkgdylib.parent.mkdir(exist_ok=True)
@@ -268,7 +268,7 @@ def main():
 
     # S 代际锚（轻校验；完整执法在 task439_buildtag_anchor.py）
     tag = BUILD_TAG.read_text(encoding="utf-8", errors="replace")
-    if 'ame415_buildTag = @"Task488 · ' not in tag:
+    if 'ame415_buildTag = @"Task489 · ' not in tag:
         fails.append("S BuildTag 未进代 Task488")
 
     if fails:

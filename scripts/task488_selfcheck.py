@@ -8,7 +8,7 @@
 GIT@8df5508，Task469 换装的现 vendored libMobileGL.dylib）。Task475 插件包化
 时把 MobileGL 本体顶上 MobileGlues 名字 = 张冠李戴。本轮：显示名面全部纠回
 MobileGL（54 表值面 + 依赖表 + 崩溃建议），插件包改名换代 mobileglues-dev
-1.0.1 → mobilegl-dev 1.0.2（不内置 MobileGlues——渲染器本体不预置，需要走
+1.0.1 → mobilegl-dev dev261205（不内置 MobileGlues——渲染器本体不预置，需要走
 渲染器仓库在线下载，Task475 架构延续）；内部键（driverType=mobileglues、
 mobileglues.* 偏好键、i18n 键名）零动 = 行为零变化。
 
@@ -18,9 +18,9 @@ A 线（显示名面纠错）：
      两键原样 + ZL2SettingPages 依赖表显示名数组 MobileGL）
   A3 PLCrashView 崩溃建议文案 MobileGL 化
 B 线（插件包改名换代载体）：
-  B1 mobilegl-dev-1.0.2.zip 双仓在场 + 包内 dylib = 补丁代 28490080 + 旧
+  B1 mobilegl-dev-dev261205.zip 双仓在场 + 包内 dylib = 补丁代 28490080 + 旧
      mobileglues-dev 1.0.0/1.0.1 四件全退役
-  B2 双 index 登记 id=mobilegl-dev / name=MobileGL / version=1.0.2 + size/sha
+  B2 双 index 登记 id=mobilegl-dev / name=MobileGL / version=dev261205 + size/sha
      与 zip 实测一致（确定性构建双仓同指纹）
   B3 包内 manifest：rendererName=MobileGL (iOS) + driverType=mobileglues
      保形（驱动白名单行为零变化红线）
@@ -28,7 +28,7 @@ C 线（内部键保形 + 代际）：
   C1 偏好键保形（mobileglues.fsr1_setting / mobileglues.mobilegl_backend
      消费点原样——改名 sweep 零误伤红线）
   C2 PLRendererPluginService 驱动键保形（kPL429DriverMobileGlues）
-  C3 BuildTag = Task488 · 2026-12-05
+  C3 BuildTag = Task489 · 2026-12-05
   C4 括号平衡（ZL2SettingPages.m + PLCrashView.m）
 用法: python3 scripts/task488_selfcheck.py [--selftest]
 """
@@ -84,7 +84,7 @@ def main():
     print('══ B 线：插件包改名换代载体 ══')
     zips_ok = True
     for sub in ('renderer-repo', 'plugin-repo'):
-        zp = ROOT / sub / 'plugins/mobilegl-dev-1.0.2.zip'
+        zp = ROOT / sub / 'plugins/mobilegl-dev-dev261205.zip'
         if not zp.is_file():
             zips_ok = False
             continue
@@ -97,7 +97,7 @@ def main():
     old_gone = all(
         not (ROOT / sub / f'plugins/mobileglues-dev-{v}.zip').exists()
         for sub in ('renderer-repo', 'plugin-repo') for v in ('1.0.0', '1.0.1'))
-    check('B1 mobilegl-dev 1.0.2 双仓在场 + 包内 dylib=补丁代 + 旧名两代退役',
+    check('B1 mobilegl-dev dev261205 双仓在场 + 包内 dylib=补丁代 + 旧名两代退役',
           zips_ok and old_gone, '载体缺失/指纹漂移/旧包残留')
     idx_ok = True
     for sub in ('renderer-repo', 'plugin-repo'):
@@ -105,21 +105,21 @@ def main():
         r = d['renderers'][0]
         zp = ROOT / sub / r['file']
         sha = hashlib.sha256(zp.read_bytes()).hexdigest() if zp.is_file() else ''
-        if not (r['id'] == 'mobilegl-dev' and r['version'] == '1.0.2'
+        if not (r['id'] == 'mobilegl-dev' and r['version'] == 'dev261205'
                 and 'MobileGL' in r.get('name', '')
-                and r['file'] == 'plugins/mobilegl-dev-1.0.2.zip'
+                and r['file'] == 'plugins/mobilegl-dev-dev261205.zip'
                 and r['sha256'] == sha and r['size'] == zp.stat().st_size):
             idx_ok = False
     check('B2 双 index id/name/version + size/sha 实测对账', idx_ok, 'index 指纹脱节')
     man_ok = False
-    zp = ROOT / 'renderer-repo/plugins/mobilegl-dev-1.0.2.zip'
+    zp = ROOT / 'renderer-repo/plugins/mobilegl-dev-dev261205.zip'
     if zp.is_file():
         with zipfile.ZipFile(zp) as z:
             man = json.loads(z.read('manifest.json'))
         man_ok = (man.get('id') == 'mobilegl-dev'
                   and man.get('rendererName') == 'MobileGL (iOS)'
                   and man.get('driverType') == 'mobileglues'
-                  and man.get('version') == '1.0.2')
+                  and man.get('version') == 'dev261205')
     check('B3 包内 manifest rendererName=MobileGL (iOS) + driverType 保形',
           man_ok, 'manifest 名称/驱动键漂移')
 
@@ -135,8 +135,8 @@ def main():
     check('C2 驱动键白名单保形',
           'kPL429DriverMobileGlues    = @"mobileglues";' in ps,
           'driverType 键漂移 = 驱动面失联')
-    check('C3 BuildTag 代际 = Task488 · 2026-12-05',
-          'Task488 · 2026-12-05' in tag and 'Task487 · 2026-12-05' not in tag,
+    check('C3 BuildTag 代际 = Task489 · 2026-12-05',
+          'Task489 · 2026-12-05' in tag and 'Task487 · 2026-12-05' not in tag,
           'BuildTag 未进代')
     check('C4 括号平衡（ZL2SettingPages.m + PLCrashView.m）',
           settings.count('{') == settings.count('}')

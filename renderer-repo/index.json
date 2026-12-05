@@ -6,12 +6,23 @@
     {
       "id": "mobilegl-dev",
       "name": "MobileGL（iOS 适配档）",
-      "version": "1.0.2",
+      "version": "dev261205",
       "author": "Prisma",
-      "summary": "MobileGL 渲染器插件包（MobileGL 本体，Witch fork 8df5508 代 + Task487 补丁）：16 旋钮调优面 + 着色器缓存；1.0.2 名称纠错（MobileGL ≠ MobileGlues，两个不同渲染器）；1.0.1 修复首次 MakeCurrent 设备创建期 glslang convertSwizzle 空对象段错误（原 1.0.0 在本机启动即崩 hs_err_pid23916 同签名），安装后在设置→渲染器选择该档位。",
-      "file": "plugins/mobilegl-dev-1.0.2.zip",
-      "size": 4827477,
-      "sha256": "1c6b8a6944f5d01855e7b35e75a464430d4e9acae687f8c65f5825576b05125f",
+      "summary": "MobileGL 渲染器插件包（MobileGL 本体，Witch fork 8df5508 代 + Task487 补丁）：16 旋钮调优面 + 着色器缓存；名称纠错（MobileGL ≠ MobileGlues，两个不同渲染器）；1.0.1 修复首次 MakeCurrent 设备创建期 glslang convertSwizzle 空对象段错误（原 1.0.0 在本机启动即崩 hs_err_pid23916 同签名）；版本体系 dev26xxxx（用户钦定，每次重打随当日日期换代，dev261205 = 2026-12-05 打包代）。安装后在设置→渲染器选择该档位。",
+      "file": "plugins/mobilegl-dev-dev261205.zip",
+      "size": 4827537,
+      "sha256": "e4b93b957b725d82768b1a03064a275fa83837174fecc25d560d70b95b0e66d7",
+      "official": true
+    },
+    {
+      "id": "mobileglues",
+      "name": "MobileGlues（iOS 适配档）",
+      "version": "2.0.22",
+      "author": "Prisma",
+      "summary": "MobileGlues 渲染器插件包（真·MobileGlues 本体，MobileGlues-cpp 源码树 CI 构建，REVISION 22 = 2.0.22）：经典 MobileGlues 会话，config.json 全量偏好生效（FSR1 / 分辨率 / 后端）；用户 26.3 适配代 2.0.18（REVISION 18）血统延续；REVISION 8 起自带 glslang 发射侧 swizzle 空判（Task487 同族崩溃自带免疫）。安装后在设置→渲染器选择该档位。",
+      "file": "plugins/mobileglues-2.0.22.zip",
+      "size": 1492651,
+      "sha256": "ce10e40524cc63f045c46609a1ea5a4feec7dc9fea4f2a0869e369b14417bfe9",
       "official": true
     }
   ]

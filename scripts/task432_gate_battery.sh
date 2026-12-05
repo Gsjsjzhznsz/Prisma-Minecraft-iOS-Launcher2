@@ -49,6 +49,11 @@
 #     1.0.1 → mobilegl-dev 1.0.2（渲染器本体不内置，需要走渲染器仓库在线
 #     下载 = Task475 架构延续；确定性构建双仓同指纹判例），内部键
 #     （driverType/mobileglues.* 偏好键/i18n 键名）零动 = 行为零变化）
+#   Task489 轮 = 79 门（+task489 渲染器双包换代门 + selftest 反向门——用户
+#     钦定「打包 mobileglues」+ 版本体系：真 MobileGlues 上架 mobileglues
+#     2.0.22（Task483 CI 锚代，26.3 适配代 2.0.18 血统延续，REVISION 8 起
+#     自带 swizzle 空判）；mobilegl 换代 dev261205（版本体系 dev26xxxx 每次
+#     重打随日期，dylib 本体字节零动 = Task487 补丁代））
 # 用法: bash scripts/task432_gate_battery.sh
 cd "$(dirname "$0")/.." || exit 1
 
@@ -236,10 +241,17 @@ run_py task487     scripts/task487_selfcheck.py
 run_py task487_self scripts/task487_selfcheck.py --selftest
 
 # ★Task488 名称纠错（用户钦定 MobileGL ≠ MobileGlues 两渲染器）：显示名面
-#   56 文件 1256 处纠回 MobileGL + 插件包改名换代 mobilegl-dev 1.0.2
-#   （渲染器本体不内置，需要走渲染器仓库在线下载；内部键零动 = 行为零变化）
+#   56 文件 1256 处纠回 MobileGL + 插件包改名换代（渲染器本体不内置，需要走
+#   渲染器仓库在线下载；内部键零动 = 行为零变化）
 run_py task488     scripts/task488_selfcheck.py
 run_py task488_self scripts/task488_selfcheck.py --selftest
+
+# ★Task489 渲染器双包换代（用户钦定「打包 mobileglues」+ 版本体系 mobilegl=
+#   dev26xxxx 每次重打随日期 / mobileglues=2.0.x）：真 MobileGlues 上架
+#   mobileglues 2.0.22（Task483 CI 锚代 8e782710…）+ mobilegl 换代
+#   dev261205（dylib 本体字节零动 = Task487 补丁代 28490080…）
+run_py task489     scripts/task489_selfcheck.py
+run_py task489_self scripts/task489_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"
