@@ -824,8 +824,8 @@ dep_zink26:
 	test -f $(WORKINGDIR)/zink26-src/mesa-$(ZINK26_MESA_VERSION)/src/gallium/targets/osmesa/.task492_patched || { echo 'ERROR: zink26 osmesa revive patch not applied'; exit 1; }
 	# ---- 1b. MoltenVK 头桩 SDK 布局（26.3.1 zink darwin require -Dmoltenvk-dir：\
 	#   探测链 <dir>/MoltenVK/include；external/mesa/MoltenVK 头桩 mvk_*.h 复刻布局） ----
-	mkdir -p $(WORKINGDIR)/moltenvk-stub/MoltenVK/include
-	cp $(SOURCEDIR)/Natives/external/mesa/MoltenVK/*.h $(WORKINGDIR)/moltenvk-stub/MoltenVK/include/
+	mkdir -p $(WORKINGDIR)/moltenvk-stub/MoltenVK/include/MoltenVK
+	cp $(SOURCEDIR)/Natives/external/mesa/MoltenVK/*.h $(WORKINGDIR)/moltenvk-stub/MoltenVK/include/MoltenVK/
 	# ---- 2. meson setup（osmesa + zink,softpipe；llvm off；vulkan drivers 空） ----
 	cd $(WORKINGDIR)/zink26-src/mesa-$(ZINK26_MESA_VERSION) && $(ZINK26_ENV_CLEAN) meson setup $(WORKINGDIR)/zink26-build \
 		--cross-file $(WORKINGDIR)/zink26-cross.txt \
