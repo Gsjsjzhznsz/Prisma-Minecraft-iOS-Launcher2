@@ -822,6 +822,10 @@ dep_zink26:
 		( cd mesa-$(ZINK26_MESA_VERSION) && patch -p1 < $(SOURCEDIR)/patches/mesa-zink26-osmesa-revive.patch \
 		  && touch src/gallium/targets/osmesa/.task492_patched ) || exit 1
 	test -f $(WORKINGDIR)/zink26-src/mesa-$(ZINK26_MESA_VERSION)/src/gallium/targets/osmesa/.task492_patched || { echo 'ERROR: zink26 osmesa revive patch not applied'; exit 1; }
+	# ---- 1b. MoltenVK 头桩 SDK 布局（26.3.1 zink darwin require -Dmoltenvk-dir：\
+	#   探测链 <dir>/MoltenVK/include；external/mesa/MoltenVK 头桩 mvk_*.h 复刻布局） ----
+	mkdir -p $(WORKINGDIR)/moltenvk-stub/MoltenVK/include
+	cp $(SOURCEDIR)/Natives/external/mesa/MoltenVK/*.h $(WORKINGDIR)/moltenvk-stub/MoltenVK/include/
 	# ---- 2. meson setup（osmesa + zink,softpipe；llvm off；vulkan drivers 空） ----
 	cd $(WORKINGDIR)/zink26-src/mesa-$(ZINK26_MESA_VERSION) && $(ZINK26_ENV_CLEAN) meson setup $(WORKINGDIR)/zink26-build \
 		--cross-file $(WORKINGDIR)/zink26-cross.txt \
@@ -833,6 +837,7 @@ dep_zink26:
 		-Dglx=disabled -Degl=disabled -Dgbm=disabled \
 		-Dplatforms=[] \
 		-Dvulkan-drivers=[] \
+		-Dmoltenvk-dir=$(WORKINGDIR)/moltenvk-stub \
 		-Dbuild-tests=false \
 		-Dzstd=disabled \
 		-Dtools=[] || exit 1
