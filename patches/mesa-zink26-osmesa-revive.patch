@@ -1,6 +1,6 @@
 diff -ruN a/include/GL/osmesa.h b/include/GL/osmesa.h
 --- a/include/GL/osmesa.h	1970-01-01 00:00:00.000000000 +0000
-+++ b/include/GL/osmesa.h	2026-12-06 16:28:33.112666028 +0000
++++ b/include/GL/osmesa.h	2026-12-06 17:16:42.279481756 +0000
 @@ -0,0 +1,332 @@
 +/*
 + * Mesa 3-D graphics library
@@ -336,7 +336,7 @@ diff -ruN a/include/GL/osmesa.h b/include/GL/osmesa.h
 +#endif
 diff -ruN a/meson.build b/meson.build
 --- a/meson.build	2026-11-18 15:56:09.000000000 +0000
-+++ b/meson.build	2026-12-06 16:28:33.115666046 +0000
++++ b/meson.build	2026-12-06 17:16:42.281481768 +0000
 @@ -250,7 +250,19 @@
    .enable_if(with_gallium_radeonsi and amd_with_llvm, error_message : 'RadeonSI Gallium driver configured to require LLVM')
  
@@ -367,7 +367,7 @@ diff -ruN a/meson.build b/meson.build
    gallium_frontends = ['mesa']
 diff -ruN a/meson.options b/meson.options
 --- a/meson.options	2026-11-18 15:56:09.000000000 +0000
-+++ b/meson.options	2026-12-06 16:28:33.113666034 +0000
++++ b/meson.options	2026-12-06 17:16:42.280481762 +0000
 @@ -548,6 +548,13 @@
  )
  
@@ -384,7 +384,7 @@ diff -ruN a/meson.options b/meson.options
    value : [],
 diff -ruN a/src/gallium/drivers/zink/zink_screen.c b/src/gallium/drivers/zink/zink_screen.c
 --- a/src/gallium/drivers/zink/zink_screen.c	2026-11-18 15:56:09.000000000 +0000
-+++ b/src/gallium/drivers/zink/zink_screen.c	2026-12-06 16:28:33.115666046 +0000
++++ b/src/gallium/drivers/zink/zink_screen.c	2026-12-06 17:16:42.282481774 +0000
 @@ -72,7 +72,9 @@
  #include <unistd.h>
  #if DETECT_OS_APPLE
@@ -398,7 +398,7 @@ diff -ruN a/src/gallium/drivers/zink/zink_screen.c b/src/gallium/drivers/zink/zi
  #else
 diff -ruN a/src/gallium/frontends/osmesa/meson.build b/src/gallium/frontends/osmesa/meson.build
 --- a/src/gallium/frontends/osmesa/meson.build	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/frontends/osmesa/meson.build	2026-12-06 16:28:33.113666034 +0000
++++ b/src/gallium/frontends/osmesa/meson.build	2026-12-06 17:16:42.279481756 +0000
 @@ -0,0 +1,19 @@
 +# Copyright © 2017-2018 Intel Corporation
 +# SPDX-License-Identifier: MIT
@@ -421,7 +421,7 @@ diff -ruN a/src/gallium/frontends/osmesa/meson.build b/src/gallium/frontends/osm
 +)
 diff -ruN a/src/gallium/frontends/osmesa/osmesa.c b/src/gallium/frontends/osmesa/osmesa.c
 --- a/src/gallium/frontends/osmesa/osmesa.c	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/frontends/osmesa/osmesa.c	2026-12-06 16:28:33.113666034 +0000
++++ b/src/gallium/frontends/osmesa/osmesa.c	2026-12-06 17:16:42.279481756 +0000
 @@ -0,0 +1,975 @@
 +/*
 + * Copyright (c) 2013  Brian Paul   All Rights Reserved.
@@ -1400,7 +1400,7 @@ diff -ruN a/src/gallium/frontends/osmesa/osmesa.c b/src/gallium/frontends/osmesa
 +}
 diff -ruN a/src/gallium/meson.build b/src/gallium/meson.build
 --- a/src/gallium/meson.build	2026-11-18 15:56:09.000000000 +0000
-+++ b/src/gallium/meson.build	2026-12-06 16:28:33.115666046 +0000
++++ b/src/gallium/meson.build	2026-12-06 17:16:42.281481768 +0000
 @@ -226,6 +226,10 @@
  if with_dri
    subdir('frontends/dri')
@@ -1414,7 +1414,7 @@ diff -ruN a/src/gallium/meson.build b/src/gallium/meson.build
    subdir('frontends/hgl')
 diff -ruN a/src/gallium/targets/osmesa/meson.build b/src/gallium/targets/osmesa/meson.build
 --- a/src/gallium/targets/osmesa/meson.build	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/targets/osmesa/meson.build	2026-12-06 16:28:33.113666034 +0000
++++ b/src/gallium/targets/osmesa/meson.build	2026-12-06 17:16:42.279481756 +0000
 @@ -0,0 +1,68 @@
 +# Copyright © 2017 Intel Corporation
 +# SPDX-License-Identifier: MIT
@@ -1486,7 +1486,7 @@ diff -ruN a/src/gallium/targets/osmesa/meson.build b/src/gallium/targets/osmesa/
 +)
 diff -ruN a/src/gallium/targets/osmesa/osmesa-symbols.txt b/src/gallium/targets/osmesa/osmesa-symbols.txt
 --- a/src/gallium/targets/osmesa/osmesa-symbols.txt	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/targets/osmesa/osmesa-symbols.txt	2026-12-06 16:28:33.112666028 +0000
++++ b/src/gallium/targets/osmesa/osmesa-symbols.txt	2026-12-06 17:16:42.279481756 +0000
 @@ -0,0 +1,1310 @@
 +OSMesaColorClamp
 +OSMesaCreateContext
@@ -2800,7 +2800,7 @@ diff -ruN a/src/gallium/targets/osmesa/osmesa-symbols.txt b/src/gallium/targets/
 +glWindowPos3svARB
 diff -ruN a/src/gallium/targets/osmesa/osmesa.def.in b/src/gallium/targets/osmesa/osmesa.def.in
 --- a/src/gallium/targets/osmesa/osmesa.def.in	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/targets/osmesa/osmesa.def.in	2026-12-06 16:28:33.112666028 +0000
++++ b/src/gallium/targets/osmesa/osmesa.def.in	2026-12-06 17:16:42.279481756 +0000
 @@ -0,0 +1,353 @@
 +; Mesa OSMesa lib for Win32
 +
@@ -3157,7 +3157,7 @@ diff -ruN a/src/gallium/targets/osmesa/osmesa.def.in b/src/gallium/targets/osmes
 +glViewport@16
 diff -ruN a/src/gallium/targets/osmesa/osmesa.sym b/src/gallium/targets/osmesa/osmesa.sym
 --- a/src/gallium/targets/osmesa/osmesa.sym	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/targets/osmesa/osmesa.sym	2026-12-06 16:28:33.112666028 +0000
++++ b/src/gallium/targets/osmesa/osmesa.sym	2026-12-06 17:16:42.279481756 +0000
 @@ -0,0 +1,19 @@
 +{
 +	global:
@@ -3180,7 +3180,7 @@ diff -ruN a/src/gallium/targets/osmesa/osmesa.sym b/src/gallium/targets/osmesa/o
 +};
 diff -ruN a/src/gallium/targets/osmesa/osmesa_target.c b/src/gallium/targets/osmesa/osmesa_target.c
 --- a/src/gallium/targets/osmesa/osmesa_target.c	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/targets/osmesa/osmesa_target.c	2026-12-06 16:28:33.112666028 +0000
++++ b/src/gallium/targets/osmesa/osmesa_target.c	2026-12-06 17:16:42.279481756 +0000
 @@ -0,0 +1,56 @@
 +/*
 + * Copyright (c) 2013  Brian Paul   All Rights Reserved.
@@ -3238,3 +3238,25 @@ diff -ruN a/src/gallium/targets/osmesa/osmesa_target.c b/src/gallium/targets/osm
 +   /* Inject optional trace, debug, etc. wrappers */
 +   return debug_screen_wrap(screen);
 +}
+diff -ruN a/src/vulkan/meson.build b/src/vulkan/meson.build
+--- a/src/vulkan/meson.build	2026-11-18 15:56:09.000000000 +0000
++++ b/src/vulkan/meson.build	2026-12-06 17:16:42.282481774 +0000
+@@ -77,6 +77,18 @@
+   )
+ endif
+ 
++if host_machine.system() == 'darwin' and not with_platform_macos
++  # Task492: iOS（platforms=[]）OSMesa+zink 构建的 MoltenVK/Metal 扩展宏注入——
++  # mesa 的 vulkan util（vk_dispatch_table.h）按这些宏声明 MVK/Metal PFN。
++  # 头面 = external/mesa 桩 vulkan_ios.h/vulkan_metal.h（vulkan.h 条件包含）。
++  vulkan_wsi_list += '-DVK_USE_PLATFORM_IOS_MVK'
++  vulkan_wsi_list += '-DVK_USE_PLATFORM_METAL_EXT'
++  vulkan_wsi_deps += dependency(
++    'appleframeworks',
++    modules : ['QuartzCore', 'Metal']
++  )
++endif
++
+ idep_vulkan_wsi_defines = declare_dependency(
+   compile_args : vulkan_wsi_list,
+   dependencies : vulkan_wsi_deps,
