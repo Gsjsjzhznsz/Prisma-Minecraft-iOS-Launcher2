@@ -786,9 +786,8 @@ dep_zink26:
 	rm -rf $(WORKINGDIR)/zink26-src $(WORKINGDIR)/zink26-build
 	printf '%s\n' \
 		'[binaries]' \
-		"c = 'clang -arch arm64 -isysroot $(SDKPATH)'" \
-		"cpp = 'clang++ -arch arm64 -isysroot $(SDKPATH)'" \
-		"objc = 'clang -arch arm64 -isysroot $(SDKPATH)'" \
+		"c = 'clang'" \
+		"cpp = 'clang++'" "objc = 'clang'" \
 		"ar = 'ar'" \
 		"strip = 'strip'" \
 		"pkg-config = 'pkg-config'" \
