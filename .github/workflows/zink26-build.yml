@@ -37,18 +37,31 @@ jobs:
           echo "★ SDKPATH = $SDKPATH_REAL"
           echo "SDKPATH=$SDKPATH_REAL" >> "$GITHUB_ENV"
 
-      - name: Install build deps (gmake / meson / ninja / wget)
+      - name: Install Java 8 (Temurin) via Homebrew
         run: |
-          command -v gmake >/dev/null 2>&1 || brew install make
-          command -v meson >/dev/null 2>&1 || brew install meson
-          command -v ninja >/dev/null 2>&1 || brew install ninja
-          command -v wget >/dev/null 2>&1 || brew install wget
-          gmake --version | head -1; meson --version; ninja --version
+          brew install --cask temurin@8
+
+      - name: Install brew toolchain (gmake/ldid/meson/ninja/bison/pkg-config in one pass)
+        # Task492 判例复刻（development.yml 家法）：
+        #   - gmake：macos-15 runner 无 GNU make（r1 实锚 127）
+        #   - bison > 2.3：Mesa 构建门槛（CLT 自带 2.3 过不了；keg-only 必须
+        #     显式注入 PATH——Task214 判例）
+        #   - mako/pyyaml：Mesa 构建期代码生成 / gallium python3 探测模块
+        #     （Task217 热修 2 判例；brew python PEP 668 → --break-system-packages）
+        #   - pkg-config：meson 交叉构建 host 机探测（Task217 判例）
+        run: |
+          brew install make ldid meson ninja bison pkg-config wget || true
+          echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+          python3 -m pip install --break-system-packages --user mako pyyaml packaging 2>/dev/null \
+            || python3 -m pip install --user mako pyyaml packaging 2>/dev/null \
+            || pip3 install --user mako pyyaml packaging || true
 
       - name: Build dep_zink26 (download + revive patch + meson + ninja)
         run: |
           set -o pipefail
-          gmake dep_zink26 2>&1 | tee zink26_build.log
+          # PLATFORM=2：Makefile Linux/macOS 分支的 JDK8 版本过滤（Makefile:192
+          # ifeq $(IOS),0）在 IOS=1 时跳过——dep_zink26 配方本体零 java 面
+          gmake dep_zink26 PLATFORM=2 2>&1 | tee zink26_build.log
           test -f Natives/build/libOSMesa26.dylib
 
       - name: Inspect dylib (provenance fingerprint)
