@@ -781,6 +781,7 @@ ZINK26_ENV_CLEAN = env -u IPHONEOS_DEPLOYMENT_TARGET -u MACOSX_DEPLOYMENT_TARGET
 
 dep_zink26:
 	echo '[Amethyst v$(VERSION)] dep_zink26 - start (Mesa $(ZINK26_MESA_VERSION) OSMesa revive + zink)'
+	mkdir -p $(WORKINGDIR)
 	# ---- 0. cross/native file（dep_virgl 同款工具链；external/mesa = vulkan/EGL 头桩） ----
 	rm -rf $(WORKINGDIR)/zink26-src $(WORKINGDIR)/zink26-build
 	printf '%s\n' \
