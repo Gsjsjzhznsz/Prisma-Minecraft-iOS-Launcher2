@@ -841,7 +841,8 @@ dep_zink26:
 		-Dbuild-tests=false \
 		-Dzstd=disabled \
 		-Dtools=[] || exit 1
-	ninja -C $(WORKINGDIR)/zink26-build src/gallium/targets/osmesa || exit 1
+	# r7 实锚：meson 1.12 target 名不吃 subdir 路径——全量 ninja（llvm off + glx/egl/gbm/vulkan-drivers 空面，多余目标为零）
+	ninja -C $(WORKINGDIR)/zink26-build || exit 1
 	# ---- 3. 产物改名 libOSMesa26.dylib（插件侧独立文件名——Frameworks 恒居首，\
 	#   同名件会被随包内置 libOSMesa.8.dylib 遮蔽；libOSMesa 前缀命中 zink 分支） ----
 	test -f $(WORKINGDIR)/zink26-build/src/gallium/targets/osmesa/libOSMesa.8.dylib || { echo 'ERROR: libOSMesa.8.dylib (zink26) missing'; exit 1; }
