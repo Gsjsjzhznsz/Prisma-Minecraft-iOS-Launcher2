@@ -265,6 +265,14 @@ run_py task489_self scripts/task489_selfcheck.py --selftest
 run_py task490     scripts/task490_selfcheck.py
 run_py task490_self scripts/task490_selfcheck.py --selftest
 
+# ★Task491 主页版本卡闪退根修 + 幽灵实例四路根修（装机 0x1034fbe70 unrecognized
+#   selector 实锚：Task400 退役 versionCardTapped 残留 addTarget 注册 = 点版本卡
+#   必崩；IMG_0840/0841 主页幽灵档 = Task302 下载前预登记残骸 + addons 无条件
+#   预登记 + 畸形整合包空 versionId）：注册摘除 + self-target selector 全量对账
+#   门 + MRDT/addons 终态清理 + 整合包守卫 + PLProfiles 注册表卫生自愈
+run_py task491     scripts/task491_selfcheck.py
+run_py task491_self scripts/task491_selfcheck.py --selftest
+
 echo
 echo "════════ 电池总裁决 ════════"
 fails=0

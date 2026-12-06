@@ -268,6 +268,11 @@ static void ame428_dropAllPending(void) {
 @property (nonatomic, assign) NSInteger assetTotalFileCount;
 @property (nonatomic, assign) NSInteger assetCompletedFileCount;
 
+// ★ Task491：Task302 预登记归属指纹——仅当本任务真的新建了 profile 时置值，
+//   终态（失败/取消）时 ame491_cleanupOrphanRegistration 只清自己登记的档
+//   （他者创建/用户改名的档绝不触碰），成功态自然清空无需清理
+@property (nonatomic, copy) NSString *ame491_registeredProfileVid;
+
 // Task 5.10：在线整合包 zip 下载完成后的统一导入入口（复用 ModpackImportService）
 - (void)importDownloadedModpackPackage:(NSString *)packagePath;
 @end
@@ -1180,6 +1185,8 @@ static void ame428_dropAllPending(void) {
                 ame302_profile[@"type"] = @"custom";
                 ame302_profile[@"created"] = [NSDate date].description;
                 [PLProfiles.current saveProfile:ame302_profile withName:ame302_vid];
+                // ★ Task491：登记归属入账——终态无实体时只清本任务登记的档
+                self.ame491_registeredProfileVid = ame302_vid;
                 NSLog(@"[MCDL] Task302 profile auto-registered upfront: %@ (RightPanel/Navigation paths were invisible)", ame302_vid);
                 [[NSNotificationCenter defaultCenter] postNotificationName:@"ReloadProfileList" object:nil];
             }
@@ -1593,10 +1600,49 @@ static void ame428_dropAllPending(void) {
     [self.progress cancel];
 }
 
+// ★ Task491：下载终态（失败/取消）预登记残骸清理——Task302「下载前预登记，
+//   中断下载也立即可见可删」的残留面根修：终态时版本实体
+//   （versions/<vid>/<vid>.json）仍不存在 = 本次下载什么都没留下，预登记的
+//   profile 只会在主页生成一张「该版本无效/未选择版本」幽灵卡（版本列表按
+//   实体扫描恒不可见 = 用户观感「主页多出额外版本，版本列表看不到」）。
+//   归属指纹四条全中才清（保守）：name==vid / lastVersionId==vid /
+//   type==custom / 无他者引用——用户改名档、他档引用、隔离 gameDir 一概不碰；
+//   版本 JSON 已落盘（半截版本，版本列表可见可恢复）不在此列。幂等：清后
+//   归属位清零，重复终态 no-op。
+- (void)ame491_cleanupOrphanRegistrationOnTerminalState {
+    NSString *vid = self.ame491_registeredProfileVid;
+    if (vid.length == 0) return;
+    self.ame491_registeredProfileVid = nil;
+    // 版本实体存在性（Task302 登记时 versions/<vid> 尚无实体；扫描根口径 =
+    // ame428 同源：POJAV_GAME_DIR 优先 POJAV_HOME 兜底）
+    const char *ame491_gd = getenv("POJAV_GAME_DIR");
+    const char *ame491_h = getenv("POJAV_HOME");
+    NSString *ame491_root = nil;
+    if (ame491_gd && *ame491_gd) ame491_root = [NSString stringWithUTF8String:ame491_gd];
+    else if (ame491_h && *ame491_h) ame491_root = [NSString stringWithUTF8String:ame491_h];
+    if (ame491_root.length == 0) return;
+    NSString *ame491_json = [NSString stringWithFormat:@"%@/versions/%@/%@.json", ame491_root, vid, vid];
+    if ([NSFileManager.defaultManager fileExistsAtPath:ame491_json]) return;
+    // 归属指纹对账（只删自己登记的形态）
+    NSDictionary *ame491_p = PLProfiles.current.profiles[vid];
+    if (![ame491_p isKindOfClass:NSDictionary.class]) return;
+    if (![ame491_p[@"lastVersionId"] isKindOfClass:NSString.class] ||
+        ![ame491_p[@"lastVersionId"] isEqualToString:vid]) return;
+    if (![@"custom" isEqualToString:ame491_p[@"type"]]) return;
+    if ([PLProfiles ame428_profileNamesReferencingVid:vid].count > 1) return;
+    [PLProfiles.current applyChanges:^(NSMutableDictionary<NSString *, id> *ame491_all) {
+        [ame491_all removeObjectForKey:vid];
+    }];
+    NSLog(@"[MCDL] Task491: pre-registered profile '%@' removed after terminal download state (version entity missing)", vid);
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"ReloadProfileList" object:nil];
+}
+
 - (void)finishDownloadWithErrorString:(NSString *)error {
     // ★Task428（4.1）：批次终态收尾——待发队列清空（下方同 taskId 的
     //   NSURLSession 任务已逐一取消，其 handler 会自行归还槽位）。
     ame428_dropAllPending();
+    // ★ Task491：失败终态——预登记残骸清理（版本实体未落盘才清）
+    [self ame491_cleanupOrphanRegistrationOnTerminalState];
     // 阶段上报：整流程失败时把当前阶段标记为 Failed
     if (self.stageReportingEnabled) {
         [self mc_finishAllStagesWithFailure:error ?: localize(@"i18n_str_448", nil)];
@@ -1720,6 +1766,8 @@ static void ame428_dropAllPending(void) {
         }
         // ★Task428（4.1）：用户取消——待发队列清空（防僵尸任务补位复活）
         ame428_dropAllPending();
+        // ★ Task491：取消终态——预登记残骸清理（版本实体未落盘才清）
+        [self ame491_cleanupOrphanRegistrationOnTerminalState];
         [self removeProgressObserver];
         return;
     }

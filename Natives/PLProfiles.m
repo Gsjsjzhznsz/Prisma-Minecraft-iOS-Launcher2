@@ -79,6 +79,7 @@ static void ame428_dosDateTime(NSDate *when, uint16_t *outTime, uint16_t *outDat
 // Task323 判例纪律）。
 // ---------------------------------------------------------------------------
 + (BOOL)ame428_jsonManifestParsesAtPath:(NSString *)path;   // ★Task472 回植修正：类扩展=原型声明（r2：实现误植 @interface 块 CI 实锚 PLProfiles.m:81）
+- (void)ame491_registryHygiene;   // ★Task491：注册表卫生自愈（updateCurrent 调用；类扩展前置声明防声明域盲区）
 
 @end
 
@@ -119,6 +120,13 @@ static void ame428_dosDateTime(NSDate *when, uint16_t *outTime, uint16_t *outDat
 + (void)updateCurrent {
     @synchronized (self) {
         current = [[PLProfiles alloc] initWithCurrentInstance];
+        // ★ Task491：注册表卫生自愈（幂等，随每次注册表重载收敛）——
+        //   历史轮「下载前预登记」（Task302/ame428/ame338/addons 四路家法）
+        //   与畸形整合包/插件 API 在注册表留下的幽灵档：主页有卡
+        //   （「未选择版本/该版本无效」）、版本列表按实体扫描恒不可见 =
+        //   用户观感「主页多出额外版本，版本列表看不到」。装机锚点
+        //   [PLProfiles] Task491: registry hygiene
+        [current ame491_registryHygiene];
     }
 }
 
@@ -517,6 +525,85 @@ static void ame428_dosDateTime(NSDate *when, uint16_t *outTime, uint16_t *outDat
         if ([self ame428_jsonManifestParsesAtPath:ame428_legacy]) return YES;
     }
     return NO;
+}
+
+#pragma mark - ★ Task491 注册表卫生自愈（幂等）
+
+// 幽灵档两规则（只删可证明的自动垃圾，保守）：
+//   R1 versionless —— lastVersionId 缺失/空。注册表全部产档路径
+//     （Task302/ame428/ame338 恢复/addons/整合包/插件 API with version）成功
+//     时必写版本；空 lastVersionId 档点启动恒报错、版本列表永不可见，
+//     唯一来历 = 失败流/畸形包残骸。(Default)（latest-release 别名）与当前
+//     选中档天然豁免。
+//   R2 自动登记残骸 —— type=custom 且 name==lastVersionId（四路自动命名
+//     指纹，用户改名档 name≠vid 天然免疫）且 vid 非 latest-* 且版本实体
+//     （versions/<vid>/<vid>.json）不存在且非当前选中且无他者引用。实体
+//     判定用 fileExists 而非 ame428 parseable 口径（损坏 json 的半截版本
+//     保留档位，用户可手动重下修复，不自作主张删档）。
+// 扫描根 = ame428 同源（POJAV_GAME_DIR 优先 POJAV_HOME 兜底）；根为空整条
+// R2 跳过（漏判保形优先——早启动 env 未就绪时绝不误删）。每删一条 NSLog。
+- (void)ame491_registryHygiene {
+    NSDictionary *ame491_profiles = self.profileDict[@"profiles"];
+    if (![ame491_profiles isKindOfClass:NSDictionary.class]) return;
+    NSString *ame491_selected = self.selectedProfileName ?: @"";
+    // R1 + R2 候选集（先扫后删，单次 applyChanges 单次落盘）
+    NSMutableArray<NSString *> *ame491_victims = [NSMutableArray array];
+    NSMutableArray<NSString *> *ame491_reasons = [NSMutableArray array];
+    // R2 扫描根（一次求值）
+    const char *ame491_gd = getenv("POJAV_GAME_DIR");
+    const char *ame491_h = getenv("POJAV_HOME");
+    NSString *ame491_root = nil;
+    if (ame491_gd && *ame491_gd) ame491_root = [NSString stringWithUTF8String:ame491_gd];
+    else if (ame491_h && *ame491_h) ame491_root = [NSString stringWithUTF8String:ame491_h];
+    for (NSString *ame491_name in ame491_profiles.allKeys) {
+        if ([ame491_name isEqualToString:@"(Default)"]) continue;
+        if ([ame491_name isEqualToString:ame491_selected]) continue;
+        NSDictionary *ame491_p = ame491_profiles[ame491_name];
+        if (![ame491_p isKindOfClass:NSDictionary.class]) continue;
+        NSString *ame491_vid = [ame491_p[@"lastVersionId"] isKindOfClass:NSString.class]
+            ? ame491_p[@"lastVersionId"] : @"";
+        if (ame491_vid.length == 0) {
+            [ame491_victims addObject:ame491_name];
+            [ame491_reasons addObject:@"versionless"];
+            continue;
+        }
+        // R2：四路自动登记指纹 + 实体缺失
+        if (ame491_root.length == 0) continue;
+        if (![@"custom" isEqualToString:ame491_p[@"type"]]) continue;
+        if (![ame491_name isEqualToString:ame491_vid]) continue;
+        if ([ame491_vid hasPrefix:@"latest-"]) continue;
+        // 无他者引用（引用集合含自身 = 1 才是孤档）
+        BOOL ame491_referencedElsewhere = NO;
+        for (NSString *ame491_other in ame491_profiles) {
+            if ([ame491_other isEqualToString:ame491_name]) continue;
+            NSDictionary *ame491_op = ame491_profiles[ame491_other];
+            if (![ame491_op isKindOfClass:NSDictionary.class]) continue;
+            if ([ame491_op[@"lastVersionId"] isKindOfClass:NSString.class] &&
+                [ame491_op[@"lastVersionId"] isEqualToString:ame491_vid]) {
+                ame491_referencedElsewhere = YES;
+                break;
+            }
+        }
+        if (ame491_referencedElsewhere) continue;
+        NSString *ame491_json = [NSString stringWithFormat:@"%@/versions/%@/%@.json",
+            ame491_root, ame491_vid, ame491_vid];
+        if (![NSFileManager.defaultManager fileExistsAtPath:ame491_json]) {
+            [ame491_victims addObject:ame491_name];
+            [ame491_reasons addObject:@"orphan-autoregistration"];
+        }
+    }
+    if (ame491_victims.count == 0) return;
+    [self applyChanges:^(NSMutableDictionary<NSString *, id> *ame491_all) {
+        for (NSUInteger ame491_i = 0; ame491_i < ame491_victims.count; ame491_i++) {
+            [ame491_all removeObjectForKey:ame491_victims[ame491_i]];
+        }
+    }];
+    for (NSUInteger ame491_i = 0; ame491_i < ame491_victims.count; ame491_i++) {
+        NSLog(@"[PLProfiles] Task491: registry hygiene removed '%@' (%@)",
+              ame491_victims[ame491_i], ame491_reasons[ame491_i]);
+    }
+    NSLog(@"[PLProfiles] Task491: registry hygiene done (%lu removed)", (unsigned long)ame491_victims.count);
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"ReloadProfileList" object:nil];
 }
 
 #pragma mark - 服务器地址（FCL 风格：启动后自动加入服务器）

@@ -1408,9 +1408,11 @@ static const CGFloat ame477_VersionCardHeight = 68;    // v1.0 版本选择卡�
     _versionCard.isAccessibilityElement = YES;
     _versionCard.accessibilityTraits = UIAccessibilityTraitButton;
     _versionCard.accessibilityIdentifier = @"zl2_home_version_card";
-    [(ZL2HomeTapControl *)_versionCard addTarget:self         // ★Task477：同上降型 cast
-                     action:@selector(versionCardTapped)
-           forControlEvents:UIControlEventTouchUpInside];
+    // ★ Task491：Task400 退役 versionCardTapped 时残留的 addTarget 注册摘除
+    //   ——方法本体已随 Task400 删除，注册行幸存 = 点版本卡即
+    //   unrecognized selector sent to instance 闪退（装机 0x1034fbe70 实锚）。
+    //   Task400 语义维持：版本滚轮原地驻卡内拖拽即选择，卡体无点按动作
+    //   （管理入口 = 卡尾齿轮钮 versionSettingsTapped / 刷新钮不变）。
     [_menuStack addArrangedSubview:_versionCard];
 
     _versionIconBg = [[UIView alloc] init];
@@ -2973,6 +2975,9 @@ static const CGFloat ame477_VersionCardHeight = 68;    // v1.0 版本选择卡�
 
 // ★ Task400：versionCardTapped 退役（版本滚轮原地驻卡内，拖拽即选择；
 //   管理入口 = 卡尾齿轮钮 versionSettingsTapped 不变）
+// ★ Task491：退役残留的 addTarget:@selector(versionCardTapped) 注册一并摘除
+//   （注册幸存而实现已删 = 点版本卡 unrecognized selector 闪退根修；
+//   同族防线 = task491_selfcheck C 线 self-target selector 全量对账门）
 
 - (void)versionSettingsTapped {
     [[NSNotificationCenter defaultCenter] postNotificationName:@"ZL2ShellNavigate"

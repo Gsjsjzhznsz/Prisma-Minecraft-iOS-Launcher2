@@ -1116,6 +1116,25 @@ static BOOL ame269_sMigrationRunning = NO;
     NSString *minecraftVersion = modpackInfo[@"minecraftVersion"];
     NSString *versionId = [self versionIdForModpack:modpackInfo];
 
+    // ★ Task491：MC 版本解析不出 = 畸形整合包（index 缺 minecraftVersion）——
+    //   旧实现继续走完流程后在 createProfileForModpack 落一张
+    //   lastVersionId=""/"-<hash>" 形态的幽灵档（主页「未选择版本/该版本无效」
+    //   卡，版本列表按实体扫描恒不可见 = 用户观感「主页多出额外版本」）。
+    //   改判失败：中止导入 + 清理 staging（复用路径保护语义沿用 Task269-r3：
+    //   只清 staging 残迹不删活实例）。文案复用既有键 i18n_str_448，详情 NSLog。
+    if (minecraftVersion.length == 0 || versionId.length == 0) {
+        NSLog(@"[ModpackImport] Task491: malformed modpack index (minecraftVersion=%@ loader=%@) -- abort before profile registration",
+              minecraftVersion ?: @"(nil)", loader ?: @"(nil)");
+        NSString *ame491_msg = localize(@"i18n_str_448", nil) ?: @"download failed";
+        NSError *ame491_err = [NSError errorWithDomain:@"ModpackImportError" code:5005
+                    userInfo:@{NSLocalizedDescriptionKey: ame491_msg}];
+        if (error) *error = ame491_err;
+        [manager updateTaskWithId:taskId stageAtIndex:3 status:PLTaskStageStatusFailed];
+        [manager updateTaskWithId:taskId error:ame491_err];
+        [self cleanupAbortedImportWithGameDir:gameDirAbsolute mainTaskFailed:YES];
+        return NO;
+    }
+
     NSError *loaderError = nil;
     BOOL loaderSuccess = [self installModLoader:loader
                                  loaderVersion:loaderVersion

@@ -37,7 +37,7 @@ C 线（注册链/装载语义 + 代际）：
      + egl_bridge AME429_RENDERER_PLUGIN_DIR Task475 插件目录优先 dlopen）
   C3 双仓 index 面对账（renderers ids 双仓一致 + == [mobileglues] 单条目
      + updated 日期）
-  C4 BuildTag 代际 = Task490 · 2026-12-05
+  C4 BuildTag 代际 = Task491 · 2026-12-06
 用法: python3 scripts/task489_selfcheck.py [--selftest]
 """
 import hashlib
@@ -199,8 +199,8 @@ def main():
     check('C3 双仓 index renderers 对账（ids 一致 + == [mobileglues] 单条目 + updated）',
           c3_ok, c3_detail or 'updated 日期漂移')
     tag = rd('Natives/BuildTag.h')
-    check('C4 BuildTag 代际 = Task490 · 2026-12-05',
-          'Task490 · 2026-12-05' in tag and 'Task488 · 2026-12-05' not in tag,
+    check('C4 BuildTag 代际 = Task491 · 2026-12-06',
+          'Task491 · 2026-12-06' in tag and 'Task488 · 2026-12-05' not in tag,
           'BuildTag 未进代')
 
     print()

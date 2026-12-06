@@ -104,6 +104,11 @@
 @property (nonatomic, copy) NSString *pendingOptiFineAfterForge;   // forge 完成后补装的 OptiFine 载荷
 @property (nonatomic, copy) NSString *pendingOptiFineGameVersion;
 
+// ★ Task491：ame_installVanilla 预登记归属快照——下载失败时只清本轮自己
+//   登记的占位档（名称下载前已存在 = 他者/历史档，绝不触碰）
+@property (nonatomic, copy, nullable) NSString *ame491_vanillaProfileName;
+@property (nonatomic, assign) BOOL ame491_vanillaNamePreExisted;
+
 @end
 
 @implementation ZL2GameAddonsViewController
@@ -1178,6 +1183,10 @@
             // ★Task472: 版本隔离退役——不再写 gameDir
     profile[@"type"] = @"custom";
     profile[@"created"] = [NSDate date].description;
+    // ★ Task491：预登记归属快照（下载前登记 = Task302 家法同款；失败终态
+    //   只清本轮自己登记的档，名称下载前已存在 = 他者/历史档绝不触碰）
+    self.ame491_vanillaProfileName = versionId;
+    self.ame491_vanillaNamePreExisted = (PLProfiles.current.profiles[versionId] != nil);
     [PLProfiles.current saveProfile:profile withName:versionId];
     PLProfiles.current.selectedProfileName = versionId;
 
@@ -1215,6 +1224,43 @@
 
 - (void)ame_vanillaInstallDidFinish:(BOOL)success {
     self.activeTask = nil;
+    if (!success) {
+        // ★ Task491：失败终态——预登记占位档清理（幽灵实例根修下半）。
+        //   下载前登记的 profile 在版本实体（versions/<gameVersion>/<gameVersion>.json）
+        //   未落盘时 = 主页幽灵卡（版本列表按实体扫描恒不可见）。守卫：
+        //   ①只清本轮自己登记的档（ame491_vanillaNamePreExisted == NO，
+        //   名称下载前已存在 = 他者/历史档绝不触碰）②实体已落盘不清
+        //   （半截版本版本列表可见可恢复）③档不存在幂等 no-op。
+        //   若被选中则回落 (Default)（Task138 式回落，注册表无悬空选中）。
+        NSString *ame491_vid = self.ame491_vanillaProfileName;
+        self.ame491_vanillaProfileName = nil;
+        if (ame491_vid.length > 0 && !self.ame491_vanillaNamePreExisted
+            && PLProfiles.current.profiles[ame491_vid] != nil) {
+            const char *ame491_gd = getenv("POJAV_GAME_DIR");
+            const char *ame491_h = getenv("POJAV_HOME");
+            NSString *ame491_root = nil;
+            if (ame491_gd && *ame491_gd) ame491_root = [NSString stringWithUTF8String:ame491_gd];
+            else if (ame491_h && *ame491_h) ame491_root = [NSString stringWithUTF8String:ame491_h];
+            NSString *ame491_gv = self.gameVersion ?: @"";
+            NSString *ame491_json = (ame491_root.length > 0)
+                ? [NSString stringWithFormat:@"%@/versions/%@/%@.json", ame491_root, ame491_gv, ame491_gv]
+                : @"";
+            BOOL ame491_entityMissing = (ame491_root.length == 0)
+                || ![NSFileManager.defaultManager fileExistsAtPath:ame491_json];
+            if (ame491_entityMissing) {
+                NSString *ame491_selected = PLProfiles.current.selectedProfileName;
+                [PLProfiles.current applyChanges:^(NSMutableDictionary<NSString *, id> *ame491_all) {
+                    [ame491_all removeObjectForKey:ame491_vid];
+                }];
+                if ([ame491_selected isEqualToString:ame491_vid]) {
+                    PLProfiles.current.selectedProfileName = @"(Default)";
+                }
+                NSLog(@"[Ame369] Task491: vanilla install failed -- pre-registered profile '%@' removed (version entity missing)", ame491_vid);
+            }
+        }
+    } else {
+        self.ame491_vanillaProfileName = nil;
+    }
     [[NSNotificationCenter defaultCenter]
         postNotificationName:@"ReloadProfileList" object:nil];
     if (success) {
