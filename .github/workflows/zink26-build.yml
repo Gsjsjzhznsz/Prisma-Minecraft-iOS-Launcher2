@@ -37,12 +37,13 @@ jobs:
           echo "★ SDKPATH = $SDKPATH_REAL"
           echo "SDKPATH=$SDKPATH_REAL" >> "$GITHUB_ENV"
 
-      - name: Install build deps (meson / ninja / wget)
+      - name: Install build deps (gmake / meson / ninja / wget)
         run: |
+          command -v gmake >/dev/null 2>&1 || brew install make
           command -v meson >/dev/null 2>&1 || brew install meson
           command -v ninja >/dev/null 2>&1 || brew install ninja
           command -v wget >/dev/null 2>&1 || brew install wget
-          meson --version; ninja --version
+          gmake --version | head -1; meson --version; ninja --version
 
       - name: Build dep_zink26 (download + revive patch + meson + ninja)
         run: |
