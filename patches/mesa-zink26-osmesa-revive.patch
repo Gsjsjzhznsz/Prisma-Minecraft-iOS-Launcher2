@@ -1,6 +1,6 @@
 diff -ruN a/include/GL/osmesa.h b/include/GL/osmesa.h
 --- a/include/GL/osmesa.h	1970-01-01 00:00:00.000000000 +0000
-+++ b/include/GL/osmesa.h	2026-12-06 15:52:03.877946334 +0000
++++ b/include/GL/osmesa.h	2026-12-06 16:28:33.112666028 +0000
 @@ -0,0 +1,332 @@
 +/*
 + * Mesa 3-D graphics library
@@ -336,10 +336,12 @@ diff -ruN a/include/GL/osmesa.h b/include/GL/osmesa.h
 +#endif
 diff -ruN a/meson.build b/meson.build
 --- a/meson.build	2026-11-18 15:56:09.000000000 +0000
-+++ b/meson.build	2026-12-06 15:52:03.882946363 +0000
-@@ -251,6 +251,17 @@
++++ b/meson.build	2026-12-06 16:28:33.115666046 +0000
+@@ -250,7 +250,19 @@
+   .enable_if(with_gallium_radeonsi and amd_with_llvm, error_message : 'RadeonSI Gallium driver configured to require LLVM')
  
  # compatibility for "swrast" as an internal-ish driver name
++with_osmesa = get_option('osmesa')
  with_gallium_swrast = with_gallium_softpipe or with_gallium_llvmpipe
 +
 +if with_osmesa
@@ -355,14 +357,6 @@ diff -ruN a/meson.build b/meson.build
  if with_gallium_swrast
    pre_args += '-DHAVE_SWRAST'
  endif
-@@ -499,6 +510,7 @@
- with_platform_wayland = _platforms.contains('wayland')
- with_platform_haiku = _platforms.contains('haiku')
- with_platform_windows = _platforms.contains('windows')
-+with_osmesa = get_option('osmesa')
- with_platform_macos = _platforms.contains('macos')
- 
- with_gfxstream_emulated_android = with_gfxstream_vk and with_platform_android and host_machine.system() == 'linux'
 @@ -2669,6 +2681,7 @@
  gallium_summary = {'Enabled': with_gallium}
  if with_gallium
@@ -373,7 +367,7 @@ diff -ruN a/meson.build b/meson.build
    gallium_frontends = ['mesa']
 diff -ruN a/meson.options b/meson.options
 --- a/meson.options	2026-11-18 15:56:09.000000000 +0000
-+++ b/meson.options	2026-12-06 15:52:03.880946352 +0000
++++ b/meson.options	2026-12-06 16:28:33.113666034 +0000
 @@ -548,6 +548,13 @@
  )
  
@@ -390,7 +384,7 @@ diff -ruN a/meson.options b/meson.options
    value : [],
 diff -ruN a/src/gallium/drivers/zink/zink_screen.c b/src/gallium/drivers/zink/zink_screen.c
 --- a/src/gallium/drivers/zink/zink_screen.c	2026-11-18 15:56:09.000000000 +0000
-+++ b/src/gallium/drivers/zink/zink_screen.c	2026-12-06 15:52:03.882946363 +0000
++++ b/src/gallium/drivers/zink/zink_screen.c	2026-12-06 16:28:33.115666046 +0000
 @@ -72,7 +72,9 @@
  #include <unistd.h>
  #if DETECT_OS_APPLE
@@ -404,7 +398,7 @@ diff -ruN a/src/gallium/drivers/zink/zink_screen.c b/src/gallium/drivers/zink/zi
  #else
 diff -ruN a/src/gallium/frontends/osmesa/meson.build b/src/gallium/frontends/osmesa/meson.build
 --- a/src/gallium/frontends/osmesa/meson.build	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/frontends/osmesa/meson.build	2026-12-06 15:52:03.880946352 +0000
++++ b/src/gallium/frontends/osmesa/meson.build	2026-12-06 16:28:33.113666034 +0000
 @@ -0,0 +1,19 @@
 +# Copyright © 2017-2018 Intel Corporation
 +# SPDX-License-Identifier: MIT
@@ -427,7 +421,7 @@ diff -ruN a/src/gallium/frontends/osmesa/meson.build b/src/gallium/frontends/osm
 +)
 diff -ruN a/src/gallium/frontends/osmesa/osmesa.c b/src/gallium/frontends/osmesa/osmesa.c
 --- a/src/gallium/frontends/osmesa/osmesa.c	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/frontends/osmesa/osmesa.c	2026-12-06 15:52:03.880946352 +0000
++++ b/src/gallium/frontends/osmesa/osmesa.c	2026-12-06 16:28:33.113666034 +0000
 @@ -0,0 +1,975 @@
 +/*
 + * Copyright (c) 2013  Brian Paul   All Rights Reserved.
@@ -1406,7 +1400,7 @@ diff -ruN a/src/gallium/frontends/osmesa/osmesa.c b/src/gallium/frontends/osmesa
 +}
 diff -ruN a/src/gallium/meson.build b/src/gallium/meson.build
 --- a/src/gallium/meson.build	2026-11-18 15:56:09.000000000 +0000
-+++ b/src/gallium/meson.build	2026-12-06 15:52:03.882946363 +0000
++++ b/src/gallium/meson.build	2026-12-06 16:28:33.115666046 +0000
 @@ -226,6 +226,10 @@
  if with_dri
    subdir('frontends/dri')
@@ -1420,7 +1414,7 @@ diff -ruN a/src/gallium/meson.build b/src/gallium/meson.build
    subdir('frontends/hgl')
 diff -ruN a/src/gallium/targets/osmesa/meson.build b/src/gallium/targets/osmesa/meson.build
 --- a/src/gallium/targets/osmesa/meson.build	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/targets/osmesa/meson.build	2026-12-06 15:52:03.879946346 +0000
++++ b/src/gallium/targets/osmesa/meson.build	2026-12-06 16:28:33.113666034 +0000
 @@ -0,0 +1,68 @@
 +# Copyright © 2017 Intel Corporation
 +# SPDX-License-Identifier: MIT
@@ -1492,7 +1486,7 @@ diff -ruN a/src/gallium/targets/osmesa/meson.build b/src/gallium/targets/osmesa/
 +)
 diff -ruN a/src/gallium/targets/osmesa/osmesa-symbols.txt b/src/gallium/targets/osmesa/osmesa-symbols.txt
 --- a/src/gallium/targets/osmesa/osmesa-symbols.txt	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/targets/osmesa/osmesa-symbols.txt	2026-12-06 15:52:03.879946346 +0000
++++ b/src/gallium/targets/osmesa/osmesa-symbols.txt	2026-12-06 16:28:33.112666028 +0000
 @@ -0,0 +1,1310 @@
 +OSMesaColorClamp
 +OSMesaCreateContext
@@ -2806,7 +2800,7 @@ diff -ruN a/src/gallium/targets/osmesa/osmesa-symbols.txt b/src/gallium/targets/
 +glWindowPos3svARB
 diff -ruN a/src/gallium/targets/osmesa/osmesa.def.in b/src/gallium/targets/osmesa/osmesa.def.in
 --- a/src/gallium/targets/osmesa/osmesa.def.in	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/targets/osmesa/osmesa.def.in	2026-12-06 15:52:03.879946346 +0000
++++ b/src/gallium/targets/osmesa/osmesa.def.in	2026-12-06 16:28:33.112666028 +0000
 @@ -0,0 +1,353 @@
 +; Mesa OSMesa lib for Win32
 +
@@ -3163,7 +3157,7 @@ diff -ruN a/src/gallium/targets/osmesa/osmesa.def.in b/src/gallium/targets/osmes
 +glViewport@16
 diff -ruN a/src/gallium/targets/osmesa/osmesa.sym b/src/gallium/targets/osmesa/osmesa.sym
 --- a/src/gallium/targets/osmesa/osmesa.sym	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/targets/osmesa/osmesa.sym	2026-12-06 15:52:03.878946340 +0000
++++ b/src/gallium/targets/osmesa/osmesa.sym	2026-12-06 16:28:33.112666028 +0000
 @@ -0,0 +1,19 @@
 +{
 +	global:
@@ -3186,7 +3180,7 @@ diff -ruN a/src/gallium/targets/osmesa/osmesa.sym b/src/gallium/targets/osmesa/o
 +};
 diff -ruN a/src/gallium/targets/osmesa/osmesa_target.c b/src/gallium/targets/osmesa/osmesa_target.c
 --- a/src/gallium/targets/osmesa/osmesa_target.c	1970-01-01 00:00:00.000000000 +0000
-+++ b/src/gallium/targets/osmesa/osmesa_target.c	2026-12-06 15:52:03.878946340 +0000
++++ b/src/gallium/targets/osmesa/osmesa_target.c	2026-12-06 16:28:33.112666028 +0000
 @@ -0,0 +1,56 @@
 +/*
 + * Copyright (c) 2013  Brian Paul   All Rights Reserved.
