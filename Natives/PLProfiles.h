@@ -34,6 +34,11 @@
 ///   latest-* 别名 / 未选版本 / 实体不在磁盘返回 nil（正常下载流不受影响）。
 + (NSString *)ame353_versionRootForProfileName:(NSString *)profileName;
 
+/// ★ Task491：注册表里引用该 vid 的 profile 键集合（MRDT Task302 终态清理
+///   归属指纹消费方——类方法实现于 PLProfiles.m ame428 区；CI r1 编译雷
+///   教训 = 跨文件类方法消费必须 .h 声明，同 Task256 ame256 家族）。
++ (NSArray<NSString *> *)ame428_profileNamesReferencingVid:(NSString *)vid;
+
 // 服务器地址（FCL 风格：启动后自动加入服务器，留空则不加入）
 - (NSString *)serverIpForCurrentProfile;
 - (NSString *)serverIpForProfile:(NSString *)profileName;

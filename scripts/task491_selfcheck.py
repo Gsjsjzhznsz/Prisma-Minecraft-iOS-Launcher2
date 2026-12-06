@@ -178,6 +178,9 @@ def run_checks(base_root):
     check("B1d 失败终态调用点",
           'ame491_cleanupOrphanRegistrationOnTerminalState];' in mrdt
           and mrdt.count('ame491_cleanupOrphanRegistrationOnTerminalState]') >= 2)
+    check("B1e 跨文件类方法 .h 声明（CI r1 编译雷根修锚：no known class method）",
+          '+ (NSArray<NSString *> *)ame428_profileNamesReferencingVid:(NSString *)vid;'
+          in rd("Natives/PLProfiles.h"))
 
     addons = code("Natives/ZL2GameAddonsViewController.m")
     check("B2 归属快照两行",
@@ -275,6 +278,10 @@ def selftest():
                               '           forControlEvents:UIControlEventTouchUpInside];\n'
                               '    [_menuStack addArrangedSubview:_versionCard];', 1),
           "A2")
+    probe("P9 类方法 .h 声明摘除",
+          "Natives/PLProfiles.h",
+          lambda t: t.replace('+ (NSArray<NSString *> *)ame428_profileNamesReferencingVid:(NSString *)vid;', ''),
+          "B1")
 
     for name, rel, fn, gate_prefix in probes:
         orig = (tmp / rel).read_text(encoding="utf-8")
