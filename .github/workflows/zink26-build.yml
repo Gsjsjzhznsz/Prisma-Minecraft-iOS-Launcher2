@@ -1,0 +1,76 @@
+name: zink26 build (Mesa 26.3.1 OSMesa revive + zink plugin dylib)
+
+# Task492：zink 最新版插件仓库件本体构建（不内置——Task490 钦定架构：内置
+# MobileGL 唯一 vendored；zink26 = 渲染器插件仓库分发件）。
+#   本体 = Mesa 26.3.1（上游最新稳定，26.3.1 / 2026-11-18）OSMesa 前端复活
+#   补丁（patches/mesa-zink26-osmesa-revive.patch；Mesa 25.1 起官方移除
+#   OSMesa，25.0.7 target/frontends 回植 26.3.1）+ gallium zink 驱动 + 运行时
+#   dlopen 随包 libMoltenVK.dylib（VK_LIBNAME 补丁，构建期零 Vulkan 链接面）。
+#   产物 libOSMesa26.dylib 上传 artifact，供打包器做 zink 插件包（manifest +
+#   zip，上架 renderer-repo，与内置 Mesa 25.0.7 zink 档并存不替换）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-zink26:
+    name: dep_zink26 (Mesa 26.3.1 zink for iOS arm64)
+    runs-on: macos-15
+
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+
+    # Mesa 全量编译参考 dep_virgl 的 906-target 体量（Task217 判例），
+    # 冷构建给 120 分钟兜底（诊断失败日志完整保存比 60min 抢跑强）。
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set SDKPATH (iPhoneOS SDK)
+        run: |
+          SDKPATH_REAL=$(xcrun --sdk iphoneos --show-sdk-path 2>/dev/null || echo '')
+          echo "★ SDKPATH = $SDKPATH_REAL"
+          echo "SDKPATH=$SDKPATH_REAL" >> "$GITHUB_ENV"
+
+      - name: Install build deps (meson / ninja / wget)
+        run: |
+          command -v meson >/dev/null 2>&1 || brew install meson
+          command -v ninja >/dev/null 2>&1 || brew install ninja
+          command -v wget >/dev/null 2>&1 || brew install wget
+          meson --version; ninja --version
+
+      - name: Build dep_zink26 (download + revive patch + meson + ninja)
+        run: |
+          set -o pipefail
+          gmake dep_zink26 2>&1 | tee zink26_build.log
+          test -f Natives/build/libOSMesa26.dylib
+
+      - name: Inspect dylib (provenance fingerprint)
+        run: |
+          ls -la Natives/build/libOSMesa26.dylib
+          echo "== otool -L =="
+          otool -L Natives/build/libOSMesa26.dylib | head -10
+          echo "== install_name =="
+          otool -D Natives/build/libOSMesa26.dylib
+          echo "== zink/MoltenVK 运行时证据 =="
+          strings Natives/build/libOSMesa26.dylib | grep -i "libMoltenVK\|ZINK: failed to load" | head -5
+          echo "== OSMesa 导出面抽查 =="
+          nm -gU Natives/build/libOSMesa26.dylib | grep " _OSMesa" | head -8
+          echo "== 版本字符串 =="
+          strings Natives/build/libOSMesa26.dylib | grep -E "Mesa [0-9]+\.[0-9]+" | head -3
+          echo "== sha256 =="
+          shasum -a 256 Natives/build/libOSMesa26.dylib
+
+      - name: Upload artifact (libOSMesa26.dylib + build log)
+        uses: actions/upload-artifact@v4
+        with:
+          name: libOSMesa26-mesa-26.3.1-arm64
+          path: |
+            Natives/build/libOSMesa26.dylib
+            zink26_build.log
+          if-no-files-found: error

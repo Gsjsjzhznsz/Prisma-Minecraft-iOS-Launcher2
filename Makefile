@@ -761,6 +761,89 @@ dep_virgl_compile:
 	install_name_tool -id @rpath/libOSMesaVirgl.dylib $(WORKINGDIR)/libOSMesaVirgl.dylib || exit 1
 	echo '[Amethyst v$(VERSION)] dep_virgl - end'
 
+# ===== Task492: Zink26（Mesa 26.3.1 OSMesa 复活 + zink over MoltenVK）=====
+# 独立构建目标，不接主构建链：zink26 = 渲染器插件仓库件（Task490 钦定架构——
+# 内置 MobileGL 唯一 vendored，插件仓库按需分发），插件包本体由
+# zink26-build workflow（workflow_dispatch）跑本目标产出后打。
+#   - mesa-26.3.1.tar.xz（archive.mesa3d.org / debian 双源，dep_virgl 同款）
+#   - patches/mesa-zink26-osmesa-revive.patch：OSMesa 前端 25.0→26.3.1 回植
+#     （targets/frontends/meson 嫁接 + include/GL/osmesa.h 回归 + zink
+#     VK_LIBNAME→libMoltenVK.dylib；Mesa 25.1 起 OSMesa 官方移除，补丁复活）
+#   - gallium-drivers=zink,softpipe：osmesa 前端 require swrast（softpipe 供）
+#     + zink 主体（GALLIUM_DRIVER=zink 运行时选择，inline_sw_helper zink 分支
+#     原生支持 null winsys → zink_create_screen）
+#   - zink 运行时 dlopen("libMoltenVK.dylib")（补丁改 VK_LIBNAME；构建期零
+#     Vulkan 链接面，运行时用主二进制 @executable_path/Frameworks 的 MoltenVK，
+#     与 vendored Mesa 25.0.7 装机语义同源）
+ZINK26_MESA_VERSION ?= 26.3.1
+# Task217 hotfix 2 判例同款：部署目标类 env 污染 build 机探测，meson setup 前剥除。
+ZINK26_ENV_CLEAN = env -u IPHONEOS_DEPLOYMENT_TARGET -u MACOSX_DEPLOYMENT_TARGET -u TVOS_DEPLOYMENT_TARGET -u WATCHOS_DEPLOYMENT_TARGET -u XROS_DEPLOYMENT_TARGET -u SDKROOT
+
+dep_zink26:
+	echo '[Amethyst v$(VERSION)] dep_zink26 - start (Mesa $(ZINK26_MESA_VERSION) OSMesa revive + zink)'
+	# ---- 0. cross/native file（dep_virgl 同款工具链；external/mesa = vulkan/EGL 头桩） ----
+	rm -rf $(WORKINGDIR)/zink26-src $(WORKINGDIR)/zink26-build
+	printf '%s\n' \
+		'[binaries]' \
+		"c = 'clang -arch arm64 -isysroot $(SDKPATH)'" \
+		"cpp = 'clang++ -arch arm64 -isysroot $(SDKPATH)'" \
+		"objc = 'clang -arch arm64 -isysroot $(SDKPATH)'" \
+		"ar = 'ar'" \
+		"strip = 'strip'" \
+		"pkg-config = 'pkg-config'" \
+		'' \
+		'[properties]' \
+		"c_args = ['-arch','arm64','-miphoneos-version-min=14.0','-fno-common','-isysroot','$(SDKPATH)','-I$(SOURCEDIR)/Natives/external/mesa']" \
+		"cpp_args = ['-arch','arm64','-miphoneos-version-min=14.0','-fno-common','-isysroot','$(SDKPATH)','-I$(SOURCEDIR)/Natives/external/mesa']" \
+		"c_link_args = ['-arch','arm64','-miphoneos-version-min=14.0','-isysroot','$(SDKPATH)']" \
+		"cpp_link_args = ['-arch','arm64','-miphoneos-version-min=14.0','-isysroot','$(SDKPATH)']" \
+		'' \
+		'[host_machine]' \
+		"system = 'darwin'" \
+		"cpu_family = 'aarch64'" \
+		"cpu = 'aarch64'" \
+		"endian = 'little'" \
+		> $(WORKINGDIR)/zink26-cross.txt
+	printf '%s\n' \
+		'[binaries]' \
+		"c = 'clang'" \
+		"cpp = 'clang++'" "objc = 'clang'" \
+		> $(WORKINGDIR)/zink26-native.txt
+	# ---- 1. 下载 mesa-$(ZINK26_MESA_VERSION) + 应用 OSMesa 复活补丁 ----
+	mkdir -p $(WORKINGDIR)/zink26-src
+	cd $(WORKINGDIR)/zink26-src && \
+		for attempt in 1 2 3 4 5; do \
+			wget_ok=0; \
+			if wget "https://archive.mesa3d.org/mesa-$(ZINK26_MESA_VERSION).tar.xz" --timeout=90 --tries=2 --retry-connrefused -O mesa-$(ZINK26_MESA_VERSION).tar.xz || wget "https://ftp.debian.org/debian/pool/main/m/mesa/mesa_$(ZINK26_MESA_VERSION).orig.tar.xz" --timeout=90 --tries=2 --retry-connrefused -O mesa-$(ZINK26_MESA_VERSION).tar.xz; then wget_ok=1; break; fi; \
+			echo '[zink26] mesa download failed (attempt '$$attempt'/5), retry in 15s'; sleep 15; \
+		done; \
+		[ "$$wget_ok" = "1" ] || { echo '[zink26] FATAL: mesa download failed'; exit 1; }; \
+		rm -rf mesa-$(ZINK26_MESA_VERSION) && tar xf mesa-$(ZINK26_MESA_VERSION).tar.xz; \
+		( cd mesa-$(ZINK26_MESA_VERSION) && patch -p1 < $(SOURCEDIR)/patches/mesa-zink26-osmesa-revive.patch \
+		  && touch src/gallium/targets/osmesa/.task492_patched ) || exit 1
+	test -f $(WORKINGDIR)/zink26-src/mesa-$(ZINK26_MESA_VERSION)/src/gallium/targets/osmesa/.task492_patched || { echo 'ERROR: zink26 osmesa revive patch not applied'; exit 1; }
+	# ---- 2. meson setup（osmesa + zink,softpipe；llvm off；vulkan drivers 空） ----
+	cd $(WORKINGDIR)/zink26-src/mesa-$(ZINK26_MESA_VERSION) && $(ZINK26_ENV_CLEAN) meson setup $(WORKINGDIR)/zink26-build \
+		--cross-file $(WORKINGDIR)/zink26-cross.txt \
+		--native-file $(WORKINGDIR)/zink26-native.txt \
+		-Dbuildtype=release \
+		-Dosmesa=true \
+		-Dgallium-drivers=zink,softpipe \
+		-Dllvm=disabled \
+		-Dglx=disabled -Degl=disabled -Dgbm=disabled \
+		-Dplatforms=[] \
+		-Dvulkan-drivers=[] \
+		-Dbuild-tests=false \
+		-Dzstd=disabled \
+		-Dtools=[] || exit 1
+	ninja -C $(WORKINGDIR)/zink26-build src/gallium/targets/osmesa || exit 1
+	# ---- 3. 产物改名 libOSMesa26.dylib（插件侧独立文件名——Frameworks 恒居首，\
+	#   同名件会被随包内置 libOSMesa.8.dylib 遮蔽；libOSMesa 前缀命中 zink 分支） ----
+	test -f $(WORKINGDIR)/zink26-build/src/gallium/targets/osmesa/libOSMesa.8.dylib || { echo 'ERROR: libOSMesa.8.dylib (zink26) missing'; exit 1; }
+	cp $(WORKINGDIR)/zink26-build/src/gallium/targets/osmesa/libOSMesa.8.dylib $(WORKINGDIR)/libOSMesa26.dylib
+	install_name_tool -id @rpath/libOSMesa26.dylib $(WORKINGDIR)/libOSMesa26.dylib || exit 1
+	echo '[Amethyst v$(VERSION)] dep_zink26 - end'
+
 dep_angle_freeze:
 	echo '[Amethyst v$(VERSION)] dep_angle_freeze - start'
 	# Task 57 (hua-mian-fen-lie gen-zhi): 8-byte machine-code patch -- ANGLE Metal
