@@ -615,8 +615,14 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
     id ame494_notchRaw = getPrefObject(@"video.notch_safe_area");
     [ame494_notchRow ame_setOn:ame494_notchRaw ? [ame494_notchRaw boolValue] : YES];
     ame494_notchRow.onToggle = ^(BOOL on) {
-        if (!setPrefBool(@"video.notch_safe_area", on)) {
-            // 注册缺失防线（理论不可达：默认表已注册）——诚实落日志不假报成功
+        setPrefBool(@"video.notch_safe_area", on);
+        // 注册缺失防线（理论不可达：默认表已注册）——诚实落日志不假报成功。
+        //   ★Task494-r1（CI 修复，run 47830418069 ZL2SettingPages.m:618 invalid
+        //   argument type 'void' to unary expression 实锚）：setPrefBool 为 void
+        //   返回（LauncherPreferences.h:83，全仓既有调用均为语句式），不可取反；
+        //   回读校验（getPrefObject）承接同款防线语义。
+        id ame494_written = getPrefObject(@"video.notch_safe_area");
+        if (!ame494_written || [ame494_written boolValue] != on) {
             NSLog(@"[Task494] notch_safe_area write rejected (key unregistered?)");
             return;
         }

@@ -27,3 +27,4 @@ LauncherPreferences.m                # config.h = CMake configure_file 生成件
 PLPrefTableViewController.m          # DBNumberedSlider.h 实锚在 external/DBNumberedSlider/Classes/，smoke -I 未含该路径（:5）
 CustomControlsViewController.m       # DBNumberedSlider.h 同上（:3）
 LauncherPrefManageJREViewController.m  # NSFileManager+NRFileManager.h 实锚在 external/NRFileManager/，smoke -I 未含（:6）
+MultiplayerViewController.m          # ZeroTierSockets.h 实锚在 submodule Natives/external/ZeroTierFramework（gitlink，clean checkout 空目录；ZeroTierBridge.h:24 经 -I Natives 引用链拉入）——头链迁移面外，出包 job 全量编译覆盖（CI 实锚 run 47830418069）

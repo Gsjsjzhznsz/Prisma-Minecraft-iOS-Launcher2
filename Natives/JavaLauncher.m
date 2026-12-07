@@ -3701,6 +3701,12 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
     BOOL launchJar = NO;
     NSString *gameDir;
     NSString *defaultJRETag;
+    // ★Task494-r1（CI 修复，run 47830418108 JavaLauncher.m:5125 undeclared
+    //   identifier 实锚）：AME429 渲染器插件随行量声明提升至 launchJVM 函数体
+    //   层级——插件块位于 if(NSDictionary) 作用域（下方），libname 推导点位于
+    //   if(glLibName) 作用域（更下方），两块为兄弟作用域而非同块，原
+    //   if(NSDictionary) 内声明对消费点不可见。赋值/置空三处随行语义不变。
+    NSString *ame494_pluginDylibAbs = nil;
     if ([launchTarget isKindOfClass:NSDictionary.class]) {
         // Task 158（Fix B）：启动前游戏库完整性自愈闸门——★Task471 调用点后移：
         //   gameDir 解析（ame275/ame225/ame428 CwdAlign/ame287 forge 收口）完成
@@ -3837,11 +3843,12 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
         //   · 经典键（libmobileglues.dylib 等）不经本块（isRendererPluginId
         //     只认插件 renderer 目录内登记 id）——经典选择路径零触碰。
         //   ★Task494 P1-4：ame429_dylib 是下方裸块局部量，libname 推导点
-        //     （下方 opengl.libname 推导，同 if(NSDictionary) 作用域但裸块
-        //     之外）不可直接见 → 在本层先声明随行变量：插件登记成功 =
-        //     resolvedDylibPath（绝对路径），回退/服务缺席 = nil；本调用栈
-        //     存活无跨会话残留面。消费点见下方 libname 推导处插件分支。
-        NSString *ame494_pluginDylibAbs = nil;
+        //     （下方 opengl.libname 推导）不可直接见 → 随行变量已在 launchJVM
+        //     函数体层级声明（★Task494-r1 提升：if(NSDictionary) 插件块与
+        //     if(glLibName) 推导块为兄弟作用域，CI 实锚 run 47830418108）：
+        //     插件登记成功 = resolvedDylibPath（绝对路径），回退/服务缺席 =
+        //     nil；本调用栈存活无跨会话残留面。消费点见下方 libname 推导处
+        //     插件分支。
         {
             id<Ame429RendererServiceShadow> ame429_svc =
                 (id<Ame429RendererServiceShadow>)NSClassFromString(@"PLRendererPluginService");
