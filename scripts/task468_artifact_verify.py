@@ -5,8 +5,8 @@
 + N+22（dSYM DWARF LC_UUID 与主二进制配对；Task466 无 UUID 记录系当轮 DWARF 精简形态）。
 用法：python3 scripts/task468_artifact_verify.py <unpack_root>
   <unpack_root> 下应存在（CI artifact 下载解包后的形态）：
-    x_com.prisma-devs.prisma-ios.ipa/com.prisma-devs.prisma-<ver>-ios.ipa
-    x_com.prisma-devs.prisma-ios-trollstore.tipa/com.prisma-devs.prisma-<ver>-ios-trollstore.tipa
+    x_com.prisma-devs.prisma2-ios.ipa/com.prisma-devs.prisma2-<ver>-ios.ipa
+    x_com.prisma-devs.prisma2-ios-trollstore.tipa/com.prisma-devs.prisma2-<ver>-ios-trollstore.tipa
     x_AngelAuraAmethyst.dSYM/
 """
 import glob
@@ -85,8 +85,8 @@ def bin_has(path, needle_bytes):
     with open(path, "rb") as f:
         return needle_bytes in f.read()
 
-ipa_app = unpack_inner("x_com.prisma-devs.prisma-ios.ipa", ".ipa")
-tipa_app = unpack_inner("x_com.prisma-devs.prisma-ios-trollstore.tipa", ".tipa")
+ipa_app = unpack_inner("x_com.prisma-devs.prisma2-ios.ipa", ".ipa")
+tipa_app = unpack_inner("x_com.prisma-devs.prisma2-ios-trollstore.tipa", ".tipa")
 check('V1 内层 ipa/tipa 各恰一份且可解', ipa_app is not None and tipa_app is not None)
 if not ipa_app:
     print("FAIL fatal: inner layers missing")

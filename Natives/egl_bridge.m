@@ -591,6 +591,45 @@ static int pojavInitOpenGLInternal(BOOL setLwjglProperty) {
     } else if ([renderer hasPrefix:@"libOSMesa"]) {
         setenv("GALLIUM_DRIVER","zink",1);
         set_osm_bridge_tbl();
+        // ★Task493（重制版报告 P0-1）：OSMesa 插件装载失败不再放行空函数指针
+        // 表（Release NDEBUG 下 assert 编译为空的判例）。osm_init 现对 dlopen /
+        // 核心 dlsym 落空显式失败；此处按 Task219 VirGL 判例优雅回落内置
+        // MobileGL（版本无关、恒随包），并重置 GL 桥表——后续 LWJGL libname
+        // 与预加载都按回落后的 renderer 走（下方消费同一变量，会话一致）。
+        {
+            extern void set_gl_bridge_tbl(void);
+            if (br_init != NULL && !br_init()) {
+                NSLog(@"[egl_bridge] Task493 OSMesa plugin load FAILED -- diverting renderer to MobileGL (crash prevention, Task219 precedent)");
+                setenv("AMETHYST_RENDERER", RENDERER_NAME_MOBILEGL, 1);
+                setenv("MOBILEGL_BACKEND_TYPE", "DirectVulkan", 1);
+                renderer = @ RENDERER_NAME_MOBILEGL;   // pojavCreateContext 后续日志口径一致
+                set_gl_bridge_tbl();
+                // 主线程弹一次性说明（不阻塞游戏线程；游戏照常启动）。
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    UIAlertController *ame493_alert = [UIAlertController
+                        alertControllerWithTitle:localize(@"ame493.osmesa.fallback.title", nil)
+                                         message:localize(@"ame493.osmesa.fallback.body", nil)
+                                  preferredStyle:UIAlertControllerStyleAlert];
+                    [ame493_alert addAction:[UIAlertAction actionWithTitle:localize(@"OK", @"好的")
+                                                                      style:UIAlertActionStyleDefault
+                                                                    handler:nil]];
+                    UIViewController *ame493_top = nil;
+                    for (UIScene *ame493_scene in UIApplication.sharedApplication.connectedScenes) {
+                        if ([ame493_scene isKindOfClass:[UIWindowScene class]]) {
+                            UIViewController *ame493_root = ((UIWindowScene *)ame493_scene).keyWindow.rootViewController;
+                            while (ame493_root.presentedViewController != nil) {
+                                ame493_root = ame493_root.presentedViewController;
+                            }
+                            ame493_top = ame493_root;
+                            break;
+                        }
+                    }
+                    if (ame493_top != nil) {
+                        [ame493_top presentViewController:ame493_alert animated:YES completion:nil];
+                    }
+                });
+            }
+        }
     } else if ([renderer isEqualToString:@ RENDERER_NAME_VULKAN]) {
         // 关键修复（MoltenVK + OpenGL 黑屏 + 图形 API 切换无效）：
         //

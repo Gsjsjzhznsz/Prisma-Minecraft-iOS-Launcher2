@@ -55,6 +55,7 @@
 #     自带 swizzle 空判）；mobilegl 换代 dev261205（版本体系 dev26xxxx 每次
 #     重打随日期，dylib 本体字节零动 = Task487 补丁代））
 #   Task490 轮 = 81 门（+task490 通道收敛门 + selftest 反向门——用户钦定
+#   Task493 轮 = 85 门（task484 门换代 task493：重制版报告收敛轮 D 线十三门新锚 + B11 ame493 两键全表面 + D12 包名 prisma2 全形；+task492 幽灵门补登记两行）
 #     「内置只有 MobileGL，插件只有 MobileGlues」：双仓收敛 mobileglues 单
 #     条目 + mobilegl 包双仓退役 + 三代历史包 id 退役集（列表过滤 + 解析链
 #     回落 auto 同一二进制）+ 管理面保形 + dev26xxxx 版本体系留档）
@@ -223,7 +224,7 @@ run_py task482_self scripts/task482_selfcheck.py --selftest
 #   + 命中 instances 的代码第二轮全量删除（ame329/330/474rescue/349/371④/
 #   AiInstanceCreator/list_instances 面）+ Task473 隔离切换与 Task287 别名
 #   机制退役（FML 12 game locator versions 根硬要求，x9rnO7v 定谳 exit(1)）
-run_py task484     scripts/task484_selfcheck.py
+run_py task493     scripts/task493_selfcheck.py
 
 # ★Task485 MobileGL glslang 崩溃守卫（两实例三连必现 GlslangToSpv 空指针；
 #   ladder stage1 async OFF → stage2 DirectGLES 降档 → stage3 穷尽劝换 Metal；
@@ -272,6 +273,11 @@ run_py task490_self scripts/task490_selfcheck.py --selftest
 #   门 + MRDT/addons 终态清理 + 整合包守卫 + PLProfiles 注册表卫生自愈
 run_py task491     scripts/task491_selfcheck.py
 run_py task491_self scripts/task491_selfcheck.py --selftest
+
+# ★Task493 幽灵门清偿（Task439 判例「门在库不在电池 = 静默漂移」）：task492_selfcheck
+#   上轮门体在库未登记，本轮补入（zink26 上架双条目面 + D1 代际负锚 Task491）
+run_py task492     scripts/task492_selfcheck.py
+run_py task492_self scripts/task492_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"

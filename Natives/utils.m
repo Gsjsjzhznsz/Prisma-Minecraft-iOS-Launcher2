@@ -505,7 +505,7 @@ BOOL ame169_waitForJITCondition(BOOL (^condition)(void), NSTimeInterval timeout,
 // 病历（装机 c3e70c5 latestlog.txt 2026-10-19 实锤链）：LC 宿主把 guest app
 // 包整体搬到 <LC容器>/Documents/Applications/<bundle-id>/ 下运行——本仓
 // self-relaunch 轨的 spawn 目标路径（Documents/Applications/com.prisma-devs.
-// prisma.app/AngelAuraAmethyst）就是直接证据。该形态下三条派生轨全部结构性
+// prisma2.app/AngelAuraAmethyst）就是直接证据。该形态下三条派生轨全部结构性
 // 死亡：① ExtensionKit 观察者必拒（Code=19 "Failed to add observer"——guest
 // 的 PlugIns 扩展从未在系统 extensionkitd 注册）；② posix_spawn 任意
 // Documents 内二进制必被 AMFI/沙盒拒绝（rc=1 errno=2，文件在、体积可

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>控件布局制作指南 —— Prisma Ⅱ 文档</title>
+<meta name="description" content="Prisma Ⅱ 控件布局制作指南：v7 布局 schema、按钮字段表、dynamicX/Y 表达式、手柄映射、导入方式与布局仓库提交流程。">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+<link rel="stylesheet" href="./md3.css">
+</head>
+<body>
+
+<div class="docbar">
+  <div class="bar-inner">
+    <a class="chip home" href="../index.html">🏠 Prisma Ⅱ</a>
+    <a class="chip" href="./index.html">文档中心</a>
+    <span class="crumbs">控件布局制作指南</span>
+    <a class="chip" href="./file-architecture.html">下一篇：文件架构 →</a>
+  </div>
+</div>
+
+<main class="doc">
+  <article class="prose">
+    <h1>控件布局制作指南</h1>
+    <p class="lede">
+      Prisma Ⅱ 的触屏控件（按钮 / 抽屉 / 摇杆）由 JSON 布局文件描述。本文以仓库内真实的
+      <code>controls/layouts/classic.json</code>（经典布局）与 <code>controls/index.json</code>
+      为样例，讲清楚 v7 布局 schema、定位表达式、手柄映射与上架流程。
+      推荐对照官方布局文件阅读——所有字段都能在里面找到真实取值。
+    </p>
+
+    <h2>一、v7 布局 Schema</h2>
+    <p>布局文件是单个 JSON，顶层结构如下：</p>
+    <pre><code>{
+  "version": 7,              // ← schema 版本；导入校验 version ≤ 7，>7 拒载
+  "scaledAt": 101,           // ← 布局上次缩放基准（缩放系统的参照值）
+  "mControlDataList": [ ... ],   // 常规按钮数组（经典布局含 16 个核心按钮）
+  "mDrawerDataList": [ ... ],    // 抽屉数组（内含子按钮 buttonProperties）
+  "mJoystickDataList": [ ... ]   // 摇杆数组（字段与按钮同构，多 forwardLock）
+}</code></pre>
+    <div class="callout warn">
+      <b>⚠️ 版本红线</b><br>
+      <code>version &gt; 7</code> 的布局<b>拒绝加载</b>。手写布局请直接以
+      <code>classic.json</code> 为模板改，不要凭空拼字段。
+    </div>
+
+    <h2>二、按钮字段表</h2>
+    <p>按钮对象（含抽屉子按钮与摇杆）的完整字段，取值均为 classic.json 真实样例：</p>
+    <div class="tbl-wrap">
+      <table class="md">
+        <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>name</code></td><td>string</td><td>按钮名 / 标签（如 <code>"ESC"</code>、<code>"7"</code>；可为空串）。</td></tr>
+          <tr>
+            <td><code>keycodes</code></td>
+            <td>int 数组（4 位）</td>
+            <td><b>主键 + 修饰键</b>：第 1 位主键码，其余位修饰键组合。<br>样例：<code>[256, 0, 0, 0]</code> = ESC；<code>[55, 0, 0, 0]</code> = 数字 7。0 表示该位不占用。</td>
+          </tr>
+          <tr>
+            <td><code>dynamicX</code> / <code>dynamicY</code></td>
+            <td>string</td>
+            <td>相对定位表达式（见第三节），经 <code>NSExpression</code> 求值得出像素坐标。</td>
+          </tr>
+          <tr><td><code>width</code> / <code>height</code></td><td>number</td><td>按钮宽高（dp）。样例：175.3333…、68.6666…。</td></tr>
+          <tr><td><code>opacity</code></td><td>0–1</td><td>不透明度。</td></tr>
+          <tr><td><code>bgColor</code> / <code>strokeColor</code></td><td>ARGB int</td><td>填充 / 描边色，ARGB 整型（样例 <code>285212671</code>、<code>-1</code> = 不透明白）。可为负值（int32 语义）。</td></tr>
+          <tr><td><code>strokeWidth</code></td><td>number</td><td>描边宽度（0 = 无描边）。</td></tr>
+          <tr><td><code>cornerRadius</code></td><td>number</td><td>圆角半径。样例：25、40。</td></tr>
+          <tr><td><code>isToggle</code></td><td>bool</td><td>开关型按钮（按住保持，再按释放）。</td></tr>
+          <tr><td><code>displayInGame</code> / <code>displayInMenu</code></td><td>bool</td><td>游戏内 / 菜单内是否显示，两个开关互相独立。</td></tr>
+          <tr><td><code>passThruEnabled</code></td><td>bool</td><td>触摸穿透开关（开启后触摸可穿透到游戏画面）。</td></tr>
+          <tr><td><code>isHideable</code></td><td>bool</td><td>可被「隐藏控件」手势收起。</td></tr>
+          <tr><td><code>isSwipeable</code></td><td>bool</td><td>可滑动交互。</td></tr>
+          <tr><td><code>isDynamicBtn</code></td><td>bool</td><td>动态按钮标记。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>真实样例（classic.json 内 ESC 按钮）：</p>
+    <pre><code>{
+  "name": "ESC",
+  "keycodes": [256, 0, 0, 0],
+  "dynamicX": "0.926423 * ${screen_width} - ${width}",
+  "dynamicY": "0.122228 * ${screen_height}",
+  "width": 175.3333282470703,
+  "height": 68.66666412353516,
+  "opacity": 0.6,
+  "bgColor": 285212671,
+  "strokeColor": -1,
+  "strokeWidth": 0,
+  "cornerRadius": 25,
+  "isToggle": false,
+  "displayInGame": true,
+  "displayInMenu": true,
+  "passThruEnabled": false,
+  "isHideable": true,
+  "isSwipeable": false
+}</code></pre>
+
+    <h2>三、dynamicX / dynamicY 定位表达式</h2>
+    <p>
+      按钮位置不是写死的像素，而是<b>相对定位表达式</b>：运行期以变量代入、
+      经 <code>NSExpression</code> 求值，横竖屏与任意分辨率都能正确落位。
+    </p>
+    <h3>可用变量</h3>
+    <p>
+      <code>${screen_width}</code> · <code>${screen_height}</code>（屏幕尺寸）；
+      <code>${width}</code> · <code>${height}</code>（按钮自身尺寸）；
+      <code>${top}</code> · <code>${left}</code> · <code>${right}</code> · <code>${bottom}</code>
+      （相邻边距参照）；<code>${margin}</code>（默认边距）；
+      <code>${preferred_scale}</code>（用户控件缩放偏好）。
+    </p>
+    <h3>可用函数</h3>
+    <p>
+      <code>px(x)</code> 与 <code>dp(x)</code>：单位换算，配合 <code>${preferred_scale}</code>
+      参与运算（样例：<code>px(32.0) / 100.0 * ${preferred_scale}</code>）。
+    </p>
+    <h3>组合示例（经典布局右侧数字抽屉内的「7」键）</h3>
+    <pre><code>"dynamicX": "0.9243927 * ${screen_width} - (px(32.0) / 100.0 * ${preferred_scale}) - (px(32.0) / 100.0 * ${preferred_scale}) - ${margin} - (px(32.0) / 100.0 * ${preferred_scale}) - ${margin}",
+"dynamicY": "0.12617849 * ${screen_height} + (px(30.0) /100.0 * ${preferred_scale}) + ${margin}"</code></pre>
+    <p>
+      思路：从屏幕右缘按「缩放后键宽 + 默认边距」逐级左移定位 X；Y 以屏幕高的固定比例
+      打底再加缩放偏移。布局随 <code>${preferred_scale}</code> 缩放而不散架，全靠表达式里
+      的尺寸项都用 px()/dp() × <code>${preferred_scale}</code> 的写法。
+    </p>
+
+    <h2>四、抽屉与摇杆</h2>
+    <h3>抽屉（mDrawerDataList）</h3>
+    <p>
+      抽屉对象的核心是 <code>buttonProperties</code>：<b>子按钮数组</b>，展开抽屉后呈现的
+      整面按键都定义在这里。子按钮字段与普通按钮完全相同（keycodes / dynamicX/Y /
+      宽高 / 透明度 / 圆角……）。经典布局的「键盘」抽屉即由 QWERTY + 符号 + F 键的
+      buttonProperties 组成。
+    </p>
+    <h3>摇杆（mJoystickDataList）</h3>
+    <p>
+      摇杆字段与按钮<b>同构</b>（同样的 dynamicX/Y、宽高、颜色、displayIn* 开关），仅多一个
+      <code>forwardLock</code>（向前锁定，推杆上行时锁定前进便于跑图）。经典布局含
+      1 个摇杆（左下）。
+    </p>
+
+    <h2>五、手柄映射（另一个域）</h2>
+    <p>
+      手柄按键映射<b>不在布局文件里</b>，单独存放在 <code>controls/gamepads/*.json</code>，
+      顶层结构：
+    </p>
+    <pre><code>{
+  "version": 1,
+  "mGameMappingList": [
+    { "name": "named_a",        "gamepad_button": 0,   "keycode": 32 },
+    { "name": "named_b",        "gamepad_button": 1,   "keycode": 81 },
+    { "name": "bumper_left",    "gamepad_button": 4,   "keycode": -7 },
+    { "name": "trigger_right",  "gamepad_button": 350, "keycode": -3 }
+  ]
+}</code></pre>
+    <p>
+      每条映射三键：<code>name</code>（语义名，如 named_a / bumper_left）、
+      <code>gamepad_button</code>（手柄物理键码）、<code>keycode</code>（映射到的键盘键码，
+      负值代表鼠标事件）。官方提供 default（Xbox 位置语义）与 switch（面键对齐）两份，
+      误删内建映射后可从仓库找回。
+    </p>
+
+    <h2>六、导入方式</h2>
+    <ol class="steps">
+      <li>拿到布局 JSON 文件（.json，放传输 / 文件 App 均可）。</li>
+      <li>打开启动器：<b>设置 → 控制管理 → 导入布局文件</b>。</li>
+      <li>选择 JSON：导入器校验「可解析 + <code>version ≤ 7</code>」，通过后入库。</li>
+      <li>布局落到沙盒 <code>controlmap/</code> 目录，立即出现在布局列表中（详见<a href="./file-architecture.html">文件架构说明</a>）。</li>
+    </ol>
+    <div class="callout tip">
+      <b>🛟 布局坏了不会丢可玩性</b><br>
+      布局文件损坏导致进游戏零控件时，启动器会自动回落默认布局；编辑界面里的
+      「恢复默认控件」随时能拿到修正过键位的最新出厂版本（出厂 custom 布局自带一整面键盘抽屉）。
+    </div>
+
+    <h2>七、布局仓库（controls/index.json）登记</h2>
+    <p>官方布局仓库 <code>controls/</code> 的 <code>index.json</code> 条目字段：</p>
+    <div class="tbl-wrap">
+      <table class="md">
+        <thead><tr><th>字段</th><th>规则</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>id</code></td><td>唯一标识</td><td>如 <code>"classic"</code>。</td></tr>
+          <tr><td><code>name</code></td><td>显示名</td><td>如 <code>"经典布局 / Classic"</code>。</td></tr>
+          <tr><td><code>author</code></td><td>作者</td><td>署名。</td></tr>
+          <tr><td><code>description</code></td><td>一句话说明</td><td>适合人群 / 特点。</td></tr>
+          <tr><td><code>file</code></td><td>仓内相对路径</td><td>如 <code>layouts/classic.json</code>。</td></tr>
+          <tr><td><code>version</code></td><td>布局 schema 版本</td><td>当前官方件均为 <code>"7"</code>。</td></tr>
+          <tr><td><code>size</code></td><td>字节数</td><td>下载提示用。</td></tr>
+          <tr><td><code>category</code></td><td><code>official</code> | <code>gamepad</code> | <code>community</code></td><td>官方布局 / 手柄映射 / 社区布局三分类。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>真实条目样例：</p>
+    <pre><code>{
+  "id": "classic",
+  "name": "经典布局 / Classic",
+  "author": "Prisma Team",
+  "description": "随启动器内建的经典控件布局：左摇杆 + 16 个核心按钮 + 右侧抽屉，适合绝大多数玩法。",
+  "file": "layouts/classic.json",
+  "version": "7",
+  "size": 112523,
+  "category": "official"
+}</code></pre>
+
+    <h2>八、提交官方仓库</h2>
+    <ol class="steps">
+      <li><b>Fork 仓库</b>：fork <code>Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2</code>。</li>
+      <li><b>放入布局</b>：JSON 放进 <code>controls/layouts/</code>（手柄映射放 <code>controls/gamepads/</code>）。</li>
+      <li><b>登记 index.json</b>：在 <code>controls/index.json</code> 的 <code>layouts</code> 数组追加条目。</li>
+      <li><b>发起 PR</b>：附上手型 / 玩法适配说明与截图更易过审。</li>
+      <li><b>App 内提交</b>：启动器内的控件编辑器支持上传流——编辑完直接走上传，即可生成符合仓库格式的提交 JSON，免去手拼字段。</li>
+    </ol>
+    <div class="callout info">
+      <b>🧭 建议</b><br>
+      社区布局选 <code>category: "community"</code>；手柄映射类条目可不填 <code>id</code>，
+      参照官方 default / switch 两条 gamepad 条目的写法。
+    </div>
+  </article>
+</main>
+
+<footer class="doc-foot">
+  Prisma Ⅱ 文档中心 · 控件布局制作指南 ·
+  <a href="./index.html">文档中心</a> ·
+  <a href="../index.html">返回首页</a>
+</footer>
+
+</body>
+</html>

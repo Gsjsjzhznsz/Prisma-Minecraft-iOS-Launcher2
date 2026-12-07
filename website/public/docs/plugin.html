@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>插件（JS）制作指南 —— Prisma Ⅱ 文档</title>
+<meta name="description" content="Prisma Ⅱ 插件（JS）制作指南：manifest 字段表、权限注册表（安全/高危）、java-inject 节、JS API 示例与官方仓库提交流程。">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+<link rel="stylesheet" href="./md3.css">
+</head>
+<body>
+
+<div class="docbar">
+  <div class="bar-inner">
+    <a class="chip home" href="../index.html">🏠 Prisma Ⅱ</a>
+    <a class="chip" href="./index.html">文档中心</a>
+    <span class="crumbs">插件（JS）制作指南</span>
+    <a class="chip" href="./controls.html">下一篇：控件布局 →</a>
+  </div>
+</div>
+
+<main class="doc">
+  <article class="prose">
+    <h1>插件（JS）制作指南</h1>
+    <p class="lede">
+      JS 插件是二代启动器的界面 / 行为扩展机制：一个 zip 包 = 一份 <code>manifest.json</code>
+      清单 + 一个 JavaScript 入口文件。插件运行在启动器内置的 JS 桥上，通过全局
+      <code>ame</code> 对象订阅事件、读写存储、向启动器界面注入内容。官方仓库已有
+      元素拖拽、Fluent UI 主题、启动统计、Modrinth 热门榜等示例插件可供对照。
+    </p>
+
+    <h2>一、zip 包结构</h2>
+    <p>标准结构是<b>根部</b> <code>manifest.json</code> + 入口 JS：</p>
+    <pre><code>my-plugin.zip
+├── manifest.json    ← 根部清单（必填）
+└── main.js          ← 入口脚本（entry 缺省即 main.js）</code></pre>
+    <div class="callout tip">
+      <b>📦 兼容单层子目录包裹</b><br>
+      与渲染器插件不同，JS 插件安装器<b>兼容一层目录包裹</b>：
+      <code>my-plugin/manifest.json</code> 这种「包内多套了一层同名目录」的结构也能正确识别。
+      但推荐仍然直接在根部打包，两个仓库习惯一致。
+    </div>
+
+    <h2>二、manifest.json 字段表</h2>
+    <div class="tbl-wrap">
+      <table class="md">
+        <thead>
+          <tr><th>字段</th><th>必填</th><th>规则</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>id</code></td><td><span class="badge p">必填</span></td><td>唯一标识</td><td>插件 ID，决定存储命名空间与重装升级判定。</td></tr>
+          <tr><td><code>name</code></td><td><span class="badge p">必填</span></td><td>显示名</td><td>插件列表中的名字。</td></tr>
+          <tr><td><code>version</code></td><td><span class="badge p">必填</span></td><td>每次发版必须修改</td><td>版本号。</td></tr>
+          <tr><td><code>author</code></td><td><span class="badge p">必填</span></td><td>作者署名</td><td>展示在详情页。</td></tr>
+          <tr><td><code>description</code></td><td><span class="badge p">必填</span></td><td>一句话说明</td><td>展示在插件列表。</td></tr>
+          <tr><td><code>entry</code></td><td><span class="badge">可选</span></td><td><code>.js</code> 文件名；缺省 <code>main.js</code></td><td>入口脚本路径（包内相对路径）。</td></tr>
+          <tr>
+            <td><code>permissions</code></td>
+            <td><span class="badge p">必填</span></td>
+            <td><b>必须 ⊆ 权限注册表</b>；出现任何未知权限字符串即<b>拒绝安装</b></td>
+            <td>声明所需权限数组，见下节权限表。</td>
+          </tr>
+          <tr><td><code>minApi</code></td><td><span class="badge p">必填</span></td><td>当前填 <code>1</code></td><td>要求的启动器 JS API 等级。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>官方示例（启动统计插件）：</p>
+    <pre><code>{
+  "id": "launch-counter",
+  "name": "启动统计",
+  "version": "1.1.0",
+  "author": "Prisma",
+  "description": "统计游戏启动次数与最近一次退出码，全部数据只存本插件私有存储，不上传。",
+  "entry": "main.js",
+  "permissions": ["events", "storage", "ui.rows", "ui.dialog"],
+  "minApi": 1
+}</code></pre>
+
+    <h2>三、权限注册表</h2>
+    <p>
+      插件权限分两档：<b>安全权限默认授予</b>（安装即生效）；
+      <b>高危权限默认拒绝</b>，需要用户在插件详情页逐项手动授权——详情页会列出每个高危权限
+      的具体用途说明，授权状态可随时撤销。
+    </p>
+    <h3>安全权限（默认授）</h3>
+    <p>
+      <code>events</code> · <code>ui.dialog</code> · <code>ui.rows</code> ·
+      <code>settings.read</code> · <code>renderer.read</code> ·
+      <code>profile.read</code> · <code>storage</code> · <code>ui.nav</code> ·
+      <code>jit.read</code> · <code>logs.read</code> · <code>game.read</code> ·
+      <code>mods.read</code> · <code>worlds.read</code> · <code>accounts.read</code> ·
+      <code>downloads.read</code> · <code>controls.read</code> · <code>notify</code>
+    </p>
+    <h3>高危权限（默认拒，需详情页授权）</h3>
+    <p>
+      <code>ame.super</code> · <code>ui.theme</code> · <code>settings.write</code> ·
+      <code>renderer.write</code> · <code>net</code> · <code>profile.write</code> ·
+      <code>files.game</code> · <code>ui.views</code> · <code>jit.write</code> ·
+      <code>game.launch</code> · <code>java.inject</code> · <code>mods.write</code> ·
+      <code>worlds.write</code> · <code>controls.write</code> · <code>fs.launcher</code> ·
+      <code>ai.call</code> · <code>clipboard.read</code>
+    </p>
+    <div class="callout warn">
+      <b>⚖️ 声明原则</b><br>
+      按最小够用原则声明权限：只读取信息就不要声明 <code>*.write</code>；不联网就不要声明
+      <code>net</code>。声明了高危权限的插件在详情页会明确标示，请把用途写在
+      <code>description</code> 里方便用户决策。
+    </div>
+
+    <h2>四、可选的 java-inject 节</h2>
+    <p>
+      需要向 JVM 注入参数 / 代理 / 类路径 / 原生库的插件，可在 manifest 里加
+      <code>java-inject</code> 节（同时需要 <code>java.inject</code> 权限）。四个键：
+    </p>
+    <div class="tbl-wrap">
+      <table class="md">
+        <thead><tr><th>键</th><th>类型</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>jvmFlags</code></td><td>字符串数组</td><td>追加的 JVM 启动参数。</td></tr>
+          <tr><td><code>agentJars</code></td><td>字符串数组</td><td>-javaagent 代理 jar。</td></tr>
+          <tr><td><code>classpathEntries</code></td><td>字符串数组</td><td>追加的类路径条目。</td></tr>
+          <tr><td><code>nativeLibDirs</code></td><td>字符串数组</td><td>额外原生库搜索目录。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout err">
+      <b>🚫 路径红线</b><br>
+      <code>java-inject</code> 各键中的路径<b>禁止绝对路径与 <code>..</code></b>：
+      一律使用包内相对路径或沙盒内相对路径，越界路径在安装校验阶段即被拒绝。
+    </div>
+
+    <h2>五、JS API 一览</h2>
+    <p>插件脚本运行时可用的全局对象为 <code>ame</code>。常用 API：</p>
+    <h3>事件订阅（需 events 权限）</h3>
+    <pre><code>// 游戏即将启动
+ame.on('game.starting', function () {
+  ame.log('game is starting');
+});
+
+// 游戏退出（可拿到退出码语义）
+ame.on('game.exited', function () {
+  ame.log('game exited');
+});</code></pre>
+    <h3>私有存储（需 storage 权限）</h3>
+    <pre><code>var n = ame.storage.get('launches') || 0;
+ame.storage.set('launches', n + 1);   // 数据只存本插件私有命名空间</code></pre>
+    <h3>启动器贡献行（需 ui.rows 权限）</h3>
+    <pre><code>ame.addLauncherRow(
+  { id: 'top5', title: 'Modrinth 热门榜', subtitle: '拉取下载量前五的模组' },
+  function (rowId) {
+    // 用户点击了这行
+  }
+);</code></pre>
+    <h3>对话框（需 ui.dialog 权限）</h3>
+    <pre><code>ame.dialog(
+  { title: '提示', body: '安装完成', confirm: '好' },
+  function (ok) { /* 用户点了确认 */ }
+);</code></pre>
+    <h3>日志</h3>
+    <pre><code>ame.log('anything');   // 写入启动器日志，排障时可见</code></pre>
+    <div class="callout info">
+      <b>🔒 授权语义</b><br>
+      未授权（或未声明）的权限对应的 API 调用会安静失败并记日志，不会崩溃启动器；
+      同 <code>id</code> 重装 / 升级插件时<b>保留用户已做出的授权</b>——升级不会要求重新授权。
+    </div>
+
+    <h2>六、提交官方仓库</h2>
+    <p>与渲染器插件仓库同流程，登记文件换成 <code>plugin-repo/</code>：</p>
+    <ol class="steps">
+      <li><b>Fork 仓库</b>：fork <code>Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2</code>。</li>
+      <li><b>放入插件包</b>：zip 放进 <code>plugin-repo/plugins/</code>。</li>
+      <li><b>登记 index.json</b>：在 <code>plugin-repo/index.json</code> 的 <code>plugins</code> 数组追加条目（file / size / sha256 / updated / summary / official）。</li>
+      <li><b>发起 PR</b>：说明插件功能、声明的权限与用途；高危权限务必在 description 里写清楚。</li>
+      <li><b>替代路径</b>：开 issue 附包与 sha256 指纹，由维护者代为登记。</li>
+    </ol>
+
+    <div class="callout tip">
+      <b>🧭 相关文档</b><br>
+      想了解插件数据落位目录 → <a href="./file-architecture.html">APP 文件架构说明</a>；
+      想做渲染后端 → <a href="./renderer-plugin.html">渲染器插件制作与上架指南</a>。
+    </div>
+  </article>
+</main>
+
+<footer class="doc-foot">
+  Prisma Ⅱ 文档中心 · 插件（JS）制作指南 ·
+  <a href="./index.html">文档中心</a> ·
+  <a href="../index.html">返回首页</a>
+</footer>
+
+</body>
+</html>

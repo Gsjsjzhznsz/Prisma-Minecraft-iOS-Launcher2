@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APP 文件架构说明 —— Prisma Ⅱ 文档</title>
+<meta name="description" content="Prisma Ⅱ APP 文件架构说明：POJAV_HOME 单根布局、minecraft/ 与 Prisma2/ 目录详解、Task493 七步迁移位图、冲突归档与备份指南。">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+<link rel="stylesheet" href="./md3.css">
+</head>
+<body>
+
+<div class="docbar">
+  <div class="bar-inner">
+    <a class="chip home" href="../index.html">🏠 Prisma Ⅱ</a>
+    <a class="chip" href="./index.html">文档中心</a>
+    <span class="crumbs">APP 文件架构说明</span>
+    <a class="chip" href="./troubleshooting.html">下一篇：问题解决 →</a>
+  </div>
+</div>
+
+<main class="doc">
+  <article class="prose">
+    <h1>APP 文件架构说明</h1>
+    <p class="lede">
+      Prisma Ⅱ 的全部数据都在应用沙盒 Documents 目录（即 <code>POJAV_HOME</code>）下。
+      二代采用<b>单根数据架构</b>：游戏数据统一收编进 <code>minecraft/</code> 一根，
+      启动器自有数据放 <code>Prisma2/</code>。本文逐目录讲清每个条目是什么、
+      什么时候会出现、坏了会怎样。
+    </p>
+
+    <h2>一、POJAV_HOME 顶层布局</h2>
+    <pre><code>POJAV_HOME（Documents）/
+├── minecraft/                        ← 游戏数据单根（详见第二节）
+├── Prisma2/                          ← 启动器自有数据（详见第三节）
+├── controlmap/                       ← 控件布局库存放处
+├── java_runtimes/                    ← Java 运行时（按版本自动下载）
+├── .minecraft → minecraft            ← 符号链接（桌面工具链语义）
+├── .ame484_single_root               ← 单根架构兼容空 marker
+├── .ame484_single_root_steps         ← Task493 迁移完成位图（详见第五节）
+├── instances_conflict-&lt;时间戳&gt;/      ← 迁移冲突归档（详见第六节）
+├── launcher_profiles.json.ame484     ← 注册表备份（详见第七节）
+└── launcher_profiles.json.ame483     ← 上一代 marker，检测到即自动清理</code></pre>
+
+    <h2>二、minecraft/ —— 游戏数据单根</h2>
+    <p>与桌面版 <code>.minecraft</code> 语义对齐的单一根目录，所有游戏侧数据都在这里：</p>
+    <div class="tbl-wrap">
+      <table class="md">
+        <thead><tr><th>条目</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr><td><code>versions/</code></td><td>游戏版本目录；开启版本隔离时，实例的 mods / config 也收在各自版本目录下。</td></tr>
+          <tr><td><code>saves/</code></td><td>存档世界。</td></tr>
+          <tr><td><code>mods/</code></td><td>未隔离时的模组目录。</td></tr>
+          <tr><td><code>config/</code></td><td>模组与游戏配置。</td></tr>
+          <tr><td><code>resourcepacks/</code></td><td>资源包。</td></tr>
+          <tr><td><code>shaderpacks/</code></td><td>光影包（Iris / OptiFine）。</td></tr>
+          <tr><td><code>screenshots/</code></td><td>游戏内截图。</td></tr>
+          <tr><td><code>crash-reports/</code></td><td>游戏崩溃报告。</td></tr>
+          <tr><td><code>launcher_profiles.json</code></td><td>版本 / 实例注册表（启动器维护）。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout info">
+      <b>🔗 .minecraft 符号链接</b><br>
+      <code>.minecraft → minecraft</code> 是一个符号链接：用惯桌面工具链（Modrinth App、
+      桌面启动器脚本等按 <code>.minecraft</code> 寻址）的场景无需改路径，链接会把它引到
+      <code>minecraft/</code> 单根。
+    </div>
+
+    <h2>三、Prisma2/ —— 启动器自有数据</h2>
+    <div class="tbl-wrap">
+      <table class="md">
+        <thead><tr><th>条目</th><th>内容</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>plugins/</code></td>
+            <td>插件落位根：<b>JS 插件</b>按各自 id 落子目录；<b>渲染器插件</b>在
+              <code>plugins/renderer/&lt;id&gt;/</code>（详见<a href="./renderer-plugin.html">渲染器插件指南</a>）。</td>
+          </tr>
+          <tr><td><code>AI/</code></td><td>AI 助手数据：会话历史、系统提示词、本地偏好。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>四、其余顶层条目</h2>
+    <div class="tbl-wrap">
+      <table class="md">
+        <thead><tr><th>条目</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>controlmap/</code></td><td>控件布局库存放处：内建布局 + 导入的布局文件都在这里（<code>default.json</code> 为默认布局）。导入方式见<a href="./controls.html">控件布局指南</a>。</td></tr>
+          <tr><td><code>java_runtimes/</code></td><td>Java 运行时缓存。启动器按游戏版本自动选择并下载对应运行时（26.x → Java 25 等）。</td></tr>
+          <tr><td><code>.ame484_single_root</code></td><td>单根架构的<b>兼容空 marker</b>：存在即代表本目录已完成单根收编。不承载内容，请勿删除。</td></tr>
+          <tr><td><code>launcher_profiles.json.ame483</code></td><td>上一代（ame483）迁移标记。新架构启动检测到它即<b>自动清理</b>，无需手动处理。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>五、.ame484_single_root_steps —— Task493 迁移完成位图</h2>
+    <p>
+      这个文件记录单根迁移七个步骤各自是否完成（<b>按位补跑</b>：每步完成才置位，
+      重启后未置位的步骤会重跑）。这保证任何一步失败（哪怕中途退出）都不会被
+      「整体完成」的假象掩埋——<b>注册表重写失败不再被 marker 掩埋</b>：
+    </p>
+    <div class="tbl-wrap">
+      <table class="md">
+        <thead><tr><th>步骤位</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td><code>step1_alias_dissolved</code></td><td>旧别名结构解除。</td></tr>
+          <tr><td><code>step2_lasm_folded</code></td><td>LASM（旧启动器目录形态）折入单根。</td></tr>
+          <tr><td><code>step3_payload_promoted</code></td><td>数据载荷提升进 <code>minecraft/</code>。</td></tr>
+          <tr><td><code>step4_alias287_folded</code></td><td>287 代别名结构折入。</td></tr>
+          <tr><td><code>step5_instances_folded</code></td><td>多实例目录折入。</td></tr>
+          <tr><td><code>step5b_dotmc_folded</code></td><td>旧 <code>.minecraft</code> 真实目录折入（替换为符号链接）。</td></tr>
+          <tr><td><code>step6_registry_rewritten</code></td><td>launcher_profiles.json 注册表重写完成。</td></tr>
+          <tr><td><code>sealed</code></td><td>全部完成并封版：七个位全置 + 封章，此后不再进入迁移流程。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout tip">
+      <b>🔧 排障读法</b><br>
+      若迁移疑似卡住：查看该文件里已置位的步骤名，最后未置位的一步就是卡点。
+      反馈问题时把文件内容（或截图）与 <code>latestlog.txt</code> 一起附上，可直接定位到步。
+    </div>
+
+    <h2>六、instances_conflict-&lt;时间戳&gt;/ —— 冲突归档</h2>
+    <p>
+      迁移过程中若发现目标位置已有同名数据、无法安全合并，启动器<b>绝不覆盖</b>：
+      冲突的原样数据整体归档进 <code>instances_conflict-&lt;时间戳&gt;/</code> 目录。
+      目录名自带时间戳，多次冲突各自独立成档——<b>可追溯、可救援</b>，
+      确认无需要后可手动删除腾空间。
+    </p>
+
+    <h2>七、launcher_profiles.json.ame484 —— 注册表备份</h2>
+    <p>
+      注册表重写（step6）前，启动器会把原 <code>launcher_profiles.json</code> 备份为
+      <code>launcher_profiles.json.ame484</code>。万一重写异常，可用它手工回滚；
+      正常完成后保留在原地作为保险，请勿删除。
+    </p>
+
+    <h2>八、「旧版数据自动迁移」的用户观感</h2>
+    <ol class="steps">
+      <li>从一代升级（或首次安装二代）后<b>首次启动</b>：启动器检测到旧版数据布局，自动进入迁移流程，全程无需手动操作。</li>
+      <li>迁移完成后：文件 App 里原来的 <code>.minecraft</code> 数据出现在 <code>minecraft/</code> 目录（旧名只以符号链接形式保留给桌面工具链语义）。</li>
+      <li>存档 / 模组 / 配置 / 资源包全部原样保留——单根收编是<b>无损搬家</b>，不是重置。</li>
+      <li>只有出现无法安全合并的冲突时才会看到 <code>instances_conflict-…/</code> 归档目录，数据不会丢。</li>
+    </ol>
+    <div class="callout warn">
+      <b>💾 备份建议</b><br>
+      卸载重装会清空沙盒。重要存档 / 布局请先通过「文件」App 把整个 Documents 目录
+      （POJAV_HOME）拷出；换机 / 重装时拷回同位置即可。日志 <code>latestlog.txt</code>
+      也在 POJAV_HOME 下，反馈问题时直接取用。
+    </div>
+
+    <div class="callout info">
+      <b>🧭 相关文档</b><br>
+      插件与渲染器落位 → <a href="./plugin.html">插件（JS）制作指南</a> /
+      <a href="./renderer-plugin.html">渲染器插件指南</a>；
+      数据出问题 → <a href="./troubleshooting.html">问题解决</a>。
+    </div>
+  </article>
+</main>
+
+<footer class="doc-foot">
+  Prisma Ⅱ 文档中心 · APP 文件架构说明 ·
+  <a href="./index.html">文档中心</a> ·
+  <a href="../index.html">返回首页</a>
+</footer>
+
+</body>
+</html>

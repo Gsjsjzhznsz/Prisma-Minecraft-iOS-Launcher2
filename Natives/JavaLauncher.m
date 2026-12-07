@@ -1515,6 +1515,16 @@ static NSString *ame287_configureForgeUriSafeRoot(NSString *versionId, NSString 
     const char *ame287_envC = getenv("POJAV_GAME_DIR");
     if (ame287_envC && strstr(ame287_envC, "ame287_forge") != NULL) {
         NSString *ame287_aliasPath = @(ame287_envC);
+        // ★Task493（重制版报告 P2-8）：历史语义是「摘符号链接」——旧实现
+        // strstr 命中即 removeItemAtPath，ame353 对齐若送来含 ame287_forge
+        // 子串的真实目录路径将递归删除用户数据。显式 NSFileTypeSymbolicLink
+        // 判定后才摘，真实目录绝不 remove。
+        NSDictionary *ame493_attrs = [NSFileManager.defaultManager
+            attributesOfItemAtPath:ame287_aliasPath error:nil];
+        if (!ame493_attrs || [ame493_attrs fileType] != NSFileTypeSymbolicLink) {
+            NSLog(@"[JavaLauncher] Task493/P2-8: path contains 'ame287_forge' but is NOT a symlink (%@) -- left untouched (real dir never removed)", ame287_aliasPath);
+            return gameDir;
+        }
         NSString *ame287_prev = [NSFileManager.defaultManager
             destinationOfSymbolicLinkAtPath:ame287_aliasPath error:nil];
         [NSFileManager.defaultManager removeItemAtPath:ame287_aliasPath error:nil];
@@ -3774,9 +3784,16 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
                     NSString *ame429_wlRoot = ame429_rendererPluginsRoot();
                     NSString *ame429_wlFrameworks = [NSBundle.mainBundle.bundlePath
                         stringByAppendingPathComponent:@"Frameworks"];
+                    // ★Task493（重制版报告 P2-14）：hasPrefix 补路径分隔符边界——
+                    // 兄弟目录 plugins/renderer-evil/ 不再过闸（防漂移收口）
+                    BOOL (^ame493_inDir)(NSString *, NSString *) = ^BOOL(NSString *ame493_p, NSString *ame493_d) {
+                        if (ame493_d.length == 0 || ame493_p.length <= ame493_d.length) return NO;
+                        if (![ame493_p hasPrefix:ame493_d]) return NO;
+                        return [ame493_p characterAtIndex:ame493_d.length] == '/';
+                    };
                     BOOL ame429_inWhitelist =
-                        (ame429_wlRoot.length > 0 && [ame429_dylib hasPrefix:ame429_wlRoot]) ||
-                        [ame429_dylib hasPrefix:ame429_wlFrameworks];
+                        ame493_inDir(ame429_dylib, ame429_wlRoot) ||
+                        ame493_inDir(ame429_dylib, ame429_wlFrameworks);
                     ame429_usable = ame429_inWhitelist;
                     if (!ame429_inWhitelist) {
                         NSLog(@"[Ame429] renderer plugin dylib OUTSIDE whitelist: %@ (root=%@) -- falling back to auto",

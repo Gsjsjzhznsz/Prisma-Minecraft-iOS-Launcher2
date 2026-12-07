@@ -18,10 +18,10 @@
 #import "ios_uikit_bridge.h"
 #import "utils.h"
 
-// Task259：随包名迁移 com.air-devs.air → com.prisma-devs.prisma。
+// Task259：随包名迁移 com.air-devs.air → com.prisma-devs.prisma2。
 // 后台会话标识改名的代价：跨版本升级时旧标识的进行中后台下载无法重接
 // （后台 attachment 一次性），仅影响"升级瞬间恰好在后台下载"的极小场景。
-NSString * const kMinecraftResourceDownloadBackgroundSessionIdentifier = @"com.prisma-devs.prisma.MinecraftResourceDownloadTask";
+NSString * const kMinecraftResourceDownloadBackgroundSessionIdentifier = @"com.prisma-devs.prisma2.MinecraftResourceDownloadTask";
 
 // 原版安装 6 步的阶段下标（与 PLTaskStagesVanilla() 一致，redesign-download-ui Phase 3 Task 3.1）
 static const NSUInteger kMCStageIndexFetchManifest = 0;

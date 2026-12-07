@@ -1,6 +1,7 @@
 #import "PLRendererPluginService.h"
 #import "AmePluginPermissions.h"
 #import "utils.h"   // ★Task449：localize（演示插件档显示名 i18n 化）
+#import "LauncherPreferences.h"   // ★Task493（P1-5）：getPrefObject/setPrefObject（卸载命中当前选择键回 auto）
 #import "UnzipKit.h"
 
 #import <UIKit/UIKit.h>
@@ -492,6 +493,16 @@ static NSSet<NSString *> *kPL490RetiredRendererIds(void) {
     BOOL ok = YES;
     if ([fm fileExistsAtPath:dir]) {
         ok = [fm removeItemAtPath:dir error:nil];
+    }
+    // ★Task493（重制版报告 P1-5）：卸载当前选中插件后选择键同轮回 auto——
+    // 残留插件键无分支命中会静默落 Task227 ANGLE 兜底，绕过版本感知 auto 链
+    //（MC 1.17+ 本应 auto 命中 MobileGL）；与「停用插件回 auto」（JavaLauncher
+    // 插件键 remap :3817）语义对称。
+    NSString *ame493_selected = getPrefObject(@"video.renderer");
+    if ([ame493_selected isKindOfClass:NSString.class] &&
+        [ame493_selected isEqualToString:pluginId]) {
+        setPrefObject(@"video.renderer", @"auto");
+        NSLog(@"[Ame429] Task493/P1-5: uninstalled renderer was currently selected -- video.renderer reset to auto");
     }
     // 与 JS 插件卸载同款：purge grants + enabled（state.json 同一注册表）
     [AmePluginPermissions purgePluginState:pluginId];

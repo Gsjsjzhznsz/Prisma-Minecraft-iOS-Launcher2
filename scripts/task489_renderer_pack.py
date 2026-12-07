@@ -47,7 +47,7 @@ FIXED_DT = (2026, 12, 5, 0, 0, 0)   # 与首发代一致 = 同 payload 复打字
 MGLUES_DYLIB_SHA = ("8e782710b125828c1b0dd5cbceca099bb92def3f1563c96bc5809a8b349c3822")
 MGLUES_DYLIB_SIZE = 4142128
 MGLUES_DYLIB_SRC = Path("/home/z/my-project/download/task483_dl/inner/"
-                        "com.prisma-devs.prisma-ios.ipa/Payload/"
+                        "com.prisma-devs.prisma2-ios.ipa/Payload/"
                         "AngelAuraAmethyst.app/Frameworks/libmobileglues.dylib")
 
 # ── 退役载体通配（Task490 收敛防复活）──

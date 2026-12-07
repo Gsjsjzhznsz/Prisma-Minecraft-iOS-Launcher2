@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Task305: SideStore "AppexBundleUnknownExtensionPointIdentifier" 根修
 # Helper/Info.plist 摘除 EXAppExtensionAttributes 字典（EXExtensionPointIdentifier=
-# com.prisma-devs.prisma.PrismaJITHelper 是自定义值，installd 不认识 → 拒装）。
+# com.prisma-devs.prisma2.PrismaJITHelper 是自定义值，installd 不认识 → 拒装）。
 # 保留 NSExtension=com.apple.widgetkit-extension（Task303 装机实锤 installd 对
 # appex placeholder 强制要求 extensionDictionary）。
 # EXKit XPC 观察者轨装机三证判死（Code=19，Task302/304），EX 属性兜底价值归零。

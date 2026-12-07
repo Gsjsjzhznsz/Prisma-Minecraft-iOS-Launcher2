@@ -4696,3 +4696,7 @@
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
 "ame483.gamedir.single_root_hint" = "單一遊戲目錄已啟用（instances 多目錄布局已退役），遊戲資料統一存放在 Documents/minecraft";
+
+/* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
+"ame493.osmesa.fallback.title" = "渲染器已自動回退";
+"ame493.osmesa.fallback.body" = "Zink 外掛載入失敗，本次啟動已自動回退到內建 MobileGL 渲染器。";

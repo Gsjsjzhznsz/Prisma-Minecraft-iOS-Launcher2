@@ -4,7 +4,7 @@
 <dict>
 	<key>EXVersion</key>
 	<integer>2</integer>
-	<key>com.prisma-devs.prisma.PrismaJITHelper</key>
+	<key>com.prisma-devs.prisma2.PrismaJITHelper</key>
 	<dict>
 		<key>EXExtensionPointName</key>
 		<string>PrismaJITHelper</string>

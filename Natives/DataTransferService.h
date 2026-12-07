@@ -5,7 +5,7 @@
 //  Task217：数据导出/导入服务（包名迁移配套）。
 //
 //  背景：iOS 应用的数据容器按包名隔离——包名一旦变更（本仓库历史：
-//  com.air-devs.air → com.air-devs.prisma → com.prisma-devs.prisma →
+//  com.air-devs.air → com.air-devs.prisma → com.prisma-devs.prisma2 →
 //  com.air-devs → Task218 起临时 com.air-devs.air（上游同款，原地更新通道），最终目标 com.prisma-devs），新包名应用无法
 //  访问旧容器，游戏数据/账户/设置全部"原地丢失"。
 //

@@ -72,7 +72,7 @@ struct PrismaJITHelperExtension: AppExtension {
     @AppExtensionPoint.Bind
     var extensionPoint: AppExtensionPoint {
         AppExtensionPoint.Identifier(
-            host: "com.prisma-devs.prisma",
+            host: "com.prisma-devs.prisma2",
             name: "PrismaJITHelper")
     }
 

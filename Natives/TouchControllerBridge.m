@@ -47,7 +47,7 @@ static os_log_t touchControllerLog = NULL;
 
 + (void)load {
     // Task259：os_log 子系统随包名迁移（仅日志归类语义，无行为影响）
-    touchControllerLog = os_log_create("com.prisma-devs.prisma", "TouchController");
+    touchControllerLog = os_log_create("com.prisma-devs.prisma2", "TouchController");
     [self initializeTouchController];
 }
 

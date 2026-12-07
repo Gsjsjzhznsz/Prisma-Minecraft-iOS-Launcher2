@@ -5,8 +5,8 @@
 + N+22（本链 dSYM 无 LC_UUID，构建 UUID 从主二进制取，双轮新鲜度对拍用 DWARF sha256）。
 用法：python3 scripts/task467_artifact_verify.py <unpack_root>
   <unpack_root> 下应存在：
-    x_com.prisma-devs.prisma-ios.ipa/com.prisma-devs.prisma-1.0.0-ios.ipa
-    x_com.prisma-devs.prisma-ios-trollstore.tipa/com.prisma-devs.prisma-1.0.0-ios-trollstore.tipa
+    x_com.prisma-devs.prisma2-ios.ipa/com.prisma-devs.prisma2-1.0.0-ios.ipa
+    x_com.prisma-devs.prisma2-ios-trollstore.tipa/com.prisma-devs.prisma2-1.0.0-ios-trollstore.tipa
     x_AngelAuraAmethyst.dSYM/
 """
 import glob
@@ -89,8 +89,8 @@ def bin_has(path, needle_bytes):
     with open(path, "rb") as f:
         return needle_bytes in f.read()
 
-ipa_app = unpack_inner("x_com.prisma-devs.prisma-ios.ipa", ".ipa")
-tipa_app = unpack_inner("x_com.prisma-devs.prisma-ios-trollstore.tipa", ".tipa")
+ipa_app = unpack_inner("x_com.prisma-devs.prisma2-ios.ipa", ".ipa")
+tipa_app = unpack_inner("x_com.prisma-devs.prisma2-ios-trollstore.tipa", ".tipa")
 check('V1 内层 ipa/tipa 各恰一份且可解', ipa_app is not None and tipa_app is not None)
 if not ipa_app:
     print("FAIL fatal: inner layers missing")

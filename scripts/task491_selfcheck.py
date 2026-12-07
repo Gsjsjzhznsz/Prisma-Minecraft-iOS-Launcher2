@@ -25,7 +25,7 @@ B 线（幽灵实例四路根修）：
   B4 PLProfiles 注册表卫生自愈（updateCurrent 调用 + R1 versionless /
      R2 orphan-autoregistration 两规则 + 类扩展声明）
 C 线（代际 + 登记）：
-  C1 BuildTag = Task492 · 2026-12-06（Task490 全形负锚）
+  C1 BuildTag = Task493 · 2026-12-07（Task490 全形负锚）
   C2 电池登记（task432_gate_battery.sh task491 + task491_self 两行）
 用法: python3 scripts/task491_selfcheck.py [--selftest]
 """
@@ -211,8 +211,8 @@ def run_checks(base_root):
 
     # ── C 线
     tag = rd("Natives/BuildTag.h")
-    check("C1 BuildTag 代际 = Task492 · 2026-12-06",
-          'ame415_buildTag = @"Task492 · 2026-12-06"' in tag
+    check("C1 BuildTag 代际 = Task493 · 2026-12-07",
+          'ame415_buildTag = @"Task493 · 2026-12-07"' in tag
           and 'Task490 · 2026-12-05' not in tag)
     battery = rd("scripts/task432_gate_battery.sh")
     check("C2 电池登记两行",
@@ -266,7 +266,7 @@ def selftest():
           lambda t: t.replace('[current ame491_registryHygiene];', ';'), "B4")
     probe("P6 BuildTag 翻回上代",
           "Natives/BuildTag.h",
-          lambda t: t.replace('Task492 · 2026-12-06', 'Task490 · 2026-12-05'), "C1")
+          lambda t: t.replace('Task493 · 2026-12-07', 'Task490 · 2026-12-05'), "C1")
     probe("P7 电池行摘除",
           "scripts/task432_gate_battery.sh",
           lambda t: t.replace('run_py task491     scripts/task491_selfcheck.py\n', ''), "C2")

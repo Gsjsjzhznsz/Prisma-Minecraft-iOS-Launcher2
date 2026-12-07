@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>渲染器插件制作与上架指南 —— Prisma Ⅱ 文档</title>
+<meta name="description" content="Prisma Ⅱ 渲染器插件制作与上架指南：zip 结构、manifest.json 字段表、driver.json、安装落位、index.json 登记与官方仓库提交流程。">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+<link rel="stylesheet" href="./md3.css">
+</head>
+<body>
+
+<div class="docbar">
+  <div class="bar-inner">
+    <a class="chip home" href="../index.html">🏠 Prisma Ⅱ</a>
+    <a class="chip" href="./index.html">文档中心</a>
+    <span class="crumbs">渲染器插件制作与上架指南</span>
+    <a class="chip" href="./plugin.html">下一篇：插件（JS）→</a>
+  </div>
+</div>
+
+<main class="doc">
+  <article class="prose">
+    <h1>渲染器插件制作与上架指南</h1>
+    <p class="lede">
+      渲染器插件（renderer plugin）是二代启动器开放的第一类二进制扩展：把一个渲染后端
+      （转译层 / 驱动栈）打包成 zip，放进渲染器插件仓库，用户即可在启动器内一键安装并在
+      设置 → 渲染器 中选用。当前官方仓库已内置两个示例档位：MobileGlues 2.0.22 与
+      Zink 26.3.1，二者并存、不替换任何内置组件。
+    </p>
+
+    <h2>一、zip 包结构</h2>
+    <p>渲染器插件包就是一个标准 zip，<b>根部</b>必须包含 <code>manifest.json</code>，与本体的 dylib 文件：</p>
+    <pre><code>my-renderer.zip
+├── manifest.json          ← 根部清单（必填，字段见下表）
+├── libMyRenderer.dylib    ← 渲染器本体 dylib（名字由 manifest 的 dylib 字段指向）
+└── driver.json            ← 可选：驱动级附加配置</code></pre>
+    <div class="callout warn">
+      <b>⚠️ 只认根部</b><br>
+      安装器只解析 zip <b>根目录</b>下的 <code>manifest.json</code>。如果你的包多了一层同名目录
+      包裹（<code>my-renderer/manifest.json</code>），将无法识别。打包时请直接在内容物根部压缩。
+    </div>
+
+    <h2>二、manifest.json 字段表</h2>
+    <p>每个字段都经过安装器强校验，任一不满足即拒绝安装：</p>
+    <div class="tbl-wrap">
+      <table class="md">
+        <thead>
+          <tr><th>字段</th><th>必填</th><th>规则</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>id</code></td>
+            <td><span class="badge p">必填</span></td>
+            <td>长度 3–64；仅 <code>[a-z0-9._-]</code>；<b>不得等于保留字 <code>renderer</code></b></td>
+            <td>插件唯一标识。同时决定安装落位目录名，见第四节。</td>
+          </tr>
+          <tr>
+            <td><code>rendererName</code></td>
+            <td><span class="badge p">必填</span></td>
+            <td>≤ 64 字符</td>
+            <td>显示名，出现在设置 → 渲染器的选项列表里。</td>
+          </tr>
+          <tr>
+            <td><code>driverType</code></td>
+            <td><span class="badge p">必填</span></td>
+            <td>≤ 32 字符</td>
+            <td>驱动类型标识，安装器据此选择装载通道。</td>
+          </tr>
+          <tr>
+            <td><code>abi</code></td>
+            <td><span class="badge p">必填</span></td>
+            <td>必须包含 <code>arm64</code></td>
+            <td>目标架构。iOS 设备均为 arm64，缺失或不匹配将拒绝安装。</td>
+          </tr>
+          <tr>
+            <td><code>version</code></td>
+            <td><span class="badge p">必填</span></td>
+            <td>≤ 32 字符；<b>每次发版必须递增/修改</b></td>
+            <td>版本号。覆盖安装与升级判断都依赖它——忘了改版本号，用户侧会一直「已是最新」。</td>
+          </tr>
+          <tr>
+            <td><code>dylib</code></td>
+            <td><span class="badge">可选</span></td>
+            <td>必须是<b>纯文件名</b>：≤ 128 字符；禁止 <code>/</code> 与 <code>..</code>；必须以 <code>.dylib</code> 结尾</td>
+            <td>指向 zip 内的 dylib 本体。省略时安装器按约定扫描根部的 dylib。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>dylib 命名：避开内置件，防止遮蔽</h3>
+    <p>
+      dylib 文件名不得与系统 / 启动器内置库撞名，否则动态链接器可能把你的文件当作内置件
+      的替代品（遮蔽），引发全链路不可预期的加载行为。命名时给版本代号编进文件名是推荐做法：
+    </p>
+    <div class="callout tip">
+      <b>✅ 正确示范</b><br>
+      <code>libOSMesa26.dylib</code> —— 带 Mesa 26 代号，独占命名空间。<br><br>
+      <b>❌ 反面示范</b><br>
+      <code>libOSMesa.8.dylib</code> —— 与系统 Mesa 系内置件同族命名，存在被解析器按
+      soname 版本规则遮蔽 / 混淆的风险。
+    </div>
+
+    <h2>三、可选的 driver.json</h2>
+    <p>
+      <code>driver.json</code> 是渲染器插件的可选附加配置，用于给驱动装载层补充元信息
+      （如附加的环境变量、初始化参数等）。没有特殊需求时可以省略此文件，
+      仅 <code>manifest.json</code> + dylib 即可构成完整可安装的包。
+    </p>
+
+    <h2>四、安装落位</h2>
+    <p>安装成功后，包内容解压到启动器数据目录下的独立子目录（以 <code>id</code> 命名）：</p>
+    <pre><code>POJAV_HOME/
+└── Prisma2/
+    └── plugins/
+        └── renderer/
+            └── &lt;id&gt;/          ← 例如 renderer/zink26/
+                ├── manifest.json
+                ├── libOSMesa26.dylib
+                └── driver.json（若有）</code></pre>
+    <p>
+      同 <code>id</code> 重复安装按升级处理：新版本号覆盖旧文件；版本号未变则提示已是当前版本。
+      卸载即删除该目录，不影响内置渲染器与其他插件。
+    </p>
+    <div class="callout info">
+      <b>🛡️ 装载失败自动回退</b><br>
+      渲染器插件装载失败时（例如 dylib 架构不符、依赖缺失），启动器会<b>自动回退到内置
+      MobileGL 渲染器</b>并弹窗提示。这是保护机制而非 bug——游戏不会因为插件损坏而无法启动。
+    </div>
+
+    <h2>五、官方仓库 index.json 登记</h2>
+    <p>
+      上架渲染器插件仓库 = 在
+      <code>Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2</code> 仓的
+      <code>renderer-repo/</code> 下放入 zip 并登记 <code>index.json</code>。
+      启动器按此清单渲染一键安装列表，登记条目字段如下：
+    </p>
+    <div class="tbl-wrap">
+      <table class="md">
+        <thead>
+          <tr><th>字段</th><th>规则</th><th>说明</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>id</code> / <code>name</code> / <code>version</code> / <code>author</code></td><td>与包内 manifest 一致</td><td>标识与展示信息。</td></tr>
+          <tr><td><code>summary</code></td><td>一句话简介</td><td>展示在安装列表条目下方。</td></tr>
+          <tr><td><code>file</code></td><td>仓内相对路径</td><td>如 <code>plugins/my-renderer-1.0.0.zip</code>。</td></tr>
+          <tr><td><code>size</code></td><td>zip 的<b>字节数</b></td><td>用于下载进度与校验提示。</td></tr>
+          <tr><td><code>sha256</code></td><td>64 位十六进制摘要</td><td>安装器下载后逐一校验，不一致拒绝落盘。</td></tr>
+          <tr><td><code>updated</code></td><td><code>YYYY-MM-DD</code> 日期</td><td>该条目最后更新日期。</td></tr>
+          <tr><td><code>official</code></td><td><code>true</code> / <code>false</code></td><td>官方档位标记；社区件填 <code>false</code>。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>登记条目示例：</p>
+    <pre><code>{
+  "id": "zink26",
+  "name": "Zink（Mesa 26.3.1）",
+  "version": "26.3.1",
+  "author": "Prisma",
+  "summary": "Zink 渲染器插件包（Mesa 26.3.1）……",
+  "file": "plugins/zink26-26.3.1.zip",
+  "size": 3573037,
+  "sha256": "7768656ed7dce75568a8a7daac3a424ee731897430079395a9556b945c7bb72d",
+  "official": true
+}</code></pre>
+
+    <h2>六、下载三镜像基址</h2>
+    <p>
+      启动器按以下三个基址拼接 <code>file</code> 路径下载，逐源尝试，哪个先通用哪个
+      （均为公开加速 / 源站，可用性随网络环境波动）：
+    </p>
+    <div class="tbl-wrap">
+      <table class="md">
+        <thead>
+          <tr><th>镜像</th><th>基址</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>GitHub Raw（源站）</td><td><code>https://raw.githubusercontent.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/.../renderer-repo/</code></td></tr>
+          <tr><td>jsDelivr CDN</td><td><code>https://cdn.jsdelivr.net/gh/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/.../renderer-repo/</code></td></tr>
+          <tr><td>ghfast.top 加速</td><td><code>https://ghfast.top/https://raw.githubusercontent.com/.../renderer-repo/</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      即：无论走哪个镜像，最终都指向仓内 <code>renderer-repo/</code> 目录——
+      你只需要保证 zip 已入库且 <code>index.json</code> 的 <code>file</code>/<code>size</code>/<code>sha256</code> 三项与实际文件严格一致。
+    </p>
+
+    <h2>七、提交官方仓库</h2>
+    <ol class="steps">
+      <li><b>Fork 仓库</b>：fork <code>Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2</code> 到自己的账号。</li>
+      <li><b>放入插件包</b>：把 zip 放进你 fork 的 <code>renderer-repo/plugins/</code> 目录。</li>
+      <li><b>登记 index.json</b>：在 <code>renderer-repo/index.json</code> 的 <code>renderers</code> 数组追加一条目，填齐 file / size / sha256 / updated / summary / official。</li>
+      <li><b>发起 Pull Request</b>：向主仓提交 PR，说明渲染器原理、目标 MC 版本区间与测试机型。</li>
+      <li><b>替代路径</b>：不方便走 PR？开一个 issue，附上插件包与 sha256 指纹，由维护者代为登记。</li>
+    </ol>
+    <div class="callout tip">
+      <b>✅ 提交前自检清单</b><br>
+      ① zip 根部有 <code>manifest.json</code>；② <code>id</code> 不等于 <code>renderer</code> 且字符集合规；
+      ③ <code>abi</code> 含 <code>arm64</code>；④ <code>version</code> 已相对上一版修改；
+      ⑤ dylib 命名避开内置件；⑥ <code>sha256</code> 用 <code>shasum -a 256</code> 现算现填，与 zip 字节数一致。
+    </div>
+
+    <div class="callout info">
+      <b>🧭 下一篇</b><br>
+      想做的是界面 / 统计 / 联网类扩展而不是渲染后端？请看
+      <a href="./plugin.html">插件（JS）制作指南</a>。
+    </div>
+  </article>
+</main>
+
+<footer class="doc-foot">
+  Prisma Ⅱ 文档中心 · 渲染器插件制作与上架指南 ·
+  <a href="./index.html">文档中心</a> ·
+  <a href="../index.html">返回首页</a>
+</footer>
+
+</body>
+</html>

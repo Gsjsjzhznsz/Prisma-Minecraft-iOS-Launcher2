@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文档中心 —— Prisma Ⅱ</title>
+<meta name="description" content="Prisma Ⅱ 文档中心：渲染器插件制作与上架指南、插件（JS）制作指南、控件布局制作指南、APP 文件架构说明、问题解决。">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+<link rel="stylesheet" href="./md3.css">
+</head>
+<body>
+
+<!-- 返回导航条 -->
+<div class="docbar">
+  <div class="bar-inner">
+    <a class="chip home" href="../index.html">🏠 Prisma Ⅱ</a>
+    <span class="crumbs">文档中心</span>
+    <a class="chip" href="https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2" target="_blank" rel="noopener">GitHub 仓库 ↗</a>
+  </div>
+</div>
+
+<main class="doc">
+  <article class="prose">
+    <h1>文档中心</h1>
+    <p class="lede">
+      Prisma Ⅱ（二代）官方文档：制作指南教你怎么给启动器造东西，
+      架构说明讲清楚数据都在哪，排障手册帮你把问题变成日志与反馈。
+      全部文档随站点明暗主题自动适配。
+    </p>
+
+    <div class="cards">
+      <a class="card" href="./renderer-plugin.html">
+        <div class="icon-chip">🧩</div>
+        <h3>渲染器插件制作与上架指南</h3>
+        <p>zip 包结构、manifest.json 字段表（id / driverType / abi / dylib 命名规则）、可选 driver.json、安装落位、index.json 登记格式、三镜像下载基址与官方仓库提交流程。</p>
+        <span class="go">阅读 →</span>
+      </a>
+      <a class="card" href="./plugin.html">
+        <div class="icon-chip t2">📜</div>
+        <h3>插件（JS）制作指南</h3>
+        <p>manifest 字段表、权限注册表（安全权限默认授 / 高危权限详情页授权）、java-inject 节、JS API（事件 / 存储 / 启动器行 / 对话框 / 日志）与同 id 重装的授权保留。</p>
+        <span class="go">阅读 →</span>
+      </a>
+      <a class="card" href="./controls.html">
+        <div class="icon-chip t3">🎮</div>
+        <h3>控件布局制作指南</h3>
+        <p>v7 布局 schema 全解：按钮 / 抽屉 / 摇杆字段表、dynamicX/Y 表达式变量与函数、手柄映射、导入方式、布局仓库 index.json 登记与官方仓库提交。</p>
+        <span class="go">阅读 →</span>
+      </a>
+      <a class="card" href="./file-architecture.html">
+        <div class="icon-chip t2">🗂️</div>
+        <h3>APP 文件架构说明</h3>
+        <p>POJAV_HOME 单根布局逐目录说明：minecraft/、Prisma2/、controlmap/、java_runtimes/，Task493 七步迁移位图与冲突归档救援，旧版数据自动迁移的用户观感。</p>
+        <span class="go">阅读 →</span>
+      </a>
+      <a class="card" href="./troubleshooting.html">
+        <div class="icon-chip t3">🛟</div>
+        <h3>问题解决</h3>
+        <p>渲染与性能 / 输入与控制 / 安装与数据 / 故障排除四大类高频问题的易读版手册，附崩溃反馈指引与渲染器自动回退说明。</p>
+        <span class="go">阅读 →</span>
+      </a>
+      <a class="card" href="https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/releases/latest" target="_blank" rel="noopener">
+        <div class="icon-chip">⬇️</div>
+        <h3>下载与发行版</h3>
+        <p>最新正式版 IPA / TIPA 下载、发行说明与历史版本——安装前建议先读「APP 文件架构说明」了解数据迁移。</p>
+        <span class="go">前往 GitHub Releases ↗</span>
+      </a>
+    </div>
+
+    <div class="callout tip">
+      <b>📌 阅读路线建议</b><br>
+      想做渲染器插件或 JS 插件 → 先读对应制作指南，上架前再看「APP 文件架构说明」里的插件落位目录；
+      想改控件 → 「控件布局制作指南」一份就够；
+      遇到问题 → 直奔「问题解决」，多数高频问题都有已实锤的根修结论。
+    </div>
+
+    <div class="callout info">
+      <b>🌐 与官方仓库的关系</b><br>
+      所有插件 / 渲染器 / 控件布局的官方仓库都托管在
+      <code>Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2</code> 仓内的
+      <code>renderer-repo/</code>、<code>plugin-repo/</code>、<code>controls/</code> 目录，
+      通过 fork + Pull Request 提交，也可开 issue 附包与指纹。
+    </div>
+  </article>
+</main>
+
+<footer class="doc-foot">
+  Prisma Ⅱ 文档中心 · Material Design 3 ·
+  <a href="../index.html">返回首页</a> ·
+  <a href="https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+</body>
+</html>

@@ -31,9 +31,26 @@ static void *s_osmDL = NULL;   // libOSMesa 句柄（dlsym_OSMesa 保存，FSR G
 // 用 __typeof__ 显式转型（clang GNU 扩展，C/C++ 双模式可用），零行为变化。
 #define AME83_DLSYM_SLOT(slot, sym) (slot) = (__typeof__(slot))dlsym(dl_handle, (sym))
 
+// ★Task493（重制版报告 P0-1 根修）：装载失败信号化。旧实现 assert(dl_handle)
+// 在 Release 构建下被 NDEBUG 编译为空（Makefile Release 注入），dlopen/dlsym
+// 落空后 osm_init 恒报成功 → bridge 表已设即视为装载成功 → 空函数指针调用
+// SIGSEGV（Debug 才 assert abort）。现 dlopen 失败与核心槽位空缺都显式失败，
+// egl_bridge zink 分支按 Task219 判例回落 MobileGL。
+static bool s_osmLoadFailed = false;   // dlopen/核心 dlsym 落空标志
+static bool s_osmInitDone  = false;    // 幂等闸（egl_bridge zink 分支早检后统一入口再调不重复装载）
+static bool s_osmInitOK    = false;
+
 void dlsym_OSMesa() {
     void* dl_handle = dlopen([NSString stringWithFormat:@"@rpath/%s", getenv("AMETHYST_RENDERER")].UTF8String, RTLD_GLOBAL);
-    assert(dl_handle);
+    if (!dl_handle) {
+        // ★Task493（P0-1）：失败信号化，绝不静默放行空函数指针表
+        s_osmLoadFailed = true;
+        s_osmDL = NULL;
+        NSLog(@"[Task493][OSMesa] dlopen(@rpath/%s) FAILED: %s -- load-failure signal raised (P0-1)",
+              getenv("AMETHYST_RENDERER") ?: "<nil>", dlerror() ?: "unknown");
+        return;
+    }
+    s_osmLoadFailed = false;
     s_osmDL = dl_handle;
     AME83_DLSYM_SLOT(handle.OSMesaMakeCurrent, "OSMesaMakeCurrent");
     AME83_DLSYM_SLOT(handle.OSMesaGetCurrentContext, "OSMesaGetCurrentContext");
@@ -47,8 +64,23 @@ void dlsym_OSMesa() {
 }
 
 bool osm_init() {
+    if (s_osmInitDone) return s_osmInitOK;   // ★Task493：幂等（早检 + 统一入口双调用只装载一次）
+    s_osmInitDone = true;
     dlsym_OSMesa();
-    return true; // no more specific initialization required
+    if (s_osmLoadFailed) {
+        s_osmInitOK = false;
+        return false;
+    }
+    // ★Task493（P0-1）：核心槽位非空校验——dlsym 落空仍报成功 = 空指针调用判例
+    if (!handle.OSMesaCreateContext || !handle.OSMesaMakeCurrent ||
+        !handle.OSMesaGetCurrentContext || !handle.OSMesaDestroyContext ||
+        !handle.OSMesaPixelStore) {
+        NSLog(@"[Task493][OSMesa] core dlsym slots missing -- refusing to report success (P0-1)");
+        s_osmInitOK = false;
+        return false;
+    }
+    s_osmInitOK = true;
+    return true;
 }
 
 osm_render_window_t* osm_init_context(osm_render_window_t* share) {

@@ -57,7 +57,7 @@ extern dispatch_group_t fatalExitGroup;
                         NSLog(@"[Prisma] Task144: legacy bundle 'org.angelauramcremastered.amethyst' (pre-rename AngelAuraAmethyst) still installed alongside this app -- two identical-looking home-screen icons; the OLD icon can be deleted (its container is separate from this app's data)");
                     }
                     // ★ Task259（清单 4）：包名迁移 com.air-devs.air →
-                    //   com.prisma-devs.prisma 的并存取证（log-only，同 Task144
+                    //   com.prisma-devs.prisma2 的并存取证（log-only，同 Task144
                     //   语义）。检测到旧包时提示数据导出/导入迁移链路：
                     //   旧 App（air 包名）导出 → 新 App（prisma 包名）导入。
                     BOOL ame259_air = (BOOL)[ame144_ws performSelector:ame144_sel

@@ -14,7 +14,7 @@
 # 补丁：
 # ①jit_helper 尾部：staging 无编译器自产 .appexpt 时拷入库内手作版
 #   （老 .appextensionpoint content-keyed 形态，与上游 appex 的
-#   EXExtensionPointIdentifier=com.prisma-devs.prisma.PrismaJITHelper 对齐）。
+#   EXExtensionPointIdentifier=com.prisma-devs.prisma2.PrismaJITHelper 对齐）。
 # ②payload 嵌入段：PlugIns/PrismaJITHelper.appex → Extensions/PrismaJITHelper.appex，
 #   并把 .appexpt 一并嵌入宿主包 Extensions/。
 import io

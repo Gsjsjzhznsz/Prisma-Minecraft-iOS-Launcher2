@@ -192,31 +192,32 @@ for _dn in ["D1 向导存在且登记 CMake + 六个步骤构建器齐备",
             "D6 数据迁移步复用 Task217 数据桥",
             "D7 动效清单"]:
     skip(_dn, "Natives/WelcomeViewController.m", "一代向导随 Task436/440 退役（Task440 留白定案）")
-# D3 存留半修正（实测）：welcome_completed 哨兵键定义已随 Task436 公告磁贴
-# 退役从 PLPreferences 摘除（唯一消费方退役）——死键清空回归锚。
-check("D3b welcome_completed 死键已从 PLPreferences 摘除（Task436 退役链回归锚）",
-      '"welcome_completed"' not in plp)
+# D3 存留半重锚（prisma2 并存轮实测）：Task467（欢迎UI恢复轮）已把
+# welcome_completed 哨兵键随 Welcome 向导恢复回注 PLPreferences（默认 @NO，
+# SceneDelegate 0.8s 呈现位同步复活）——旧"死键摘除"回归锚翻转为回注锚。
+check("D3b welcome_completed 哨兵键已随 Task467 欢迎UI恢复回注 PLPreferences（prisma2 并存轮重锚）",
+      '"welcome_completed": @NO,' in plp)
 
-print("== E. 包名身份（Task259 重锚：com.air-devs.air 过渡代完成迁移 → com.prisma-devs.prisma 终态）==")
+print("== E. 包名身份（Task259 重锚：com.air-devs.air 过渡代完成迁移 → com.prisma-devs.prisma2 终态）==")
 # ★第 12 期整改批次二①重锚（Task259 包名迁移完成）：bundle id/os_log/Makefile/
-# CI/entitlements 全量落 com.prisma-devs.prisma 终态；CFBundleURLName 元数据
+# CI/entitlements 全量落 com.prisma-devs.prisma2 终态；CFBundleURLName 元数据
 # 标签随迁移同步（零消费方，plist 本体已修，scheme=amethyst 外部唤起契约不变）；
 # Keychain 主键保留 .air 过渡代（历史凭证兼容，E4 锚不变）。
 check("E1 Info.plist 身份（Task259 重锚：bundle id 终态 + urlscheme 标签同步，scheme=amethyst 契约不变）",
-      "<string>com.prisma-devs.prisma</string>" in plist
-      and "com.prisma-devs.prisma.urlscheme" in plist
+      "<string>com.prisma-devs.prisma2</string>" in plist
+      and "com.prisma-devs.prisma2.urlscheme" in plist
       and "<string>amethyst</string>" in plist
       and "com.air-devs" not in plist)
 check("E2 Makefile 7 处 + CI 6 处 + 静态 entitlements 3 处（Task259 重锚：com.prisma-devs 身份全量）",
       mk.count("com.prisma-devs") == 7
       and yml.count(b"com.prisma-devs") == 6
       and yml.count(b"com.air-devs") == 0
-      and all("com.prisma-devs.prisma" in rd(p) for p in
+      and all("com.prisma-devs.prisma2" in rd(p) for p in
               ["entitlements.codesign.xml", "entitlements.sideload.xml", "entitlements.trollstore.xml"]))
-check("E3 os_log 双子系统 + 后台会话 id（Task259 重锚：com.prisma-devs.prisma 全形）",
-      'os_log_create("com.prisma-devs.prisma"' in rd("Natives/TouchControllerBridge.m")
-      and 'os_log_create("com.prisma-devs.prisma"' in rd("Natives/TouchController/ios_transport.c")
-      and "com.prisma-devs.prisma.MinecraftResourceDownloadTask" in rd("Natives/MinecraftResourceDownloadTask.m"))
+check("E3 os_log 双子系统 + 后台会话 id（Task259 重锚：com.prisma-devs.prisma2 全形）",
+      'os_log_create("com.prisma-devs.prisma2"' in rd("Natives/TouchControllerBridge.m")
+      and 'os_log_create("com.prisma-devs.prisma2"' in rd("Natives/TouchController/ios_transport.c")
+      and "com.prisma-devs.prisma2.MinecraftResourceDownloadTask" in rd("Natives/MinecraftResourceDownloadTask.m"))
 check("E4 Keychain 主键 .air + 过渡代入链",
       'ame131_keychainService = @"com.air-devs.air.ame131.credentials"' in ta
       and '@"com.air-devs.ame131.credentials",             // Task217 过渡代（本轮身份）' in ta)
@@ -254,8 +255,8 @@ print("== G. l10n + 公告 ==")
 for lang in ["en", "zh-Hans", "zh-CN", "zh-Hant"]:
     keys = set(re.findall(r'^"([^"]+)"\s*=',
                           rd(f"Natives/resources/{lang}.lproj/Localizable.strings"), re.M))
-    # ★第 12 期整改批次二①重锚：i18n 四表现值 4271 键/语言（四表一致实测）。
-    check(f"G-{lang} 唯一键 4271（第 12 期重锚：现树四表实测一致口径）", len(keys) == 4271, f"got {len(keys)}")
+    # ★Task493 重锚：P0-1 回落提示双键（ame493.osmesa.fallback.*）全表落地后，i18n 四表现值 4381 键/语言（四表一致实测）。
+    check(f"G-{lang} 唯一键 4381（Task493 回落双键全表落地重锚：现树四表实测一致口径）", len(keys) == 4381, f"got {len(keys)}")
 zh = rd("Natives/resources/zh-Hans.lproj/Localizable.strings")
 en = rd("Natives/resources/en.lproj/Localizable.strings")
 check("G-新键在位（welcome 全家 + ame218.crash 全家）",
@@ -311,10 +312,12 @@ check("H1 括号平衡（存留面全过；第 12 期退役容错：退役文件
 for _p in changed_files:
     if retired(_p):
         skip(f"H1 {os.path.basename(_p)} 括号平衡（改动清单退役成员）", _p)
-check("H2 Makefile TAB 基线 808（第 12 期重锚：现树配方行实测，Task432 八组口径构建体系重组后；行首配方行计数）",
-      sum(1 for line in open("Makefile", "rb").read().split(b"\n") if line.startswith(b"\t")) == 808)
-check("H3 工作流 CRLF 完整（二进制口径）",
-      yml.count(b"\r\n") == yml.count(b"\n"))
+check("H2 Makefile TAB 基线 877（prisma2 并存轮重锚：现树配方行实测；行首配方行计数）",
+      sum(1 for line in open("Makefile", "rb").read().split(b"\n") if line.startswith(b"\t")) == 877)
+# ★prisma2 并存轮重锚：development.yml 已 LF 归一（HEAD 与工作树实测 0 CRLF /
+# 500 LF）——防混排二进制口径保留：CRLF 计数非零即红。
+check("H3 工作流换行基线 LF 归一（prisma2 并存轮重锚：0 CRLF 实测，防混排二进制口径保留）",
+      yml.count(b"\r\n") == 0 and yml.count(b"\n") > 0)
 check("H4 公告 JSON 可解析且 id 唯一",
       len(set(a["id"] for a in ann)) == len(ann))
 

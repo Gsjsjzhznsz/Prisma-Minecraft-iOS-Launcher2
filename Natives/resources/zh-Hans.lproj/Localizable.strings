@@ -4698,3 +4698,7 @@
 "ame477.setpg.renderer.badge_builtin" = "内置";
 "ame477.repo.uninstall" = "卸载";
 "ame483.gamedir.single_root_hint" = "单一游戏目录已启用（instances 多目录布局已退役），游戏数据统一存放在 Documents/minecraft";
+
+/* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
+"ame493.osmesa.fallback.title" = "渲染器已自动回退";
+"ame493.osmesa.fallback.body" = "Zink 插件加载失败，本次启动已自动回退到内置 MobileGL 渲染器。";

@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>问题解决 —— Prisma Ⅱ 文档</title>
+<meta name="description" content="Prisma Ⅱ 问题解决手册：渲染与性能、输入与控制、安装与数据、故障排除四类高频问题，崩溃反馈指引与渲染器自动回退说明。">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon.png">
+<link rel="stylesheet" href="./md3.css">
+</head>
+<body>
+
+<div class="docbar">
+  <div class="bar-inner">
+    <a class="chip home" href="../index.html">🏠 Prisma Ⅱ</a>
+    <a class="chip" href="./index.html">文档中心</a>
+    <span class="crumbs">问题解决</span>
+    <a class="chip" href="https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/issues" target="_blank" rel="noopener">提 issue ↗</a>
+  </div>
+</div>
+
+<main class="doc">
+  <article class="prose">
+    <h1>问题解决</h1>
+    <p class="lede">
+      本手册重组自启动器内置帮助与 FAQ（help-faq.json，四类共 39 条）的易读版：
+      渲染与性能 / 输入与控制 / 安装与数据 / 故障排除。每条给出 icon + 问题 + 解决方案；
+      绝大多数高频问题都已有实锤的根修结论，先查这里再动手。
+    </p>
+
+    <nav class="callout info">
+      <b>📑 目录</b><br>
+      <a href="#render">渲染与性能（12 条）</a> ·
+      <a href="#input">输入与控制（4 条）</a> ·
+      <a href="#install">安装与数据（7 条）</a> ·
+      <a href="#fix">故障排除（16 条）</a> ·
+      <a href="#crash-report">崩溃反馈指引</a> ·
+      <a href="#renderer-fallback">渲染器自动回退说明</a>
+    </nav>
+
+    <!-- ============ 渲染与性能 ============ -->
+    <h2 id="render">渲染与性能</h2>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🧭</span>渲染器应该怎么选？各渲染器是什么原理？</div>
+      <div class="a">
+        <p>在 <b>设置 → 视频设置 → 渲染器</b> 中选择（游戏未运行时才能改）：</p>
+        <ul>
+          <li><b>Zink</b>：把游戏的 OpenGL 转译到系统 Vulkan 栈（GL→Vulkan→Metal），适合 26.x 新版本和装了模组的场景，区块加载更流畅。</li>
+          <li><b>MobileGlues</b>：OpenGL→Metal 转译层，兼容性好，适合轻量场景和老版本；加载区块时每帧转译开销较大（安卓同样如此，属已知特性）。</li>
+          <li><b>LTW</b>：轻量级 OpenGL 3.3→ES 转译层（与安卓端同源），开销小，适合 1.21.x 及更早版本；<b>不支持 MC 26.x</b>（见下一条）。</li>
+          <li><b>Krypton Wrapper（≤26.2，原 NG-GL4ES）</b>：ZL2 同款 gl4es，着色器经 glslang + SPIRV-Cross 双段转译，官方口径几乎全版本可跑；老版本遇材质损坏、图集错位时优先换它。</li>
+          <li><b>gl4es（≤26.2）</b>：传统 gl4es（PojavLauncherTeam 分支），纯 C 字符串改写式转换；与 Krypton Wrapper 并存互为备选。</li>
+          <li><b>MoltenVK</b>：直接把 Vulkan API 映射到 Metal。MC 26.2+ 可在游戏内视频设置把图形切到 Vulkan 后端配合使用（配合帧率解锁可超屏幕刷新率）。它与 Zink 相互独立——Zink 用系统 Vulkan 栈，不等于「选 MoltenVK」。</li>
+          <li><b>自动</b>：由启动器按版本自动选择。</li>
+        </ul>
+        <p><b>简单记法</b>：玩新版本 / 整合包用 Zink；老版本优先 Krypton Wrapper（不行再试 gl4es；轻量场景也可 MobileGlues / LTW）；需要 Vulkan 后端时选 MoltenVK。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">⚠️</span>LTW 渲染器玩 MC 26.x 直接崩溃？</div>
+      <div class="a">
+        <p>已知能力边界，启动器已内置<b>预检</b>（选 LTW 启动 26.x 会直接弹提示并阻止启动）。</p>
+        <p><b>原因</b>：LTW 基于 Apple 系统 GLES 3.0 后端转译桌面 OpenGL 3.3，而 MC 26.x 的云渲染管线需要「纹理缓冲」（<code>samplerBuffer</code>，桌面 GL 3.1 起核心特性）——ES 3.0 后端没有这个能力，云朵着色器必然编译失败（日志特征：<code>'samplerBuffer: Illegal use of reserved word'</code>）。</p>
+        <p><b>解决</b>：切换到 Zink 或 MobileGlues（两者都完整支持 26.x）。LTW 的适用范围：1.21.x 及更早版本照常可用；补纹理缓冲模拟已在路线图上。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🔌</span>Krypton Wrapper（原 NG-GL4ES）是什么？和 VGPU、gl4es 什么关系？</div>
+      <div class="a">
+        <p>Krypton Wrapper（≤26.2，原名 NG-GL4ES）是 ZalithLauncher 2 所用的 gl4es 分支：桌面 OpenGL→OpenGL ES，着色器经 glslang（GLSL→SPIR-V）+ SPIRV-Cross（SPIR-V→ESSL）双段转换，与 VGPU 的内置转换管线不同路。</p>
+        <ul>
+          <li>老版本（1.8.9 等 Forge 生态）在 VGPU 下出现<b>材质损坏、图集错位、条纹</b>——换 Krypton Wrapper 是首选对策；</li>
+          <li>官方口径几乎全版本 MC 可跑，26.x 新版本也可尝试（不行再换 Zink）；</li>
+          <li>进阶参数可放 <code>config.json</code> 于游戏目录 <code>ngg/</code> 下（一般用不到）。</li>
+        </ul>
+        <p>位置：设置 → 视频设置 → 渲染器 → Krypton Wrapper（游戏未运行时才能改）。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🐢</span>MobileGlues 加载区块时卡顿正常吗？</div>
+      <div class="a">
+        <p><b>正常（已知特性）</b>。26.x 新区块管线对它压力较大：同视距下转译调用量约为老版本 3 倍；安卓设备同样卡顿，是上游转译栈的固有开销。</p>
+        <p>缓解办法（按性价比排序）：① 换 Vulkan 直连后端（MobileGL）并开 FSR 档位（加载区块期最流畅）；② 换 Zink 渲染器；③ 开启 FSR 超分辨率；④ 视距保持 10 左右，调大只会放大加载风暴时长。</p>
+        <p>已排除的因素：GC、内存容量、GPU 性能都不是原因——单纯加大内存分配不会治愈它。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🖼️</span>FSR 超分辨率怎么用？支持哪些渲染器？</div>
+      <div class="a">
+        <p>在 <b>设置 → 视频设置 → FSR 1.0 超分辨率</b> 中选档（超高品质 77% / 高品质 67% / 均衡 59% / 性能优先 50%）：游戏自动以低分辨率渲染，再由 FSR 的 EASU 算法放大回全屏，帧率明显提升、画质轻微下降。</p>
+        <p><b>支持的渲染器</b>：MobileGlues（内置 FSR1，最成熟）、Zink（同一套 EASU，早期绿色花屏与「画面分裂」均已修复）、mg 的 Vulkan 直连后端 MobileGL（EASU+RCAS 完整链路）；其它（MoltenVK / 自动 / gl4es 等）暂不支持。</p>
+        <ul>
+          <li>分辨率滑条保持 100% 即可，手动降分辨率反而会二次缩放；</li>
+          <li>「开了 FSR 反而卡」多半是区块加载卡顿，与 FSR 无关（参考上一条）；</li>
+          <li>升采样在游戏画面渲染完成后一次性完成，开销极小。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🚫</span>能不能用 MetalFX 时域放大（Temporal）代替 FSR？</div>
+      <div class="a">
+        <p><b>短答案：目前做不到</b>，这是引擎层的硬性依赖。MetalFX 时域模式需要游戏每帧提供逐像素运动向量图、深度图与相机抖动矩阵——Minecraft 原版渲染管线不产出运动向量，需要在游戏渲染器内部新增「速度通道」，属引擎/模组层级改造；启动器侧只有最终成品帧，强行做纯时域累积会产生严重重影。</p>
+        <p>空间（Spatial）版与 FSR 1.0 同为单帧升采样、画质同级，接入还需 iOS 16+ / A13+ 门槛与纹理互操作层，收益边际很小，暂不引入。</p>
+        <p><b>现在的建议</b>：追求帧率用 FSR 超高品质/高品质档（Zink 或 MobileGlues）；追求画质关 FSR 用原生渲染。若未来上游产出运动向量会重新评估。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🚫</span>能不能用 Arm ASR（Arm Accuracy Super Resolution）代替 FSR？</div>
+      <div class="a">
+        <p><b>现阶段不引入</b>。ASR 没有运动向量硬依赖（与 FSR 1.0 同为单帧空间超分），但官方实现是面向 Vulkan/DX12 的<b>计算着色器</b>——Zink 给游戏的 OpenGL 上限是 4.1，不含 4.3 才有的计算着色器，参考实现跑不起来；其性能卖点主要面向 Mali GPU，在 Apple GPU 上经片元管线跑优势全部消失，画质差异相对 FSR1 很小。</p>
+        <p><b>现在的建议</b>：Zink 上最实际的帧率提升就是把 FSR 用起来（GLSL 4.1 适配已补齐）。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">📊</span>FSR 1.0 有哪些替代方案？为什么最后还是选它？</div>
+      <div class="a">
+        <ul>
+          <li><b>NVIDIA NIS</b>：开源、单 pass 放大+锐化，公开评测画质与 FSR 1 同级——唯一值得未来考虑的同级替代；</li>
+          <li><b>Qualcomm GSR</b>：为 Adreno GPU 调优，Apple GPU 上优化全部落空，无收益；</li>
+          <li><b>Apple MetalFX 空间版</b>：Digital Foundry 实测画质还不如 FSR 1，且需 iOS 16+ / A13+ 与纹理互操作层；</li>
+          <li><b>Anime4K / FSRCNNX 等视频系算法</b>：面向动画内容，通用 3D 场景收益不稳定、计算量更高；</li>
+          <li><b>时域家族（DLSS / FSR 2-3 / XeSS / MetalFX Temporal / Arm ASR）</b>：全部依赖游戏引擎输出的运动向量 / 深度 / 抖动序列，启动器侧无法凭空合成。</li>
+        </ul>
+        <p><b>结论</b>：FSR 1 的 EASU 在「单帧空间放大」类别里本就是第一梯队画质，且已完成 Zink 的 GL 4.1 适配；换任何同级算法收益都小于一次适配的风险。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">⏱️</span>帧率上限 / 垂直同步怎么调？</div>
+      <div class="a">
+        <ul>
+          <li><b>帧率上限</b>：游戏内 视频设置 → 最大帧率（设「无限制」或高数值即靠上限）；</li>
+          <li><b>垂直同步</b>：游戏内关闭后，各渲染器切到立即呈现，高刷设备收益明显；</li>
+          <li><b>26.x 加载中/不操作被压在 30fps</b>：MC 26.3 新增「不活动限帧」（AFK 60 秒降 30fps）正好被加载期触发。启动器已修复（Task104：inactivityFpsLimit=minimized + 零增量滚轮心跳，日志锚点 <code>[InputDiag] Task104 AFK heartbeat</code>）；</li>
+          <li><b>26.x Zink+FSR 游玩期稳定 29-30fps</b>：瓶颈是每帧两次全幅 GPU→CPU 回读的呈现常数，启动器已优化（Task106 bundle-direct，跳过重复回读直接上屏驱动缓冲，日志锚点 <code>[OSMBridge] Task106 bundle-direct present engaged</code>）；</li>
+          <li><b>整合包 30fps 但原版正常</b>：dynamic-fps 模组判「窗口未聚焦」降频，启动器已根治（Task110：SDL 窗口恒报聚焦，日志锚点 <code>[SDLHook] Task110</code>）；</li>
+          <li>仍上不去先分瓶颈：GPU 满载（降视距 / 开 FSR）还是区块加载卡（换 Zink / 降视距）。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🔍</span>画面模糊 / 发虚怎么办？</div>
+      <div class="a">
+        <ol>
+          <li>FSR 档位太低（均衡 / 性能优先）：换「超高品质」或关闭对比；</li>
+          <li>分辨率滑条被手动调低过：恢复 100%（降分辨率应优先用 FSR 档位）；</li>
+          <li>UI 缩放调太低：游戏内 视频设置 → 界面缩放 调大；</li>
+          <li>带 sodium-extra 的整合包（如 BMC2）开了「Mac 下降低分辨率」选项：到模组设置里关掉即可恢复全分辨率渲染。</li>
+        </ol>
+        <p><b>判断技巧</b>：截图放大看方块边缘——锯齿状 = 分辨率问题，雾蒙蒙 = 滤镜 / 缩放问题。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">☀️</span>光影（Iris/OptiFine）和优化模组能装吗？有哪些坑？</div>
+      <div class="a">
+        <p>可以，但务必注意<b>版本配对</b>（社区最高频崩溃原因）：</p>
+        <ul>
+          <li>Iris 与 Sodium 版本强绑定：只更新其中一个会报「模组不兼容」——两个一起更新；</li>
+          <li>OptiFine 与 Sodium/Iris 互斥，不要同时安装；</li>
+          <li>光影对 GPU 压力大：先中低档测试，开光影建议 Zink 渲染器 + FSR；</li>
+          <li>装完崩溃先看崩溃报告「Caused by」段，十有八九是版本不匹配而不是启动器问题。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">📐</span>1.20.x 整合包 + Zink + FSR 开启时，画面蜷缩在屏幕左下角？</div>
+      <div class="a">
+        <p><b>机制</b>：FSR 开启时游戏以低分辨率渲染进全尺寸缓冲的左下角，再由升采样 pass 放大铺满全屏；个别 1.20.x 整合包路径上升采样结果没进最终回读缓冲，裸低清帧直接上屏 = 蜷角。</p>
+        <p><b>启动器已修复</b>（Task99–105：每帧由启动器直读权威画面独立上屏 + 双角落哨兵验证 + 升采样输入区实时跟随游戏真实呈现视口）。验证：日志搜 <code>[OSMBridge] Task103 EASU sentinel verdict</code>——LANDED 表示全幅上屏，NOT LANDED 表示已启用拉伸兜底。</p>
+        <p><b>临时自救</b>：设置 → 视频设置 → FSR 选择「关闭」（原生全分辨率渲染，帧率相应降低）。</p>
+      </div>
+    </div>
+
+    <!-- ============ 输入与控制 ============ -->
+    <h2 id="input">输入与控制</h2>
+
+    <div class="faq">
+      <div class="q"><span class="qi">⌨️</span>游戏里怎么打字（聊天、命令、命名）？两个键盘按钮有什么区别？</div>
+      <div class="a">
+        <p>先说用法：<b>打字前要先打开文本框</b>（点聊天按钮或按 T），再打字才会进框。</p>
+        <ul>
+          <li><b>系统键盘（✎「输入法」按钮）</b>：弹 iOS 系统软键盘，支持中文输入法、联想、emoji。点按 ✎ 再点一次收起；或双指长按屏幕（需在 设置 → 控制 → 双指呼出键盘 开启）；</li>
+          <li><b>按钮键盘（⌨「键盘」抽屉）</b>：展开整面按键面板（QWERTY + 符号 + F 键），按字母直接上屏，不弹系统键盘；按住 SHIFT 出大写，Ctrl/Alt 按住时按字母是快捷键语义。</li>
+        </ul>
+        <p><b>排障</b>：① 按字母没反应先确认聊天框已打开；② 早期版本 ⌨ 面板点不动已修复，老安装升级后仍异常可在键位调整里「恢复默认控件」；③ 单个按键行为不对可能是自定义布局改过键位，恢复默认即可；④ 仍无效请带日志反馈（日志能看到每个按钮的触发记录）。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🕹️</span>摇杆推了没反应 / 必须按住 Shift 才能动？</div>
+      <div class="a">
+        <p>这类问题在新版本中已<b>系统性修复</b>（虚拟按键状态直写 + 键位档自动纠错 + 摇杆心跳重发），正常情况下推杆即走。如果仍遇到：</p>
+        <ol>
+          <li>检查 设置 → 控制 → 默认控件方案 是否为「custom」；</li>
+          <li>检查游戏内按键绑定是否被改坏（恢复默认即可）；</li>
+          <li>升级到最新构建再试——旧构建的输入修复不完整。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🖱️</span>蓝牙鼠标 / 手柄连接有什么注意事项？</div>
+      <div class="a">
+        <ul>
+          <li><b>蓝牙鼠标</b>：最好在启动游戏之前连接；游戏中途开启的鼠标偶尔不被识别（上游已知问题），退出游戏重进一次即可；</li>
+          <li><b>指针锁定</b>：进入游戏抓取视角后自动锁定；设置里有「隐藏硬件指针」选项按需开关；</li>
+          <li><b>手柄</b>：支持 Xbox 布局（设置 → 控制 → 手柄类型可切换），摇杆 / 扳机 / 肩键均有默认映射，可用按键绑定自定义；</li>
+          <li><b>手柄漂移 / 不识别</b>：先在系统设置确认手柄本身正常，再检查游戏内绑定是否被清空。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🛠️</span>自定义控件布局怎么编辑？改坏了怎么恢复？</div>
+      <div class="a">
+        <p><b>编辑</b>：游戏内打开菜单 → 键位调整（或 设置 → 控制 → 默认控件方案 选 custom 后进入编辑），支持拖动、缩放、加按钮 / 抽屉 / 摇杆，改完保存为新布局。</p>
+        <p><b>恢复</b>：编辑界面里有「恢复默认控件」——出厂布局删除重建（自建的其他布局不受影响）。布局文件损坏导致进游戏零控件时，启动器会自动回落默认布局保住可玩性。</p>
+        <p>想把自己的布局上架布局仓库？看<a href="./controls.html">控件布局制作指南</a>。</p>
+      </div>
+    </div>
+
+    <!-- ============ 安装与数据 ============ -->
+    <h2 id="install">安装与数据</h2>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🧠</span>如何正确分配内存？</div>
+      <div class="a">
+        <p>通常可调整至设备总内存的 <b>50%</b>，例如 8GB 设备可用 3GB；具备扩展内存限制权限时通常可至 65%；具备扩展虚拟内存时通常可至 75%。</p>
+        <ul>
+          <li>视距 12 是甜点位，调大主要增加加载风暴时长和内存占用；</li>
+          <li>渲染分辨率优先用 FSR 档位降，而不是手动调分辨率滑条；</li>
+          <li>卡顿时先分清「加载区块卡」（换 Zink / 开 FSR / 降视距）还是「整体帧率低」（降视距 / 分辨率 / 光影），对症下药。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🔐</span>启动器所需的内存权限都有什么用？</div>
+      <div class="a">
+        <ul>
+          <li><b>扩展内存限制</b>：让 iOS 为启动器分配更多内存，通常可提高约 15% 的内存限制。可使用「id 签」（SideStore / NB 助手等）或「付费开发者证书」；</li>
+          <li><b>扩展虚拟内存</b>：让 iOS 分配更多内存寻址空间，搭配前者通常可再提高约 15%。只能使用付费开发者证书。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">📦</span>安装整合包提示「缺少父版本 JSON / json 丢失」？</div>
+      <div class="a">
+        <p>新版已支持<b>自动补拉</b>：父版本 JSON 缺失或损坏时，启动器会自动从 Mojang 官方源与 BMCLAPI 镜像双源补拉，通常无需手动预装原版。</p>
+        <p>如果仍失败：① 检查网络（两个源都不通才会报错）；② 先在下载页手动安装对应原版再装整合包；③ 重试前完全退出启动器再打开。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🧩</span>模组怎么安装？装完崩溃 / 报不兼容？</div>
+      <div class="a">
+        <p><b>安装</b>：把 <code>.jar</code> 放进对应版本的 mods 文件夹（版本隔离开启时在 实例目录/versions/版本名/mods）。Fabric 模组需要先装 Fabric Loader，Forge 同理。</p>
+        <p><b>崩溃排查顺序</b>：① 看崩溃报告的「Caused by」与「Mixin apply failed」段——绝大多数是模组间版本冲突或与 MC 版本不匹配；② 优化类模组（Sodium/Iris/Lithium 等）互相之间以及和渲染类模组冲突高发，新增模组后逐个排查；③ 同名功能模组二选一；④ 全部移除后仍崩溃再来怀疑启动器——这时带日志反馈。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">☕</span>不同 MC 版本要用哪个 Java？</div>
+      <div class="a">
+        <p>启动器按游戏版本<b>自动选择</b>正确运行时，一般无需手动干预：MC 26.x → Java 25；MC 1.20.5–1.21.x → Java 21；MC 1.17–1.20.4 → Java 17；MC 1.16.5 及更早 → Java 8。整合包 profile 里声明的 javaVersion 启动器会自动纠正；手动装 Forge 提示 Java 版本不符时，检查启动器的 Java 运行时设置是否被改过。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">💾</span>启动器的数据（存档、模组、布局）存在哪里？怎么备份？</div>
+      <div class="a">
+        <p>全部在应用沙盒 Documents 目录（POJAV_HOME）下。二代为<b>单根架构</b>：游戏数据在 <code>minecraft/</code>（versions / saves / mods / config / resourcepacks…），控件布局在 <code>controlmap/</code>，启动器自有数据在 <code>Prisma2/</code>——逐目录说明见<a href="./file-architecture.html">APP 文件架构说明</a>。</p>
+        <p><b>备份</b>：通过「文件」App 把整个 Documents 目录拷出即可，换机 / 重装拷回同位置。卸载重装会清空沙盒，重要存档请先备份。<code>latestlog.txt</code> 也在这里。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🌐</span>下载版本 / 资源很慢或失败？</div>
+      <div class="a">
+        <p>启动器使用 Mojang 官方源与 BMCLAPI 镜像双源，失败时自动切换重试。仍慢 / 失败时：</p>
+        <ol>
+          <li>确认网络对 piston-meta.mojang.com 或 bmclapi2.bangbang93.com 至少一个可达；</li>
+          <li>校验下载源设置，国内网络优先 BMCLAPI；</li>
+          <li>版本清单加载失败：完全退出启动器重开（远端清单重新拉取）；</li>
+          <li>大文件中断：重新点下载会续传 / 重试，不需要清数据。</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- ============ 故障排除 ============ -->
+    <h2 id="fix">故障排除</h2>
+
+    <div class="faq">
+      <div class="q"><span class="qi">👻</span>方块、实体、云层出现「透视 / 穿透」怎么办？</div>
+      <div class="a">
+        <p>这是 Sodium 模组「改进透明」选项与渲染器之间的兼容性问题，不是启动器或存档坏了。</p>
+        <p><b>解决</b>：游戏内 视频设置 → Sodium → 关闭「改进透明」（Improve transparency / 半透明排序），穿透即消失。与渲染器类型无关，换 Zink 或 MobileGlues 都可能遇到。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">💚</span>开 FSR 后画面出现绿色 / 花屏区域（尤其 Zink）？</div>
+      <div class="a">
+        <p><b>已修复（两轮）</b>。原因：Zink 着色器语言上限是 GLSL 4.1，而 FSR 升采样着色器声明 4.5——旧版本编译失败后降级路径没真正告诉游戏恢复全分辨率渲染，画面只剩左下角一块在渲染（绿色 / 花屏大块区域）。修复：① 着色器版本自动适配 + 升采样不可用时真正切回全分辨率；② 补齐 4.1 缺失的半精度打包函数、勘误着色器类型常量——Zink 下升采样从此可正常启用。</p>
+        <p>如仍见到绿色区域：请上传 <code>latestlog.txt</code> 反馈（日志能看出走的是哪条路径）。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">❄️</span>切到后台再回来，游戏冻结 / 黑屏 / 掉帧异常？</div>
+      <div class="a">
+        <p>iOS 对 GPU 后台权限的限制，Zink（Vulkan）路径下尤其明显：App 退后台时系统立刻回收 GPU 提交权限，游戏渲染线程还在提交工作时 Vulkan 设备会永久丢失（日志表现为 <code>VK_ERROR_DEVICE_LOST</code>），回前台后画面冻结。</p>
+        <ul>
+          <li>游戏中尽量别切后台（分屏拉通知栏一般没事，完整切换才会触发）；</li>
+          <li>已发生冻结只能退出游戏重进（Vulkan 设备丢失不可恢复）；</li>
+          <li>需要频繁切后台的场景：用 MobileGlues 渲染器（Metal 路径对后台切换更宽容）；</li>
+          <li>短暂回前台后花屏但还能玩：帧队列残留，多玩几秒会自愈。</li>
+        </ul>
+        <p>注：这不是内存不足，加大内存分配无效。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🔄</span>「卡在某个界面 / 转圈 / 闪退」的通用自救步骤？</div>
+      <div class="a">
+        <p>按顺序尝试（每步后重试）：</p>
+        <ol>
+          <li>完全退出启动器（上划杀进程）再打开——解决大部分瞬时状态问题；</li>
+          <li>换一个渲染器试（Zink ↔ MobileGlues）——区分渲染器问题还是环境问题；</li>
+          <li>关闭 FSR / 降低分辨率——排除升采样路径；</li>
+          <li>新建纯净存档 / 无模组版本进入——排除存档与模组因素；</li>
+          <li>还不行：带着 <code>latestlog.txt</code> 反馈（见<a href="#crash-report">崩溃反馈指引</a>）。</li>
+        </ol>
+        <p><b>不要随手「清除所有数据」</b>——多数问题与数据无关，清了既丢存档又不解决问题。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">⏳</span>大型整合包（几百个模组）第一次启动就卡在加载界面？</div>
+      <div class="a">
+        <p>与渲染器、内存分配都无关（加大内存无效）。实锤案例：整合包打包了「桌面弹窗类」工具模组（missingmodschecker），弹窗在 iOS 永远显示不出来，主线程无限等下去。</p>
+        <p><b>启动器已内置两层防护</b>：① 启动前自动禁用已实锤的弹窗类模组（日志可见 <code>[ModDialogGuard]</code>，文件被改名 .disabled，改回 .jar 即恢复）；② 启动看门狗：主线程超 15 秒无进展时自动记录卡点位置（日志 <code>[LaunchWatchdog]</code>，「at 某模组包名.类名」直接指出卡在哪个模组）。</p>
+        <p><b>自救</b>：① 先耐心等 2–3 分钟；② 取消后重试一次（第二次会跳过首次复制工作）；③ 仍卡死按日志点名移除该模组后重试；④ 都看不懂就上传 latestlog.txt。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🧱</span>整合包启动几秒后闪退，日志说 LWJGL 版本不兼容？</div>
+      <div class="a">
+        <p>日志签名：搜 <code>LWJGL version is not compatible</code>（Installed: 3.4.1 / Required: 3.3.1）。这是 Sodium 的启动前安全检查：要求 LWJGL 版本与该 MC 版本配套（1.20.1 配 3.3.1、26.x 配 3.4.1）。旧版启动器把版本号硬编码成 3.4.1，1.20.1 的整合包就被 Sodium 拒之门外。</p>
+        <p><b>已修复（动态上报）</b>：启动时自动从游戏版本元数据读取配套版本号再上报，各版本各报各的。验证：日志搜 <code>[Tools] LWJGL report version</code>。仍遇此错误：确认最新构建（设置 → 关于看 Commit），带 latestlog.txt 反馈。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">💥</span>整合包启动到一半闪退，日志说 Could not execute entrypoint stage？</div>
+      <div class="a">
+        <p>这不是渲染器或内存问题，是 <b>mods 文件夹缺模组</b>：某个已安装模组要引用的类（FTB Library、Balm、TerraBlender 等提供）所在的 jar 不在。日志有 <code>Could not execute entrypoint stage</code> + NoClassDefFoundError / ClassNotFoundException 链。</p>
+        <p><b>启动器已内置三层防护</b>：① 导入收尾把失败 / 跳过清单写进实例目录 <code>import_report.json</code>；② 下次启动检测到未确认缺失弹一次提醒（<code>[ImportGuard] Task95</code>）；③ 崩溃界面直接列出缺失的类和推断组件名。</p>
+        <p><b>自救</b>：① 按点名组件删实例重新导入（换个下载源）或手动补齐模组（版本与整合包要求一致）；② 日志有「Dependencies overridden for …」可删 config/fabric-loader.json 的 dependencyOverrides 恢复快速报错；③ 反馈时附上 import_report.json 可直接对账。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🎨</span>启动深处闪退，日志报 paintings 或 sparsestructures 相关报错？</div>
+      <div class="a">
+        <p>不是模组坏、也不是缺文件，是历史版本启动器的<b>环境缺陷</b>：Java 有两套相对路径解析（java.io.File 按进程工作目录、java.nio 按 user.dir），旧启动器只设了后者，两套解析各看各的目录（paintings 空指针 / sparsestructures FileAlreadyExistsException）。同样的整合包在桌面端从不双标。</p>
+        <p><b>已修复（Task97）</b>：JVM 启动前把进程工作目录对齐到游戏目录。验证：日志搜 <code>[CwdAlign] Task97</code>；早前必现的「Cannot access RandomAccessFile logs/latest.log」报错也会消失。更新到最新构建即可。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🎮</span>26.x 整合包启动几秒就闪退，日志报 Loading library SDL 或找不到 org/lwjgl/sdl/SDL？</div>
+      <div class="a">
+        <p><b>原因</b>：MC 26.3 起窗口与输入从 GLFW 迁到 SDL3，需要 LWJGL 的 SDL 绑定（lwjgl-sdl 模块，仅在 3.4.1 版本集合里）。旧版启动器按版本号自动挑 LWJGL 时看不懂整合包的带前缀形态（fabric-loader-0.19.5-26.3-…），误挑了没有 SDL 绑定的 3.3.3 集合 → 加载第五个库时必然崩溃。</p>
+        <p><b>已修复（Task98）</b>：版本号提取改为前缀无关的锚定解析，Fabric/NeoForge/Forge 形态的 26.x 都正确选 3.4.1。验证：日志搜 <code>Using LWJGL 341</code>。旧构建更新即可；临时自救可在该实例编辑页把 LWJGL 版本手动指定为 3.4.1。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🍎</span>MC 26.3 正式版启动到一半闪退，堆栈里有 MacosUtil 或 NSApplication？</div>
+      <div class="a">
+        <p><b>原因</b>：启动器为在 iOS 上跑 LWJGL/JNA 而伪装成 macOS，MC 26.3 正式版信以为真，窗口初始化时调用 macOS 专有的 AppKit 菜单集成——iOS 只有 UIKit 没有 AppKit，类查找落空即崩溃（NoSuchMethodException + ca.weblite.objc.Client 堆栈）。</p>
+        <p><b>已修复（Task99 + Task100 两层）</b>：JVM 启动前在 Objective-C 运行时注册最小桩类（NSApplication/NSMenu/NSMenuItem），并补齐 windowsMenu/appleMenu/helpMenu/servicesMenu 全家族。验证：日志搜 <code>[AppKitStub] Task99</code> 与 <code>[AppKitStub] Task100</code>。若出现「unexpected selector」行请连同日志反馈（说明又调用了新菜单接口，需要扩桩）。旧构建更新即可，无需改任何游戏内设置。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🧪</span>26.3 整合包进世界瞬间崩溃，报 sodium 管线编译失败 preprocessor directive？</div>
+      <div class="a">
+        <p><b>机制</b>：26.x 渲染前端把 GLSL 统一编译为 SPIR-V，Sodium 的地形着色器用 <code>#include</code> 引用公共片段；Sodium 打包的片段文件不以换行符结尾，启动器的 #include 展开器在片段末尾直接拼接 #line 指令被粘成非法 GLSL（<code>preprocessor directive cannot be preceded by another token</code>）。原版片段全部规范收尾，所以几百个原版着色器全过、第一个 Sodium 着色器即崩。</p>
+        <p><b>已修复（Task103）</b>：展开器拼接 #line 前保证输出以换行收尾。验证：日志搜 <code>[amethyst-include] expanded</code>。旧构建临时自救：整合包移除 Sodium / Sodium Extra / Reese's Sodium Options（帧率会下降）。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">📈</span>整合包创建新世界时闪退（无崩溃报告、日志戛然而止）？</div>
+      <div class="a">
+        <p>latestlog.txt 最后一行戛然而止（常见结尾是 spark 的 Starting background profiler…）：<b>spark 分析器</b>在创建 / 进入世界时解包加载内置原生库 libasyncProfiler（macOS 平台、带代码签名），启动器把平台标签改写为 iOS 后签名哈希不再匹配，系统加载器直接杀进程——「已签名库重标签必死」。</p>
+        <p><b>已修复（Task106 双层 + Task107 修正）</b>：① 拦截该库加载，spark 检测失败自动回退纯 Java 采样器（分析功能照常）；② 平台重标签后自动重建 ad-hoc 签名（重算页哈希）。验证：日志搜 <code>[Prisma] Task106: blocked dlopen</code> 或 <code>[Prisma] Task107: re-signed</code>。旧构建临时自救：移除 spark。</p>
+        <p>仍闪退且最后一行不是 spark 相关：留意<b>内存</b>——创建世界是内存峰值阶段，设备内存告急时系统也会静默杀进程，可调低最大内存或减少视距。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🔩</span>Metal (metallum) 渲染器进游戏后崩溃怎么办？</div>
+      <div class="a">
+        <p>切换到视频设置或资源重载后在游戏内崩溃（崩溃栈落在 AGXMetalConverter / AGX 设备驱动层），是 Metal 渲染器在部分系统版本上的<b>已知上游问题</b>，启动器无法代为绕过。</p>
+        <p><b>临时方案</b>：设置 → 视频 → 渲染器换回 ANGLE、gl4es 或 MobileGlues 继续游玩（存档与模组不受渲染器切换影响）。启动画面需手动点「取消启动」的问题已修复（Metal 首帧信号已接入）。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">⚔️</span>Forge 整合包启动崩溃（IForgeVertexFormat / OptiFine 报错）？</div>
+      <div class="a">
+        <p>日志出现 <code>ClassNotFoundException: net.minecraftforge…IForgeVertexFormat</code> 或 OptiFine 反射失败时，是整合包携带的 OptiFine 与当前 Forge 版本二进制不兼容（接口签名漂移），属模组侧问题。</p>
+        <p><b>解决</b>：删除 mods 里的 OptiFine（或换与该 Forge 版本匹配的构建）后重启。启动器检测到 Forge + OptiFine 共存会在日志打警示锚点（<code>[PojavLauncher] Task202</code>）。另：Forge 26.x 弹「missing software!」tiny file dialogs 是进度小窗初始化失败的错误弹窗回退，最新构建已默认禁用 Forge 进度小窗，此提示不再出现。</p>
+      </div>
+    </div>
+
+    <div class="faq">
+      <div class="q"><span class="qi">🐌</span>下载速度很慢怎么办？（6.5.5 比 6.5.0 慢）</div>
+      <div class="a">
+        <p>下载速度主要取决于下载源到你设备的<b>网络路由</b>，与启动器版本无关——6.5.0 → 6.5.5 整条下载链路逐字节审计，下载引擎完全一致。</p>
+        <p><b>加速方法</b>：① 设置 → 下载设置 → 下载源：选「加载速度快优先」（实测竞速自动择优）或直接锁定 BMCLAPI；② 新版已内置「吞吐量见证与自动换源」：官方源实测低于 128 KB/s 自动切镜像继续；③ 高峰时段官方源与镜像都可能拥塞，稍后再试或换网络。</p>
+      </div>
+    </div>
+
+    <!-- ============ 崩溃反馈指引 ============ -->
+    <h2 id="crash-report">崩溃反馈指引</h2>
+    <p>
+      上面的手册没覆盖到的问题，欢迎到 GitHub 提 issue。反馈质量决定定位速度——
+      一次合格的反馈只需要四样东西：
+    </p>
+    <ol class="steps">
+      <li><b>日志文件 latestlog.txt</b>：位于启动器沙盒 Documents 目录（POJAV_HOME），游戏内也可通过菜单查看；每次会话结束后自动保留，是定位问题的第一证据。</li>
+      <li><b>设备信息</b>：设备型号与系统版本（如 iPad Air M4 / iPadOS 26.6）+ 启动器版本（设置 → 关于可看 Commit）。</li>
+      <li><b>环境信息</b>：游戏版本与模组列表、当前渲染器与 FSR 设置。</li>
+      <li><b>触发时机</b>：问题发生在什么时候（进世界时 / 游玩中 / 暂停回来时 / 创建世界时），以及走到通用自救第几步。</li>
+    </ol>
+    <div class="callout err">
+      <b>📮 提交入口</b><br>
+      到 <a href="https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/issues" target="_blank" rel="noopener">GitHub Issues</a> 新建 issue：
+      标题一句话概括症状，正文贴 latestlog.txt（过长可只贴末尾 200 行）+ 上面的四项信息。
+      历史上仅凭日志就定位过的问题：取档瞬间渲染竞态崩溃、区块管线上译开销、Sodium 透明排序穿透等——
+      大多数问题可以只靠日志定位，不需要录屏。
+    </div>
+
+    <!-- ============ 渲染器自动回退说明 ============ -->
+    <h2 id="renderer-fallback">渲染器自动回退说明</h2>
+    <div class="callout info">
+      <b>🛡️ 这是保护机制，不是 bug</b><br>
+      渲染器插件（例如 Zink 插件档）<b>装载失败</b>时——dylib 架构不符、依赖缺失、签名异常等——
+      启动器会<b>自动回退到内置 MobileGL 渲染器</b>继续启动游戏，并弹窗提示回退发生了。
+      游戏不会因为插件损坏而无法启动，存档与数据不受任何影响。<br><br>
+      看到回退弹窗时：① 检查插件包是否完整（sha256 是否与仓库一致）；② 尝试重新安装对应
+      渲染器插件（见<a href="./renderer-plugin.html">渲染器插件指南</a>）；③ 反复回退请带
+      latestlog.txt 反馈——日志里能看到装载失败的具体原因。
+    </div>
+
+    <div class="callout tip">
+      <b>🧭 还需要帮助？</b><br>
+      数据与目录问题看<a href="./file-architecture.html">APP 文件架构说明</a>；
+      想参与共建（插件 / 渲染器 / 布局）回<a href="./index.html">文档中心</a>找对应制作指南。
+    </div>
+  </article>
+</main>
+
+<footer class="doc-foot">
+  Prisma Ⅱ 文档中心 · 问题解决 ·
+  <a href="./index.html">文档中心</a> ·
+  <a href="../index.html">返回首页</a>
+</footer>
+
+</body>
+</html>

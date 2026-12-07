@@ -1,35 +1,36 @@
 ---
-// Prisma 启动器介绍站 v2 —— Task261：①中英双语（client 端 lang 切换，
-// localStorage 持久化 + head 内联预应用防 FOUC）②交流社区 + 捐赠区块
-// （渠道取自 README 单一事实源：QQ 群 / Discord / 爱发电 / 微信赞赏码）
-// ③下载区自动识别最新版（GitHub Releases API + 1h 本地缓存 + 构建期
-// 兜底常量）+ 国内 gh 加速源前缀组 + GitHub 发行版直达。
-// 公告数据：构建期 scripts/sync-announcements.mjs 从仓库 main 同步。
-// ★ Task291 发行版版本检测根修：构建期兜底常量不再手写——website.yml
-// 在 npm build 前用 GITHUB_TOKEN 服务端探测最新“非预发布”发行版注入
-// PUBLIC_LATEST_TAG（工作流另加 schedule 每日刷新），探测失败回落
-// 静态 v6.5.0。旧静态值 v6.5.5 是预发布 Beta（GitHub Latest 实际是
-// v6.5.0），国内 API 不可达时页面把 Beta 当正式版展示 = 版本检查
-// 问题直接来源。
-import '../styles/global.css';
+// Prisma Ⅱ（二代）宣传首页 —— Task493：MD3 全站重建。
+// 视觉：Material Design 3（website/src/styles/md3.css，纯 CSS 零外链，
+// 明暗双主题），与一代 iOS 27 液态玻璃站明确区分（一代站原样保留）。
+// 功能保留：
+// ① 公告数据构建期经 scripts/sync-announcements.mjs 从仓库 main 同步
+//    （src/data/announcements.json 单一事实源），置顶优先 + 日期倒序渲染；
+// ② 下载区自动识别最新正式版（GitHub Releases API + 1h localStorage 缓存
+//    + 过期缓存兜底 + 403/429 限流同路处理），原 Task261/291 检测链路
+//    改绑到 MD3 新 DOM（#dl-tag / #nav-cta / #hero-ver / 镜像芯片），
+//    回退标签沿用构建期注入 PUBLIC_LATEST_TAG 的 FALLBACK_TAG 机制。
+import '../styles/md3.css';
 import announcements from '../data/announcements.json';
 
-const REPO = 'https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher';
+const REPO = 'https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2';
+const GEN1_SITE = 'https://gsjsjzhznsz.github.io/Prisma-Minecraft-iOS-Launcher/';
+const BASE = '/Prisma-Minecraft-iOS-Launcher2';
+
+// 构建期兜底标签：website.yml 在 npm build 前用 GITHUB_TOKEN 服务端探测
+// 最新“非预发布”发行版注入 PUBLIC_LATEST_TAG（另加 schedule 每日刷新），
+// 探测失败回落静态兜底值——机制与一代站一致。
 const ame291EnvTag = (import.meta.env.PUBLIC_LATEST_TAG || '').trim();
 const ame291TagOk = /^v?\d+(\.\d+)*(-[A-Za-z0-9.]+)?$/.test(ame291EnvTag);
 const FALLBACK_TAG = ame291TagOk
   ? (ame291EnvTag.charAt(0) === 'v' ? ame291EnvTag : 'v' + ame291EnvTag)
   : 'v6.5.0';
 const FALLBACK_TAG_SHORT = FALLBACK_TAG.replace(/^v/, '');
+
 const releaseUrl = (tag) => `${REPO}/releases/tag/${tag}`;
+const RELEASES_LATEST = `${REPO}/releases/latest`;
 const assetUrl = (tag, name) => `${REPO}/releases/download/${tag}/${name}`;
 const IPA = (tag) => assetUrl(tag, `com.prisma-devs.prisma-${tag.replace(/^v/, '')}-ios.ipa`);
 const TIPA = (tag) => assetUrl(tag, `com.prisma-devs.prisma-${tag.replace(/^v/, '')}-ios-trollstore.tipa`);
-const LEGACY_AIR = assetUrl(FALLBACK_TAG, 'com.air-devs.air-legacy-EXPORT-ONLY.ipa');
-const DONATE_WECHAT = `${REPO}/raw/main/donate.png`;
-const AFDIAN = 'https://afdian.com/a/yiqiu4178';
-const DISCORD = 'https://discord.gg/HqcmswrEy';
-const BASE = '/Prisma-Minecraft-iOS-Launcher';
 
 // 国内 GitHub 下载加速源（前缀拼接型；可用性随网络环境波动，页面同时
 // 保留 GitHub 直达与多个镜像，用户可自行选用）。
@@ -39,77 +40,88 @@ const GH_MIRRORS = [
   { name: 'ghproxy.net', prefix: 'https://ghproxy.net/' },
 ];
 
+// 公告：置顶优先 + 日期倒序（与启动器内公告同源）
 const pinned = [...announcements.announcements].sort(
   (a, b) => (b.pin === true ? 1 : 0) - (a.pin === true ? 1 : 0) || b.date.localeCompare(a.date)
 );
 
+// 二代新功能卡片（8 张）
 const features = [
   {
-    icon: '🫧',
-    zh: { title: 'iOS 27 液态玻璃', body: 'Telegram 同款实况 backdrop 采样 + SDF 边缘折射，面板、弹窗、游戏内菜单整族玻璃质感；四档可选、最低档全透明；降低透明度自动回退原生，老版本会话自动安全降级。' },
-    en: { title: 'iOS 27 Liquid Glass', body: 'Telegram-style live backdrop sampling with SDF edge refraction across panels, dialogs and in-game menus. Four intensity tiers, fully transparent at the lowest; gracefully falls back to native styling when Reduce Transparency is on or on legacy sessions.' },
+    icon: '🎨', tone: '',
+    title: 'MD3 全新界面',
+    body: '整站换装 Material Design 3：动态三色令牌（primary / secondary / tertiary）、surface 容器色阶、12/16/28px 圆角与高程体系，跟随系统明暗主题——与一代的液态玻璃风格彻底区分。',
   },
   {
-    icon: '🎮',
-    zh: { title: '渲染矩阵 + FSR 超分', body: 'MobileGL（Vulkan 直连 / GLES / GL 4.0）、ANGLE、VirGL、kw/gl4es 全后端矩阵；FSR 1.0 低分辨率渲染 + 放大锐化；自动渲染器按版本基线选择 + 崩溃自学降档。' },
-    en: { title: 'Render Matrix + FSR', body: 'Full backend matrix: MobileGL (Vulkan / GLES / GL 4.0), ANGLE, VirGL and kw/gl4es. FSR 1.0 renders low-res then upscales with sharpening. The auto renderer picks by version baseline and learns from crashes to step down safely.' },
+    icon: '🧩', tone: 't2',
+    title: '渲染器插件仓库一键安装',
+    body: '渲染器插件仓库内置一键下载安装：MobileGlues 2.0.22 与 Zink 26.3.1（Mesa OSMesa 前端复活补丁）并存可选，不替换、不内置任何一档；sha256 指纹校验 + 三镜像下载基址。',
   },
   {
-    icon: '🌐',
-    zh: { title: '内置联机（Terracotta）', body: 'EasyTier 内核：房间码 / 玩家列表 / 对局端口状态面板；访客掉线自动重试、主机端口周期扫描；游戏内玻璃菜单按会话版本自动安全降级。' },
-    en: { title: 'Built-in Multiplayer', body: 'EasyTier-powered Terracotta: room codes, player lists and live match port panels. Guests auto-retry on disconnect, hosts get periodic port scanning; the in-game glass menu degrades safely per session version.' },
+    icon: '⚡', tone: 't3',
+    title: '内置 MobileGL 渲染器',
+    body: 'MobileGL（Vulkan 直连后端）随包内置，无需安装即可选用；FSR 1.0 超分全档位联动，经 Metal 呈现层拦截放大（EASU + RCAS 完整链路），加载区块期最流畅。',
   },
   {
-    icon: '⬇️',
-    zh: { title: '国内下载提速', body: 'BMCLAPI / MCIM 镜像矩阵 + 延迟×吞吐量双维度测速选路（128KB 实测持续速率，不再被低延迟官方源误导）；统一进度页实时显示当前文件、速率、双维度计数与 ETA。' },
-    en: { title: 'Fast CN Downloads', body: 'BMCLAPI / MCIM mirror matrix with dual-dimension routing (latency × sustained 128KB throughput — no more misleading low-latency probes). A unified progress page shows the current file, speed and ETA in real time.' },
+    icon: '🗂️', tone: 't2',
+    title: '单根数据架构自动迁移',
+    body: '升级后首次启动自动完成单根收编：旧 .minecraft 数据无损迁入 minecraft/ 目录，七步迁移按位补跑、注册表重写失败不再被 marker 掩埋，冲突归档可追溯可救援、绝不覆盖。',
   },
   {
-    icon: '🧩',
-    zh: { title: '整合包一站式', body: 'Modrinth / CurseForge 整合包在线安装，Fabric / Forge / NeoForge / Quilt 加载器直装；FCL 风格版本隔离三态选择 + 数据自动迁移；26.x 组件下载全线根治。' },
-    en: { title: 'One-stop Modpacks', body: 'Install Modrinth / CurseForge modpacks online; Fabric / Forge / NeoForge / Quilt loaders out of the box; FCL-style instance isolation (three-state) with automatic data migration; 26.x component downloads fully fixed.' },
+    icon: '🔌', tone: '',
+    title: '插件系统',
+    body: 'JS 插件开放界面类（换肤/元素拖拽）、统计类（启动统计）、联网类（Modrinth 热门榜）等扩展；权限模型分层——安全权限默认授予，高危权限需插件详情页手动授权。',
   },
   {
-    icon: '🤖',
-    zh: { title: 'AI 助手', body: '内置 AI 对话（提供商可配置 / 会话列表 / 系统提示词编辑），启动器问题随问随答；全部本地偏好，不强绑任何账号体系。' },
-    en: { title: 'AI Assistant', body: 'Built-in AI chat with configurable providers, session history and system-prompt editing. Ask anything about the launcher; everything stays in local preferences with no account binding.' },
+    icon: '🎮', tone: 't3',
+    title: '控件编辑器与布局仓库',
+    body: '内置控件编辑器：拖动、缩放、加按钮/抽屉/摇杆，改完保存为新布局；布局仓库提供官方 / 手柄 / 社区三分类，v7 布局 schema 校验后导入即用，也可一键回传提交官方仓库。',
   },
   {
-    icon: '🛟',
-    zh: { title: '数据安全与迁移', body: '全量数据一键导出 / 导入（zip 分区可选）；LiveContainer 同宿主检测到旧包名数据时一键迁移；跨包名升级不丢档。' },
-    en: { title: 'Data Safety & Migration', body: 'One-tap full export / import (optional zip split). LiveContainer sibling detection migrates legacy-bundle data automatically; switching app bundle IDs never loses your worlds.' },
+    icon: '🌐', tone: 't2',
+    title: '内置联机与 AI 助手',
+    body: 'Terracotta（EasyTier 内核）内置联机：房间码 / 玩家列表 / 端口状态面板全自动化；AI 助手对话随问随答，提供商可配置、会话历史与系统提示词全部本地存储。',
   },
   {
-    icon: '🔬',
-    zh: { title: '深度诊断', body: 'fatal trace / hs_err / JVM 日志三件套自动留存；主线程看门狗；带日志的问题一轮定位，社区反馈闭环快。' },
-    en: { title: 'Deep Diagnostics', body: 'fatal trace / hs_err / JVM logs are captured automatically on every launch; a main-thread watchdog samples stalls. Attach the logs and community reports converge in one round.' },
+    icon: '🔬', tone: '',
+    title: '全链自研诊断',
+    body: 'fatal trace / hs_err / JVM 日志三件套自动留存；主线程启动看门狗逐帧点名卡点模组；渲染与输入探针矩阵覆盖全链路，latestlog.txt 一键反馈即成闭环。',
   },
 ];
 
-const diffs = [
-  ['界面语言', '上游为原生化flat风格', 'iOS 27 液态玻璃全家桶：TG 同款实况折射引擎、四档风格、界面/文字双缩放、动态反色', 'Visuals', 'Native flat style', 'Full iOS 27 liquid-glass suite: TG-style live refraction engine, four style tiers, dual UI/text scaling, dynamic contrast'],
-  ['渲染', '单渲染器全局选择', '每游戏渲染器 + mg 三后端 FSR 1.0 + 崩溃自学降档 + 版本基线自动选择', 'Rendering', 'Single global renderer', 'Per-game renderer + MobileGL 3-backend FSR 1.0 + crash-learning downgrade + version-baseline auto selection'],
-  ['联机', '依赖外部局域网工具', '内置 Terracotta/EasyTier：房间码、状态面板、自动重试、周期端口扫描全自动化', 'Multiplayer', 'External LAN tools', 'Built-in Terracotta/EasyTier: room codes, status panels, auto-retry, periodic port scanning — all automated'],
-  ['下载', '官方源为主', 'BMCLAPI/MCIM 镜像矩阵 + 延迟×吞吐量双维测速 + 断点续传 + 文件级进度明细', 'Downloads', 'Official sources', 'BMCLAPI/MCIM mirror matrix + latency×throughput probing + resumable transfers + per-file progress'],
-  ['整合包', '基础安装', 'Modrinth/CurseForge 在线装 + 版本隔离三态 + 26.x 全线兼容 + 组件下载根治', 'Modpacks', 'Basic install', 'Modrinth/CurseForge online install + three-state isolation + full 26.x compatibility + component fixes'],
-  ['数据', '无迁移能力', '全量导出/导入（分区可选）+ LiveContainer 兄弟目录一键迁移 + 实例感知收尾', 'Data', 'No migration', 'Full export/import (optional split) + one-tap LiveContainer sibling migration + instance-aware finalization'],
-  ['可诊断性', '基础日志', 'fatal trace/hs_err/JVM 三件套 + 主线程看门狗 + 渲染/输入探针矩阵', 'Diagnostics', 'Basic logs', 'fatal trace/hs_err/JVM trio + main-thread watchdog + render/input probe matrix'],
+// 文档中心入口（6 卡）
+const docsCards = [
+  {
+    icon: '🧩', tone: '', title: '渲染器插件制作与上架指南',
+    body: 'zip 结构、manifest 字段表、index.json 登记与官方仓库提交流程。',
+    href: `${BASE}/docs/renderer-plugin.html`,
+  },
+  {
+    icon: '📜', tone: 't2', title: '插件（JS）制作指南',
+    body: 'manifest 字段、权限注册表（安全/高危）、JS API 示例与上架步骤。',
+    href: `${BASE}/docs/plugin.html`,
+  },
+  {
+    icon: '🎮', tone: 't3', title: '控件布局制作指南',
+    body: 'v7 布局 schema、按钮字段表、dynamicX/Y 表达式与导入/提交方式。',
+    href: `${BASE}/docs/controls.html`,
+  },
+  {
+    icon: '🗂️', tone: 't2', title: 'APP 文件架构说明',
+    body: 'POJAV_HOME 单根布局、Task493 迁移步骤位图与冲突归档解读。',
+    href: `${BASE}/docs/file-architecture.html`,
+  },
+  {
+    icon: '🛟', tone: 't3', title: '问题解决',
+    body: '渲染 / 输入 / 安装 / 排障四类高频问题，崩溃反馈与自动回退说明。',
+    href: `${BASE}/docs/troubleshooting.html`,
+  },
+  {
+    icon: '📚', tone: '', title: '文档中心总览',
+    body: '全部文档入口、阅读路线与站点导航，从这里开始探索二代。',
+    href: `${BASE}/docs/`,
+  },
 ];
-
-const quickstart = {
-  zh: [
-    '下载 IPA 并侧载（AltStore / SideStore / 爱思助手 / TrollStore 装 TIPA）',
-    '首次启动走欢迎向导：语言 → 下载源 → 数据迁移（检测到旧版数据可一键迁移）→ 界面风格',
-    '开启 JIT（设置 > JIT：StikDebug / SideStore / TrollStore Magnifier 均可）',
-    '下载一个 Minecraft 版本（或导入整合包），点击启动',
-  ],
-  en: [
-    'Download the IPA and sideload it (AltStore / SideStore / i4 Tools; use the TIPA with TrollStore)',
-    'First launch runs the welcome wizard: language → download source → data migration (one-tap if legacy data is detected) → appearance',
-    'Enable JIT (Settings > JIT: StikDebug / SideStore / TrollStore Magnifier all work)',
-    'Download a Minecraft version (or import a modpack) and hit Play',
-  ],
-};
 ---
 
 <!doctype html>
@@ -117,358 +129,239 @@ const quickstart = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Prisma —— iOS Minecraft 启动器 · Prisma — Minecraft Launcher for iOS</title>
-    <meta name="description" content="Prisma：iOS 平台 Minecraft Java 版启动器。iOS 27 液态玻璃界面、每游戏渲染器 + FSR 超分、内置联机、国内镜像加速下载、AI 助手、数据一键迁移。Prisma: a Minecraft Java Edition launcher for iOS with liquid-glass UI, per-game renderers, FSR upscaling, built-in multiplayer and CN mirror downloads." />
+    <title>Prisma Ⅱ —— iOS Minecraft Java 版启动器 · Material Design 3 全新界面</title>
+    <meta name="description" content="Prisma Ⅱ：iOS 平台 Minecraft Java 版启动器（二代）。Material Design 3 全新界面、渲染器插件仓库一键安装（MobileGlues 2.0.22 与 Zink 26.3.1 并存）、内置 MobileGL 渲染器、单根数据架构自动迁移、JS 插件系统、控件布局仓库、内置联机与 AI 助手、全链自研诊断。" />
     <link rel="icon" type="image/png" sizes="32x32" href={`${BASE}/favicon.png`} />
     <link rel="icon" type="image/png" sizes="16x16" href={`${BASE}/icon-16.png`} />
     <link rel="apple-touch-icon" sizes="180x180" href={`${BASE}/icon-180.png`} />
-    <script is:inline>
-      // Task261：语言偏好预应用（防 FOUC）。默认中文。
-      try {
-        var ameLang = localStorage.getItem('prisma-lang');
-        if (ameLang === 'en') document.documentElement.dataset.lang = 'en';
-      } catch (e) {}
-    </script>
   </head>
   <body data-build-tag={FALLBACK_TAG}>
-    <div class="aurora"></div>
-    <div class="grain"></div>
 
-    <header class="topbar wrap">
-      <div class="glass">
-        <div class="brand"><img class="logo" src={`${BASE}/icon-32.png`} alt="Prisma icon" />Prisma</div>
-        <nav class="topnav">
-          <a href="#features"><span class="lang-zh">特性</span><span class="lang-en">Features</span></a>
-          <a href="#tour"><span class="lang-zh">视觉巡礼</span><span class="lang-en">Tour</span></a>
-          <a href="#upstream"><span class="lang-zh">与上游的区别</span><span class="lang-en">vs Upstream</span></a>
-          <a href="#community"><span class="lang-zh">交流与支持</span><span class="lang-en">Community</span></a>
-          <a href="#announcements"><span class="lang-zh">公告</span><span class="lang-en">News</span></a>
-          <a href={REPO} target="_blank" rel="noopener">GitHub</a>
-          <a class="cta" href="#download"><span class="lang-zh" id="nav-cta-zh">下载 {FALLBACK_TAG_SHORT}</span><span class="lang-en" id="nav-cta-en">Download</span></a>
-          <button id="langToggle" class="lang-btn" type="button" aria-label="切换语言 / Switch language">EN</button>
+    <!-- ① Top App Bar -->
+    <header class="top-app-bar">
+      <div class="bar-inner">
+        <a class="brand" href="#top">
+          <img src={`${BASE}/icon-32.png`} alt="Prisma Ⅱ 图标" />
+          Prisma Ⅱ
+        </a>
+        <nav class="topnav" aria-label="站内导航">
+          <a href="#features">特性</a>
+          <a href="#docs">文档</a>
+          <a href="#tour">视觉巡礼</a>
+          <a href="#announcements">公告</a>
+          <a href="#gen1">一代</a>
+          <a class="cta" href="#download"><span id="nav-cta">下载 {FALLBACK_TAG_SHORT}</span></a>
         </nav>
       </div>
     </header>
 
-    <section class="hero wrap">
-      <img class="hero-icon" src={`${BASE}/icon-192.png`} alt="Prisma launcher icon" width="128" height="128" />
-      <span class="chip"><span class="dot"></span><span class="lang-zh">{FALLBACK_TAG} 正式版 · 包名迁移至 com.prisma-devs.prisma</span><span class="lang-en">{FALLBACK_TAG} stable · bundle id moved to com.prisma-devs.prisma</span></span>
-      <h1>Prisma</h1>
-      <p class="lead">
-        <span class="lang-zh">
-          iOS 平台 Minecraft Java 版启动器。从渲染矩阵、输入链路到联机与下载全链自研调优，
-          为 iPhone 与 iPad 打造独一无二的 iOS 27 液态玻璃体验。
-        </span>
-        <span class="lang-en">
-          A Minecraft: Java Edition launcher for iOS. Fully in-house tuning across the render
-          matrix, input pipeline, multiplayer and downloads — a one-of-a-kind iOS 27 liquid-glass
-          experience for iPhone and iPad.
-        </span>
-      </p>
-      <div class="actions">
-        <a class="btn primary" id="hero-ipa-btn" href={IPA(FALLBACK_TAG)}>⬇ <span class="lang-zh">下载 IPA（侧载）</span><span class="lang-en">Download IPA (sideload)</span></a>
-        <a class="btn ghost" id="hero-tipa-btn" href={TIPA(FALLBACK_TAG)}><span class="lang-zh">TrollStore TIPA</span><span class="lang-en">TrollStore TIPA</span></a>
-        <a class="btn ghost" id="hero-release-btn" href={releaseUrl(FALLBACK_TAG)}><span class="lang-zh">发行说明</span><span class="lang-en">Release notes</span></a>
-      </div>
-      <p class="meta-note">
-        <span class="lang-zh">iOS 15+ · iPadOS 支持 · 首次启动游戏需开启 JIT · 旧版数据一键迁移</span>
-        <span class="lang-en">iOS 15+ · iPadOS supported · JIT required for first game launch · one-tap legacy data migration</span>
-      </p>
-      <!-- Task312：服务地区声明横幅（明面不对大陆开放） -->
-      <div style="margin-top:18px;border:1px solid #e8b93e55;background:#e8b93e14;border-radius:12px;padding:14px 18px;text-align:left;">
-        <b>⚠️ <span class="lang-zh">服务地区声明</span><span class="lang-en">Region Notice</span></b><br/>
-        <span class="lang-zh">本启动器<b>不对中国大陆地区用户开放</b>。Prisma 为社区项目，与 Mojang Studios、Microsoft 及网易（中国大陆地区代理方）均无关联，未在中国大陆地区进行分发或提供服务。</span>
-        <span class="lang-en">This launcher is <b>NOT available to users in mainland China</b>. Prisma is a community project, unaffiliated with Mojang Studios, Microsoft, or NetEase (the mainland China publisher), and is not distributed or serviced in mainland China.</span>
-      </div>
-    </section>
+    <main id="top">
 
-    <section id="features" class="wrap">
-      <h2 class="sec"><span class="lang-zh">功能全景</span><span class="lang-en">Feature Overview</span></h2>
-      <p class="sec-sub">
-        <span class="lang-zh">八个方向，全部来自真实装机的逐项反馈闭环（190+ 次提交、11 轮装机迭代）。</span>
-        <span class="lang-en">Eight directions, every one closed-loop from real device feedback (190+ commits, 11 device-testing iterations).</span>
-      </p>
-      <div class="grid lang-zh">
-        {features.map((f) => (
-          <div class="glass card">
-            <div class="icon">{f.icon}</div>
-            <h3>{f.zh.title}</h3>
-            <p>{f.zh.body}</p>
-          </div>
-        ))}
-      </div>
-      <div class="grid lang-en">
-        {features.map((f) => (
-          <div class="glass card">
-            <div class="icon">{f.icon}</div>
-            <h3>{f.en.title}</h3>
-            <p>{f.en.body}</p>
-          </div>
-        ))}
-      </div>
-    </section>
-
-    <!-- ★ Task265：视觉巡礼（用户自制的两份 HTML 介绍页入站：PPT 播放版 + 竖屏滑动版） -->
-    <section id="tour" class="wrap">
-      <h2 class="sec"><span class="lang-zh">视觉巡礼</span><span class="lang-en">Visual Tour</span></h2>
-      <p class="sec-sub">
-        <span class="lang-zh">两种节奏，同一场 Prisma 视觉巡礼：大屏放映版逐页讲解，竖屏滑动版一屏一景随手翻。均为全屏独立页面，点开即看。</span>
-        <span class="lang-en">One tour, two rhythms: the deck mode walks through page by page, the vertical mode flows screen by screen. Both are standalone fullscreen pages — tap and enjoy.</span>
-      </p>
-      <div class="grid">
-        <div class="glass card tour-card">
-          <div class="icon">🎞️</div>
-          <h3><span class="lang-zh">放映模式（PPT）</span><span class="lang-en">Deck Mode (PPT)</span></h3>
-          <p><span class="lang-zh">逐页放映的完整介绍：界面、渲染、联机、下载与诊断全家桶，适合投屏 / 平板横屏浏览。方向键或点击翻页。</span>
-          <span class="lang-en">The full story as a slide deck: UI, rendering, multiplayer, downloads and diagnostics — great for casting or landscape tablets. Arrow keys or tap to advance.</span></p>
-          <a class="btn ghost tour-btn" href={`${BASE}/showcase.html`} target="_blank" rel="noopener">
-            <span class="lang-zh">打开放映版 →</span><span class="lang-en">Open deck →</span>
-          </a>
-        </div>
-        <div class="glass card tour-card">
-          <div class="icon">📱</div>
-          <h3><span class="lang-zh">竖屏滑动模式</span><span class="lang-en">Vertical Scroll Mode</span></h3>
-          <p><span class="lang-zh">为手机竖屏设计的滑动式介绍：一屏一景上下滑动，地铁上也能刷完的 Prisma 全景。</span>
-          <span class="lang-en">A scrollytelling tour designed for phones in portrait: one scene per screen, the whole Prisma story in a thumb swipe.</span></p>
-          <a class="btn ghost tour-btn" href={`${BASE}/scrolly.html`} target="_blank" rel="noopener">
-            <span class="lang-zh">打开滑动版 →</span><span class="lang-en">Open scroll →</span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <section id="upstream" class="wrap">
-      <h2 class="sec"><span class="lang-zh">我们与上游的区别</span><span class="lang-en">How We Differ from Upstream</span></h2>
-      <p class="sec-sub">
-        <span class="lang-zh">Prisma 基于 PojavLauncher（iOS）与 Amethyst 社区成果构建，但远不止换皮——每一项差异都对应一条真实装机反馈的根修闭环。</span>
-        <span class="lang-en">Prisma builds on PojavLauncher (iOS) and Amethyst community work — far beyond a reskin. Every difference below traces back to a real device-report fix.</span>
-      </p>
-      <div class="glass diff-card lang-zh">
-        <table class="diff-table">
-          <thead><tr><th>维度</th><th>上游（PojavLauncher / Amethyst）</th><th>Prisma</th></tr></thead>
-          <tbody>
-            {diffs.map((d) => (
-              <tr><td class="dim-k">{d[0]}</td><td class="dim-up">{d[1]}</td><td class="dim-pr">{d[2]}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div class="glass diff-card lang-en">
-        <table class="diff-table">
-          <thead><tr><th>Dimension</th><th>Upstream (PojavLauncher / Amethyst)</th><th>Prisma</th></tr></thead>
-          <tbody>
-            {diffs.map((d) => (
-              <tr><td class="dim-k">{d[3]}</td><td class="dim-up">{d[4]}</td><td class="dim-pr">{d[5]}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="quickstart" class="wrap">
-      <h2 class="sec"><span class="lang-zh">四步上手</span><span class="lang-en">Quick Start</span></h2>
-      <p class="sec-sub">
-        <span class="lang-zh">从下载到进入世界的最短路径。</span>
-        <span class="lang-en">The shortest path from download to your first world.</span>
-      </p>
-      <div class="glass qs-card">
-        <ol class="qs lang-zh">
-          {quickstart.zh.map((s) => <li>{s}</li>)}
-        </ol>
-        <ol class="qs lang-en">
-          {quickstart.en.map((s) => <li>{s}</li>)}
-        </ol>
-        <p class="qs-note">
-          <span class="lang-zh">系统要求：iOS 15+（液态玻璃视觉需 iOS 26+，低版本自动回退原生观感）；设备需支持 Metal；联机功能无需额外账号。</span>
-          <span class="lang-en">Requirements: iOS 15+ (liquid-glass visuals need iOS 26+, older versions fall back to native styling); Metal-capable device; multiplayer needs no extra accounts.</span>
+      <!-- ② Hero -->
+      <section class="hero wrap">
+        <span class="badge">🅑 Beta <span class="ver" id="hero-ver">{FALLBACK_TAG}</span> · 二代公测进行中</span>
+        <h1 class="md-display">Prisma <span class="ii">Ⅱ</span></h1>
+        <p class="lead">
+          二代启动器 · Material Design 3 全新界面。渲染器插件仓库、内置 MobileGL、
+          单根数据架构、JS 插件系统、控件布局仓库、内置联机与 AI 助手——
+          为 iPhone 与 iPad 打造的 Minecraft Java 版启动器。
         </p>
-      </div>
-    </section>
+        <div class="actions">
+          <a class="btn filled" href="#download">⬇ 前往下载</a>
+          <a class="btn tonal" href={`${BASE}/docs/`}>📖 阅读文档</a>
+        </div>
 
-    <!-- ★ Task261 ⑦：交流与支持区块（渠道取自 README 单一事实源） -->
-    <section id="community" class="wrap">
-      <h2 class="sec"><span class="lang-zh">交流与支持</span><span class="lang-en">Community &amp; Support</span></h2>
-      <p class="sec-sub">
-        <span class="lang-zh">加入社区获取构建通知、装机帮助与反馈闭环；如果 Prisma 对你有帮助，欢迎支持开发。</span>
-        <span class="lang-en">Join the community for build announcements, setup help and fast feedback loops — or support development if Prisma helps you.</span>
-      </p>
-      <div class="grid community-grid">
-        <div class="glass card comm-card">
-          <div class="icon">💬</div>
-          <h3><span class="lang-zh">QQ 群</span><span class="lang-en">QQ Group</span></h3>
-          <p><span class="lang-zh">用户交流 · 装机反馈 · 构建发布通知。启动器「关于」页可一键复制群号。</span>
-          <span class="lang-en">User chat, device setup help and build announcements. The launcher's About page can copy the group number.</span></p>
-          <div class="comm-num">1126547426</div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="stat"><b>MD3</b><span>Material Design 3 全新界面</span></div>
+          <div class="stat"><b>2.0.22</b><span>MobileGlues 插件档</span></div>
+          <div class="stat"><b>26.3.1</b><span>Zink 插件档</span></div>
+          <div class="stat"><b>单根</b><span>minecraft/ 数据架构</span></div>
         </div>
-        <div class="glass card comm-card">
-          <div class="icon">🌐</div>
-          <h3><span class="lang-zh">Discord 社区</span><span class="lang-en">Discord Community</span></h3>
-          <p><span class="lang-zh">国际用户交流 · 实时反馈 · 多语言互助。</span>
-          <span class="lang-en">International users, real-time discussion and multi-language help.</span></p>
-          <a class="btn ghost comm-btn" href={DISCORD} target="_blank" rel="noopener">
-            <span class="lang-zh">加入 Discord</span><span class="lang-en">Join Discord</span>
-          </a>
-        </div>
-        <div class="glass card comm-card">
-          <div class="icon">❤️</div>
-          <h3><span class="lang-zh">支持开发</span><span class="lang-en">Support Development</span></h3>
-          <p><span class="lang-zh">Prisma 持续免费开源。你的支持直接覆盖构建机与签名成本。</span>
-          <span class="lang-en">Prisma stays free and open source. Donations directly cover build and signing costs.</span></p>
-          <div class="comm-btns">
-            <a class="btn ghost comm-btn" href={AFDIAN} target="_blank" rel="noopener">
-              <span class="lang-zh">爱发电</span><span class="lang-en">Afdian</span>
-            </a>
-            <a class="btn ghost comm-btn" href={DONATE_WECHAT} target="_blank" rel="noopener">
-              <span class="lang-zh">微信赞赏码</span><span class="lang-en">WeChat Reward</span>
-            </a>
-          </div>
-          <p class="comm-star">
-            <span class="lang-zh">不方便捐赠？一个 ⭐️ Star 同样是对开发者最大的鼓励。</span>
-            <span class="lang-en">Can't donate? A ⭐️ star helps just as much.</span>
-          </p>
-        </div>
-      </div>
-    </section>
 
-    <section id="announcements" class="wrap">
-      <h2 class="sec"><span class="lang-zh">公告</span><span class="lang-en">Announcements</span></h2>
-      <p class="sec-sub">
-        <span class="lang-zh">与启动器内公告同源（仓库 announcements.json 单一事实源），构建时自动同步。</span>
-        <span class="lang-en">Same source as the in-launcher announcements (repo announcements.json), synced at build time. Chinese only — see GitHub releases for English notes.</span>
-      </p>
-      <div class="ann-list">
-        {pinned.slice(0, 6).map((a) => (
-          <div class="glass ann">
-            {a.pin === true && <span class="pin"><span class="lang-zh">置顶</span><span class="lang-en">Pinned</span></span>}
-            <div style="min-width:0">
-              <h4>{a.title}</h4>
-              <p>{a.summary}</p>
+        <!-- 服务地区声明横幅（保留一代语义） -->
+        <div class="region-notice">
+          <b>⚠️ 服务地区声明</b><br />
+          服务地区：本站与发行版不对中国大陆开放。Prisma Ⅱ 为社区项目，与 Mojang Studios、
+          Microsoft 及网易（中国大陆地区代理方）均无关联，未在中国大陆地区进行分发或提供服务。
+        </div>
+      </section>
+
+      <!-- ③ 二代新功能 -->
+      <section id="features" class="block wrap">
+        <div class="sec-head">
+          <span class="kicker">Gen 2 Features</span>
+          <h2 class="md-headline">二代新功能</h2>
+          <p class="sub">八个方向，全部来自一代装机的真实反馈闭环——二代不是换皮，是整条链路的重建。</p>
+        </div>
+        <div class="grid">
+          {features.map((f) => (
+            <div class="card elevated l">
+              <div class={`icon-chip ${f.tone}`}>{f.icon}</div>
+              <h3>{f.title}</h3>
+              <p>{f.body}</p>
             </div>
-            <span class="date">{a.date}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-
-    <!-- ★ Task261 ⑩：下载区 —— 自动识别最新版 + 国内加速源 + GitHub 发行版直达 -->
-    <section id="download" class="wrap">
-      <div class="glass dl-card">
-        <h2 class="sec"><span class="lang-zh">下载 Prisma</span><span class="lang-en">Download Prisma</span></h2>
-        <p class="sec-sub">
-          <span class="lang-zh">当前展示：<b id="dl-tag">{FALLBACK_TAG}</b>（页面自动识别最新正式版，识别失败时回退此构建期版本）</span>
-          <span class="lang-en">Showing: <b id="dl-tag-en">{FALLBACK_TAG}</b> (auto-detected latest stable release; falls back to this build-time version offline)</span>
-        </p>
-        <div class="row">
-          <a class="btn primary" id="dl-ipa-btn" href={IPA(FALLBACK_TAG)}>⬇ <span class="lang-zh">IPA（AltStore / SideStore / 爱思）</span><span class="lang-en">IPA (AltStore / SideStore / i4)</span></a>
-          <a class="btn ghost" id="dl-tipa-btn" href={TIPA(FALLBACK_TAG)}><span class="lang-zh">TIPA（TrollStore）</span><span class="lang-en">TIPA (TrollStore)</span></a>
-          <a class="btn ghost" id="dl-release-btn" href={releaseUrl(FALLBACK_TAG)}><span class="lang-zh">GitHub 发行版</span><span class="lang-en">GitHub Releases</span></a>
-          <a class="btn ghost" href={LEGACY_AIR}><span class="lang-zh">air 旧包名（仅导出数据）</span><span class="lang-en">Legacy air bundle (data export only)</span></a>
+          ))}
         </div>
-        <div class="mirror-box" id="mirror-box">
-          <div class="mirror-title">
-            <span class="lang-zh">国内下载加速（GitHub 资产镜像前缀）</span>
-            <span class="lang-en">CN download accelerators (GitHub asset mirror prefixes)</span>
+      </section>
+
+      <!-- ④ 视觉巡礼 -->
+      <section id="tour" class="block wrap">
+        <div class="sec-head">
+          <span class="kicker">Visual Tour</span>
+          <h2 class="md-headline">视觉巡礼</h2>
+          <p class="sub">两种节奏，同一场 Prisma 视觉巡礼：大屏放映版逐页讲解，竖屏滑动版一屏一景随手翻。均为全屏独立页面，点开即看。</p>
+        </div>
+        <div class="grid wide">
+          <div class="card elevated l">
+            <div class="icon-chip">🎞️</div>
+            <h3>放映模式（PPT）</h3>
+            <p>逐页放映的完整介绍：界面、渲染、联机、下载与诊断全家桶，适合投屏 / 平板横屏浏览。方向键或点击翻页。</p>
+            <div><a class="btn tonal" href={`${BASE}/showcase.html`} target="_blank" rel="noopener">打开放映版 →</a></div>
           </div>
-          <div class="mirror-row" id="mirror-row">
+          <div class="card elevated l">
+            <div class="icon-chip t3">📱</div>
+            <h3>竖屏滑动模式</h3>
+            <p>为手机竖屏设计的滑动式介绍：一屏一景上下滑动，地铁上也能刷完的 Prisma 全景。</p>
+            <div><a class="btn tonal" href={`${BASE}/scrolly.html`} target="_blank" rel="noopener">打开滑动版 →</a></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ⑤ 文档中心入口 -->
+      <section id="docs" class="block wrap">
+        <div class="sec-head">
+          <span class="kicker">Documentation</span>
+          <h2 class="md-headline">文档中心</h2>
+          <p class="sub">制作指南、架构说明与排障手册全部就绪——做完人、玩好人、修好人各取所需。</p>
+        </div>
+        <div class="grid">
+          {docsCards.map((d) => (
+            <a class="card elevated" href={d.href} style="text-decoration:none;color:inherit;">
+              <div class={`icon-chip ${d.tone}`}>{d.icon}</div>
+              <h3>{d.title}</h3>
+              <p>{d.body}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <!-- ⑥ 公告区 -->
+      <section id="announcements" class="block wrap">
+        <div class="sec-head">
+          <span class="kicker">Announcements</span>
+          <h2 class="md-headline">公告</h2>
+          <p class="sub">与启动器内公告同源（仓库 announcements.json 单一事实源），构建时自动同步。</p>
+        </div>
+        <div class="ann-list">
+          {pinned.slice(0, 6).map((a) => (
+            <div class="ann">
+              {a.pin === true && <span class="pin">置顶</span>}
+              <div style="min-width:0">
+                <h4>{a.title}</h4>
+                <p>{a.summary}</p>
+              </div>
+              <span class="date">{a.date}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <!-- ⑦ 下载区 -->
+      <section id="download" class="block wrap">
+        <div class="dl-card">
+          <span class="kicker" style="color:inherit;">Download</span>
+          <h2 class="md-headline">下载 Prisma Ⅱ</h2>
+          <p class="tag-line">
+            当前展示：<b id="dl-tag">{FALLBACK_TAG}</b>
+            （页面自动识别最新正式版，识别失败时回退此构建期版本）
+          </p>
+          <div class="row">
+            <a class="btn inverse-filled" id="dl-latest-btn" href={RELEASES_LATEST}>⬇ 前往下载（最新版）</a>
+            <a class="btn inverse-tonal" id="dl-ipa-btn" href={IPA(FALLBACK_TAG)}>IPA（AltStore / SideStore / 爱思）</a>
+            <a class="btn inverse-tonal" id="dl-tipa-btn" href={TIPA(FALLBACK_TAG)}>TIPA（TrollStore）</a>
+            <a class="btn inverse-tonal" id="dl-release-btn" href={RELEASES_LATEST}>GitHub Releases</a>
+          </div>
+          <div class="row" id="mirror-row" style="margin-top:14px;">
             {GH_MIRRORS.map((m) => (
-              <a class="mirror-chip" data-mirror={m.prefix} href={m.prefix + IPA(FALLBACK_TAG)}>
-                <span class="mirror-name">{m.name}</span>
-                <span class="mirror-file">IPA</span>
+              <a class="btn inverse-tonal" data-mirror={m.prefix} href={m.prefix + IPA(FALLBACK_TAG)} style="font-size:13px;padding:9px 18px;">
+                {m.name} · IPA
               </a>
             ))}
             {GH_MIRRORS.map((m) => (
-              <a class="mirror-chip" data-mirror={m.prefix} data-mirror-asset="tipa" href={m.prefix + TIPA(FALLBACK_TAG)}>
-                <span class="mirror-name">{m.name}</span>
-                <span class="mirror-file">TIPA</span>
+              <a class="btn inverse-tonal" data-mirror={m.prefix} data-mirror-asset="tipa" href={m.prefix + TIPA(FALLBACK_TAG)} style="font-size:13px;padding:9px 18px;">
+                {m.name} · TIPA
               </a>
             ))}
           </div>
-          <p class="mirror-note">
-            <span class="lang-zh">镜像为第三方公共加速服务，可用性随网络环境波动；无法访问时请改用 GitHub 直达或更换网络。</span>
-            <span class="lang-en">Mirrors are third-party public accelerators; availability varies by network. If unreachable, use the GitHub direct links above.</span>
+          <p class="tag-line" style="margin-top:16px;font-size:12.5px;">
+            镜像为第三方公共加速服务，可用性随网络环境波动；无法访问时请改用 GitHub 直达或更换网络。<br />
+            iOS 15+ · iPadOS 支持 · 首次启动游戏需开启 JIT · 旧版数据自动迁移。
           </p>
         </div>
-        <div class="warn">
-          <span class="lang-zh">⚠️ 包名迁移：新 App（com.prisma-devs.prisma）不自动继承旧 App 数据。</span>
-          <span class="lang-en">⚠️ Bundle-id migration: the new app (com.prisma-devs.prisma) does not inherit old app data automatically.</span>
-        </div>
-        <ol class="steps lang-zh">
-          <li>LiveContainer 用户：新版本首次启动的欢迎向导会自动检测旧包名数据，点「一键迁移」即可（推荐）。设置 → 通用也提供常驻「导入旧版启动器数据」入口。</li>
-          <li>其他安装：在<b>旧版</b>（air 包名）中导出全量备份 → 新版中导入 → 重启生效。</li>
-          <li>数据确认无误后删除旧图标。air 旧包名今后不再发布。</li>
-        </ol>
-        <ol class="steps lang-en">
-          <li>LiveContainer users: the welcome wizard auto-detects legacy-bundle data on first launch — tap "one-tap migrate" (recommended). A permanent "Import old launcher data" entry also lives in Settings → General.</li>
-          <li>Other installs: export a full backup from the <b>old</b> (air bundle id) app → import in the new app → restart.</li>
-          <li>Remove the old icon once data is verified. The legacy air bundle id will no longer receive releases.</li>
-        </ol>
-      </div>
-    </section>
+      </section>
 
+      <!-- ⑧ 一代区 -->
+      <section id="gen1" class="block wrap">
+        <div class="gen1-card">
+          <div class="g1-icon">🧭</div>
+          <div class="g1-body">
+            <span class="g1-badge">一代已停止维护</span>
+            <h3>一代 Prisma 已停止维护，新功能与新版本都在二代</h3>
+            <p>
+              一代宣传页与其设计将原样保留作为历史存档；后续的全部新功能、新渲染器、
+              插件与控件仓库、数据架构迁移都在二代 Prisma Ⅱ 上推进。仍有一代装机？
+              现在就升级——旧 .minecraft 数据会在二代首次启动时自动收编，无需手动搬档。
+            </p>
+          </div>
+          <a class="btn tonal" href={GEN1_SITE} target="_blank" rel="noopener">访问一代宣传页 →</a>
+        </div>
+      </section>
+    </main>
+
+    <!-- ⑨ Footer -->
     <footer>
       <div class="wrap">
-        <p>
-          <a href={REPO} target="_blank" rel="noopener">GitHub 仓库 / Repo</a> ·
-          <a href={DISCORD} target="_blank" rel="noopener">Discord</a> ·
-          <a href={AFDIAN} target="_blank" rel="noopener">爱发电 / Afdian</a> ·
-          <span class="lang-zh">QQ 群 1126547426 · </span><span class="lang-en">QQ group 1126547426 · </span>
-          <span class="lang-zh">基于 PojavLauncher / Amethyst 社区成果构建，感谢所有上游贡献者</span>
-          <span class="lang-en">Built on PojavLauncher / Amethyst community work — thanks to all upstream contributors</span>
+        <div class="foot-links">
+          <a href={REPO} target="_blank" rel="noopener">GitHub 仓库</a>
+          <a href={`${REPO}/releases`} target="_blank" rel="noopener">Releases</a>
+          <a href={`${BASE}/docs/`}>文档中心</a>
+          <a href={`${BASE}/showcase.html`}>视觉巡礼 · 放映版</a>
+          <a href={`${BASE}/scrolly.html`}>视觉巡礼 · 滑动版</a>
+          <a href={GEN1_SITE} target="_blank" rel="noopener">一代站点</a>
+        </div>
+        <p class="fine">
+          © 2026 Prisma Devs · Prisma Ⅱ 基于 PojavLauncher（iOS）与 Amethyst 社区成果构建，感谢所有上游贡献者<br />
+          本页面由 Astro 构建 · Material Design 3 视觉 · 公告与仓库同步
         </p>
-        <p style="margin-top:10px">© 2026 Prisma Devs · <span class="lang-zh">本页面由 Astro 构建，公告与仓库同步</span><span class="lang-en">Built with Astro; announcements synced from the repo</span></p>
       </div>
     </footer>
 
     <script>
-      // ★ Task261 ①：语言切换（localStorage 持久化；head 内联脚本已预应用）。
-      (function () {
-        var btn = document.getElementById('langToggle');
-        function current() { return document.documentElement.dataset.lang === 'en' ? 'en' : 'zh'; }
-        function render() {
-          btn.textContent = current() === 'zh' ? 'EN' : '中文';
-          btn.title = current() === 'zh' ? 'Switch to English' : '切换到中文';
-        }
-        btn.addEventListener('click', function () {
-          var next = current() === 'zh' ? 'en' : 'zh';
-          if (next === 'en') document.documentElement.dataset.lang = 'en';
-          else delete document.documentElement.dataset.lang;
-          try { localStorage.setItem('prisma-lang', next); } catch (e) {}
-          render();
-        });
-        render();
-      })();
-
-      // ★ Task261 ⑩：自动识别最新发行版（GitHub Releases API；1h localStorage
-      // 缓存；失败静默回退构建期版本 —— 国内网络无代理时 API 常不可达，
-      // 页面主体此时仍展示构建期版本与加速源链接，零阻断）。
-      // ★ Task291 版本检测链路加固：
+      // ★ 自动识别最新正式发行版（Task261 检测链路 · Task493 二代改绑）。
+      // GitHub Releases API + 1h localStorage 缓存；失败静默回退构建期版本
+      // —— 国内网络无代理时 API 常不可达，页面主体此时仍展示构建期版本
+      // 与加速源链接，零阻断。加固项（Task291）：
       //   ① API 挂了不再丢自己的缓存——过期缓存照样上（老版本也比错版本强），
       //      只有连缓存都没有才停在构建期兜底标签；
       //   ② 显式校验 prerelease/draft（/releases/latest 理论上已排除，双保险）；
       //   ③ 403/429（限流）与网络错误同路处理，不重试轰炸；
-      //   ④ 导航 CTA 与 hero 徽章版本文案随检测结果一并更新（旧版只更新
-      //      dl-tag，检测成功后导航还写着旧版本号）。
+      //   ④ 导航 CTA 与 hero 徽章版本文案随检测结果一并更新。
       (function () {
-        var REPO_API = 'https://api.github.com/repos/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher/releases/latest';
-        var KEY = 'prisma-latest-release';
+        var REPO_API = 'https://api.github.com/repos/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/releases/latest';
+        var KEY = 'prisma2-latest-release';
         var TAG_RE = /^v?\d+(\.\d+)*(-\S+)?$/;
         var BUILD_TAG = (document.body && document.body.getAttribute('data-build-tag')) || 'v6.5.0';
+        var REPO_DL = 'https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/releases/download/';
         function tag(v) { return v && typeof v === 'string' && TAG_RE.test(v) ? (v.charAt(0) === 'v' ? v : 'v' + v) : null; }
-        function ipa(t) { return 'https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher/releases/download/' + t + '/com.prisma-devs.prisma-' + t.slice(1) + '-ios.ipa'; }
-        function tipa(t) { return 'https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher/releases/download/' + t + '/com.prisma-devs.prisma-' + t.slice(1) + '-ios-trollstore.tipa'; }
-        function rel(t) { return 'https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher/releases/tag/' + t; }
+        function ipa(t) { return REPO_DL + t + '/com.prisma-devs.prisma-' + t.slice(1) + '-ios.ipa'; }
+        function tipa(t) { return REPO_DL + t + '/com.prisma-devs.prisma-' + t.slice(1) + '-ios-trollstore.tipa'; }
+        function rel(t) { return 'https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/releases/tag/' + t; }
         function setText(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
         function apply(t) {
           setText('dl-tag', t);
-          setText('dl-tag-en', t);
-          setText('nav-cta-zh', '下载 ' + t.slice(1));
-          setText('nav-cta-en', 'Download ' + t.slice(1));
-          var chipZh = document.querySelector('.hero .chip .lang-zh');
-          var chipEn = document.querySelector('.hero .chip .lang-en');
-          if (chipZh) chipZh.textContent = t + ' 正式版 · 包名迁移至 com.prisma-devs.prisma';
-          if (chipEn) chipEn.textContent = t + ' stable · bundle id moved to com.prisma-devs.prisma';
-          var map = { 'hero-ipa-btn': ipa(t), 'hero-tipa-btn': tipa(t), 'hero-release-btn': rel(t),
-                      'dl-ipa-btn': ipa(t), 'dl-tipa-btn': tipa(t), 'dl-release-btn': rel(t) };
+          setText('hero-ver', t + ' Beta');
+          setText('nav-cta', '下载 ' + t.slice(1));
+          var map = { 'dl-ipa-btn': ipa(t), 'dl-tipa-btn': tipa(t), 'dl-release-btn': rel(t) };
           Object.keys(map).forEach(function (id) {
             var el = document.getElementById(id); if (el) el.href = map[id];
           });

@@ -3,11 +3,14 @@
 # 与仓库 main 的 announcements.json 单一事实源同步。
 name: Deploy website (GitHub Pages)
 
-# Task315（6.5.5 同步随入修正）：本仓库为 7.0 测试专用，与 development.yml
-# /ui-smoke.yml 同红线——push 自动触发拆除。合并触碰 website/** 曾自动拉起
-# deploy，而本仓未启用 GitHub Pages（GET /pages 404），deploy-pages@v4 必败；
-# 仅保留手动 dispatch 供需要时取证预览，网站正发布仍走主仓。
+# ★ Task493：二代 MD3 站点恢复 push 部署（Pages 由工作流部署）。
+#   本站已重建为二代 MD3 版（base /Prisma-Minecraft-iOS-Launcher2），
+#   push 到仓库且 website/** 变更即自动部署；手动 dispatch 与每日
+#   schedule 刷新（Task291 公告/最新版标签保鲜）并存。
 on:
+  push:
+    paths:
+      - 'website/**'
   workflow_dispatch:
   # Task291: daily rebuild keeps the build-time latest-release tag and
   # announcements fresh even when main is quiet.

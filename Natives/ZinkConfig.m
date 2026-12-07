@@ -78,14 +78,21 @@ static AppleGPUGeneration _cachedGPUGeneration = AppleGPUGenerationUnknown;
         @"iPad8,6": @(AppleGPUGenerationA12),
         @"iPad8,7": @(AppleGPUGenerationA12),
         @"iPad8,8": @(AppleGPUGenerationA12),
+        // ★Task493（P2-12）：iPad8,9-12 = iPad Pro 2018/2020 代（A12X/A12Z 家族，
+        // 与 8,1-8,8 同档）——此前缺席落入 M1 兜底，弱机误拿 Ultra 档
+        @"iPad8,9": @(AppleGPUGenerationA12),
+        @"iPad8,10": @(AppleGPUGenerationA12),
+        @"iPad8,11": @(AppleGPUGenerationA12),
+        @"iPad8,12": @(AppleGPUGenerationA12),
         @"iPad11,1": @(AppleGPUGenerationA12),
         @"iPad11,2": @(AppleGPUGenerationA12),
         @"iPad11,3": @(AppleGPUGenerationA12),
         @"iPad11,4": @(AppleGPUGenerationA12),
         @"iPad11,6": @(AppleGPUGenerationA12),
         @"iPad11,7": @(AppleGPUGenerationA12),
-        @"iPad13,1": @(AppleGPUGenerationM1),
-        @"iPad13,2": @(AppleGPUGenerationM1),
+        // ★Task493（P2-12）：iPad13,1/2 = iPad Air 4（A14 Bionic），旧标 M1 错档
+        @"iPad13,1": @(AppleGPUGenerationA14),
+        @"iPad13,2": @(AppleGPUGenerationA14),
         @"iPad13,4": @(AppleGPUGenerationM1),
         @"iPad13,5": @(AppleGPUGenerationM1),
         @"iPad13,6": @(AppleGPUGenerationM1),
@@ -96,14 +103,17 @@ static AppleGPUGeneration _cachedGPUGeneration = AppleGPUGenerationUnknown;
         @"iPad13,11": @(AppleGPUGenerationM1),
         @"iPad13,16": @(AppleGPUGenerationM1),
         @"iPad13,17": @(AppleGPUGenerationM1),
-        @"iPad13,18": @(AppleGPUGenerationM1),
-        @"iPad13,19": @(AppleGPUGenerationM1),
-        @"iPad14,1": @(AppleGPUGenerationA14),
-        @"iPad14,2": @(AppleGPUGenerationA14),
+        // ★Task493（P2-12）：iPad13,18/19 = iPad 9 代（A13 Bionic），旧标 M1 错档
+        @"iPad13,18": @(AppleGPUGenerationA13),
+        @"iPad13,19": @(AppleGPUGenerationA13),
+        // ★Task493（P2-12）：iPad14,1/2 = iPad mini 6（A15 Bionic），旧标 A14 错档
+        @"iPad14,1": @(AppleGPUGenerationA15),
+        @"iPad14,2": @(AppleGPUGenerationA15),
         @"iPad14,3": @(AppleGPUGenerationM2),
         @"iPad14,4": @(AppleGPUGenerationM2),
-        @"iPad14,5": @(AppleGPUGenerationA15),
-        @"iPad14,6": @(AppleGPUGenerationA15),
+        // ★Task493（P2-12）：iPad14,5/6 = iPad Pro 12.9 英寸 6 代（M2），旧标 A15 错档
+        @"iPad14,5": @(AppleGPUGenerationM2),
+        @"iPad14,6": @(AppleGPUGenerationM2),
     };
 
     NSNumber *genNum = deviceMap[machine];
@@ -112,7 +122,12 @@ static AppleGPUGeneration _cachedGPUGeneration = AppleGPUGenerationUnknown;
     } else {
         NSString *model = UIDevice.currentDevice.model;
         if ([model containsString:@"iPad"]) {
-            if ([machine containsString:@"iPad8"] || [machine containsString:@"iPad13"]) {
+            // ★Task493（P2-12）：未登记机型兜底修正——iPad8 前缀是 A12X/Z 家族，
+            // 旧兜底 M1 让弱机误拿 Ultra 档；iPad13 未登记项维持 M1 兜底
+            //（13,4-13,11 与 13,16-17 主体为 M1，登记项已前置精确判定）。
+            if ([machine containsString:@"iPad8"]) {
+                _cachedGPUGeneration = AppleGPUGenerationA12;
+            } else if ([machine containsString:@"iPad13"]) {
                 _cachedGPUGeneration = AppleGPUGenerationM1;
             } else if ([machine containsString:@"iPad14"]) {
                 if ([[machine substringFromIndex:7] intValue] >= 3) {
