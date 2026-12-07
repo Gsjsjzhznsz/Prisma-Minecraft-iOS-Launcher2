@@ -39,6 +39,7 @@
 ├── .ame484_single_root               ← 单根架构兼容空 marker
 ├── .ame484_single_root_steps         ← Task493 迁移完成位图（详见第五节）
 ├── instances_conflict-&lt;时间戳&gt;/      ← 迁移冲突归档（详见第六节）
+├── ame495_migrated_archive/          ← 旧容器实例数据搬迁冲突归档（Task495，详见问题解决）
 ├── launcher_profiles.json.ame484     ← 注册表备份（详见第七节）
 └── launcher_profiles.json.ame483     ← 上一代 marker，检测到即自动清理</code></pre>
 
@@ -91,6 +92,7 @@
           <tr><td><code>java_runtimes/</code></td><td>Java 运行时缓存。启动器按游戏版本自动选择并下载对应运行时（26.x → Java 25 等）。</td></tr>
           <tr><td><code>.ame484_single_root</code></td><td>单根架构的<b>兼容空 marker</b>：存在即代表本目录已完成单根收编。不承载内容，请勿删除。</td></tr>
           <tr><td><code>launcher_profiles.json.ame483</code></td><td>上一代（ame483）迁移标记。新架构启动检测到它即<b>自动清理</b>，无需手动处理。</td></tr>
+          <tr><td><code>ame495_migrated_archive/</code></td><td>旧容器实例数据（mods / saves 等）自动搬迁时，无法安全合并的冲突数据归档处——绝不覆盖、可救援。含义与排查步骤见<a href="./troubleshooting.html">问题解决</a>。</td></tr>
         </tbody>
       </table>
     </div>

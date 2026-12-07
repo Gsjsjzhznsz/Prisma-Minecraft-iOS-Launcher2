@@ -57,6 +57,7 @@
 #   Task490 轮 = 81 门（+task490 通道收敛门 + selftest 反向门——用户钦定
 #   Task493 轮 = 85 门（task484 门换代 task493：重制版报告收敛轮 D 线十三门新锚 + B11 ame493 两键全表面 + D12 包名 prisma2 全形；+task492 幽灵门补登记两行）
 #   Task494 轮 = 87 门（+task494 容器重托管同源/PDF 余项清偿/安全区·分辨率·泡泡糖/CI 电池入 CI 门 + selftest 反向门；task484 A4 换锚 4 参 fold 保形补齐）
+#   Task495 轮 = 95 门（+task495a/b/c/d 四线四自检 + selftest 反向门——渲染器 dlopen 根治/后端两档/安全区严格权威/分辨率真值/滚动收口/旧容器数据物理迁移/网页文档/PPT 泡泡糖刘海）
 #     「内置只有 MobileGL，插件只有 MobileGlues」：双仓收敛 mobileglues 单
 #     条目 + mobilegl 包双仓退役 + 三代历史包 id 退役集（列表过滤 + 解析链
 #     回落 auto 同一二进制）+ 管理面保形 + dev26xxxx 版本体系留档）
@@ -286,6 +287,18 @@ run_py task492_self scripts/task492_selfcheck.py --selftest
 #   CI gates job + 语法腿白名单 + PPT 泡泡糖页）
 run_py task494     scripts/task494_selfcheck.py
 run_py task494_self scripts/task494_selfcheck.py --selftest
+
+# ★Task495 渲染器插件 dlopen 根治 + 后端两档收敛 + 安全区开关严格权威 +
+#   分辨率真值回显 + 界面可滚动审计收口 + 旧容器实例数据物理迁移 +
+#   网页文档扩充 + PPT 泡泡糖换装与刘海安全区视觉（四线四自检 + selftest 反向门）
+run_py task495a     scripts/task495a_selfcheck.py
+run_py task495a_self scripts/task495a_selfcheck.py --selftest
+run_py task495b     scripts/task495b_selfcheck.py
+run_py task495b_self scripts/task495b_selfcheck.py --selftest
+run_py task495c     scripts/task495c_selfcheck.py
+run_py task495c_self scripts/task495c_selfcheck.py --selftest
+run_py task495d     scripts/task495d_selfcheck.py
+run_py task495d_self scripts/task495d_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"

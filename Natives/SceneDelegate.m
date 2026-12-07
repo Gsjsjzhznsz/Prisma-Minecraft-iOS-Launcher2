@@ -394,6 +394,16 @@ static void AmeFGLogSwapStats(NSString *phase) {
     // Task189：激活时兜底重评估一次内容旋转（willConnect 时场景 bounds 尚未
     // 最终确定、且 didUpdateCoordinateSpace 不保证必有回调的窗口场景）。
     [self ame189_applyLandscapeWindowTransform];
+    // ★Task495-B（用户指令：刘海屏安全区"只有第一次启动的时候会识别机型确
+    //   认开不开启"）：首启机型识别挂载点——本点窗口已创建且经 willConnect
+    //   / 首轮布局，keyWindow.safeAreaInsets 可读；函数幂等（哨兵键
+    //   ame494.notch_initialized 保证仅首次写 video.notch_safe_area），每次
+    //   激活调用的常态开销 = 一次哨兵读。insets 未就绪（全零）时函数内部
+    //   自行延后到下次激活，不猜不落哨兵。
+    {
+        [self.window layoutIfNeeded];   // 强制一轮布局，保证 insets 口径就绪
+        ame495b_notchFirstRunInitIfNeeded();
+    }
     // ★ [FG] 上游 d76301816 同步（Task222）：回前台自愈——切后台/多任务切换
     //   期间，SDL 自建的空 UIWindow 与视图 z 序可能被系统重新抬到宿主窗口之上
     //   （Air Task32「空窗黑盖子」），宿主 CAMetalLayer 被整块盖住即表现为回

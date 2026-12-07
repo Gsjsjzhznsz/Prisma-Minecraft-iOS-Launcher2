@@ -4459,6 +4459,7 @@
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+"ame495.plugin.fallback.body" = "The renderer plugin failed to load; this launch fell back to the built-in Mesa (Zink) renderer. Your plugin choice is kept -- try re-installing the plugin or updating the launcher.";
 
 /* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
 "ame494.notch_safe_area.title" = "노치 및 세이프 에어리어";

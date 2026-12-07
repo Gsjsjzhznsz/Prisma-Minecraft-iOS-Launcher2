@@ -33,6 +33,11 @@ NS_ASSUME_NONNULL_BEGIN
 /// 必须在主线程调用
 - (void)updateFPS:(NSInteger)fps memoryUsageMB:(double)memoryMB;
 
+/// ★Task495-B：推送当前生效分辨率百分比（SurfaceViewController 的实时
+///   真值源：Task255 对账后的 drawable/surface 比例反解；非存储偏好）。
+///   HUD stats 标签追加 "RES: N%" 段并立即重绘；同值幂等不刷。必须主线程。
+- (void)ame495b_updateResolutionPercent:(NSInteger)percent;
+
 /// 从偏好加载持久化的位置
 - (void)restorePositions;
 

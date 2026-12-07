@@ -55,6 +55,18 @@
 - (nullable NSString *)resolveAbsoluteGameDirForProfile:(NSString *)profileName {
     // ★Task473: 全部 mods 落点经 ZL2GamePath 单入口（版本级隔离开 → versions/<vid>/；
     //   否则实例自定义路径 / 主游戏根）——与启动 chdir 同源。
+    // ★Task495-C（mods 目录归属同源校验，注释锚）：审计结论 = 同源，无收敛项——
+    //   ① 本方法与 ensureModsFolderForProfile 的 mods 落点均经
+    //     [ZL2GamePath gameDirForProfile:]（内含 Task494 ame494_healLegacyGameDirPath
+    //     死容器重托管收敛），JavaLauncher 启动 gameDir（JavaLauncher.m:4322 附近
+    //     [ZL2GamePath gameDirForProfile:nil]）同一入口；env 回退分支读
+    //     POJAV_GAME_DIR，其值由 main.m init_setupMultiDir 收口为当前容器单根
+    //     （POJAV_HOME/minecraft），与 gameHome 同值。② ModDependencyResolver.* 仅
+    //     CurseForge/Modrinth 元数据解析，无 mods 路径写入面；整合包链
+    //     ModpackImportService/ModpackExportService 的 modsDir 亦由同一 gameDir
+    //     绝对值派生。∴ FML 扫描的 gameDir/mods 与「模组管理 UI」写入路径恒同根，
+    //     Task495-C 旧容器数据搬迁（main.m ame495_*，搬入当前单根 mods/）后无需
+    //     额外重指。
     return [ZL2GamePath gameDirForProfile:profileName];
 }
 

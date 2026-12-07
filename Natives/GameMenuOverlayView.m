@@ -64,6 +64,12 @@ static const CGFloat kDragThreshold = 10.0;
 @property (nonatomic, assign) CGRect ame334_lastGlassGearFrame;
 @property (nonatomic, assign) CGSize ame334_lastGlassStatsSize;
 @property (nonatomic, assign) BOOL ame334_glassMemoValid;
+// ★Task495-B：当前生效分辨率百分比（SurfaceViewController 实时真值源推送；
+//   -1 = 尚未推送，HUD 暂不显示 RES 段）。观察 Ame495BResolutionTruthChanged
+//   即时更新，不重启会话。
+@property (nonatomic, assign) NSInteger ame495b_resPercent;
+@property (nonatomic, assign) NSInteger ame495b_lastFps;
+@property (nonatomic, assign) double ame495b_lastMemMB;
 
 @end
 
@@ -79,6 +85,11 @@ static NSString * const kAme494NotchSafeAreaPref = @"video.notch_safe_area";
 // ★Task494：设置页开关变更广播（ZL2SettingPages 渲染器页 post；同构
 //   BackgroundUIEffectChanged 字面量通知模式，无 .h 常量依赖）。
 static NSString * const kAme494NotchChangedNotification = @"Ame494NotchSafeAreaChanged";
+// ★Task495-B（问题 2："分辨率在游戏中调整之后，界面仍显示 100%"）：分辨率
+//   实时真值广播（SurfaceViewController 在会话内 apply 完成 / Task255
+//   AUTO-CORRECT / 回前台 / 朝向变化链上 post，object = NSNumber 百分比）。
+//   本悬浮层观察它即时刷新 stats HUD 的 RES 段，不重启会话。
+static NSString * const kAme495BResTruthChangedNotification = @"Ame495BResolutionTruthChanged";
 
 @implementation GameMenuOverlayView
 
@@ -99,6 +110,15 @@ static NSString * const kAme494NotchChangedNotification = @"Ame494NotchSafeAreaC
         if (savedVisible) {
             _statsLabelVisible = [savedVisible boolValue];
         }
+
+        // ★Task495-B：首启机型识别懒兜底（SceneDelegate sceneDidBecomeActive
+        //   为主挂载点；本点幂等兜底覆盖“未经场景激活直接进会话”的宿主形态）。
+        //   哨兵已置位时常态开销 = 一次偏好读。
+        ame495b_notchFirstRunInitIfNeeded();
+        // ★Task495-B：分辨率真值初始未知（-1），宿主 VC 创建后立即推送；
+        //   推送前 HUD 不显示 RES 段（不拿存储偏好假报真值）。
+        _ame495b_resPercent = -1;
+        _ame495b_lastFps = -1;
 
         [self setupMenuButton];
         [self setupStatsLabel];
@@ -151,6 +171,12 @@ static NSString * const kAme494NotchChangedNotification = @"Ame494NotchSafeAreaC
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(ame494_notchPrefChanged:)
                                                  name:kAme494NotchChangedNotification
+                                               object:nil];
+    // ★Task495-B：分辨率实时真值广播 → stats HUD RES 段即时刷新（问题 2：
+    //   会话内调 120% 后 HUD 立即 120%，调回 100% 显示 100%，不重启会话）。
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(ame495b_resTruthChanged:)
+                                                 name:kAme495BResTruthChangedNotification
                                                object:nil];
     // 使用纯 frame 布局（不用 auto layout），因为按钮位置通过 center 手动设置并持久化
     // 不设置 translatesAutoresizingMaskIntoConstraints = NO，保持默认 YES，避免无约束导致 frame 不确定
@@ -355,45 +381,52 @@ static NSString * const kAme494NotchChangedNotification = @"Ame494NotchSafeAreaC
 - (BOOL)isDocked { return ame227_g_docked; }
 - (BOOL)dockedLeft { return ame227_g_dockedLeft; }
 
-#pragma mark - ★Task494：刘海屏安全区（悬浮簇默认位/钳位边界）
+#pragma mark - ★Task494/495-B：刘海屏安全区（悬浮簇默认位/钳位边界）
 
-/// ★Task494（用户指令：自动识别刘海屏机型，设置安全区）：悬浮簇生效安全区。
-///   判定源 = keyWindow.safeAreaInsets（ScreenUtils 复用；无刘海机型 insets
-///   全零 = 返回零 inset，行为与旧版逐字节一致——自动识别的本体就是
-///   insets 本身，无需机型表）。开关 video.notch_safe_area（默认 YES，
-///   PLPreferences 已注册）关闭时恒零 inset = 恢复贴边布局。
-///   方向口径（用户 spec）：横屏按朝向取左右（刘海在侧边；对应方向 inset
-///   计入默认位与钳位，另一侧为零）、竖屏取上下。不碰游戏画面 frame、
-///   不改 control.control_safe_area 虚拟按键机制。
+/// ★Task495-B（用户指令："刘海屏安全区应该是开启就必须有，关闭就必须没有，
+///   只有第一次启动的时候会识别机型确认开不开启"）：悬浮簇生效安全区——
+///   开关即运行期唯一权威，两分支零机型判定：
+///   · pref=NO → 恒 UIEdgeInsetsZero（强制全零 inset = 贴边布局，所有消费
+///     点默认位/钳位/dock 边逐字节回到旧版行为）；
+///   · pref=YES → 原样应用 keyWindow.safeAreaInsets（四边全量计入）。
+///   相对 Task494 的两处语义修正：
+///   ① 删除"raw 全零 → 恒零"短路——那是无刘海机型上"开=没效果"病灶的
+///     消费面形态（正确性由首启识别保证：无刘海机型初始 NO，见 Launcher
+///     Preferences ame495b_notchFirstRunInitIfNeeded）；pref=YES 时系统给
+///     什么就应用什么，不再有静默归零支路。
+///   ② 删除横竖屏轴映射（Task494 "横屏取左右/竖屏取上下"）——本 App 强制
+///     横屏 + Task189 窗口旋转垫片下，safeAreaInsets 的报告轴形与视觉朝向
+///     可能不同构（场景竖向报告 top、视觉横向需要 left/right），按轴裁剪
+///     会把真实 insets 裁成全零 = "开=必须有安全区"违约的第二形态。四边
+///     全量计入对悬浮簇钳位只会更安全（非刘海侧多为 0/20pt 小边距）。
 - (UIEdgeInsets)ame494_effectiveSafeAreaInsets {
-    if (!getPrefBool(kAme494NotchSafeAreaPref)) return UIEdgeInsetsZero;   // 开关关闭 = 贴边原样
-    UIEdgeInsets ame494_raw = [ScreenUtils safeAreaInsets];   // keyWindow.safeAreaInsets（iOS<11 全零）
-    if (UIEdgeInsetsEqualToEdgeInsets(ame494_raw, UIEdgeInsetsZero)) return UIEdgeInsetsZero;   // 无刘海/无窗口
-    if ([ScreenUtils isLandscape]) {
-        // 横屏：刘海/灵动岛在左右侧边，按朝向取对应方向（布局全屏横铺时
-        // 上側 inset 恒 0，Home 条不影响悬浮件默认位，口径从用户 spec）
-        return UIEdgeInsetsMake(0.0, ame494_raw.left, 0.0, ame494_raw.right);
-    }
-    // 竖屏（含 iPad 自由窗竖形窗）：刘海上側 + Home 指示条下側
-    return UIEdgeInsetsMake(ame494_raw.top, 0.0, ame494_raw.bottom, 0.0);
+    if (!getPrefBool(kAme494NotchSafeAreaPref)) return UIEdgeInsetsZero;   // ★Task495-B：关 = 强制全零（贴边原样，无任何机型补偿）
+    return [ScreenUtils safeAreaInsets];   // ★Task495-B：开 = 系统安全区原样生效（keyWindow；iOS<11 全零）
 }
 
-/// ★Task494：生效面取证日志锚（每会话至多一次，防逐帧刷屏；insets 与
-///   当时开关值一并落盘，供装机对账 "insets 全零但 pref=1" = 无刘海机型）。
+/// ★Task494 → ★Task495-B：生效面取证日志锚（每会话至多一次，防逐帧刷屏）。
+///   495-B 扩展字段：sysInsets（原始系统值）、firstRunInit（本会话是否执行
+///   过首启机型识别）、device（机型名）——直接判读 "pref=1 insets=0" 类
+///   状态组合是机型事实还是配置漂移。
 - (void)ame494_logAppliedOnceIfNeeded:(UIEdgeInsets)ame494_sa {
     static BOOL ame494_logged = NO;
     if (ame494_logged) return;
     ame494_logged = YES;
-    NSLog(@"[Task494] notch safe area applied insets=(t=%.1f,l=%.1f,b=%.1f,r=%.1f) (pref=%d)",
+    UIEdgeInsets ame495b_sys = [ScreenUtils safeAreaInsets];
+    NSLog(@"[Task495-B] notch pref=%d insets=(t=%.1f,l=%.1f,b=%.1f,r=%.1f) sysInsets=(t=%.1f,l=%.1f,b=%.1f,r=%.1f) firstRunInit=%d device=%@",
+          getPrefBool(kAme494NotchSafeAreaPref) ? 1 : 0,
           ame494_sa.top, ame494_sa.left, ame494_sa.bottom, ame494_sa.right,
-          getPrefBool(kAme494NotchSafeAreaPref) ? 1 : 0);
+          ame495b_sys.top, ame495b_sys.left, ame495b_sys.bottom, ame495b_sys.right,
+          ame495b_notchFirstRunRanThisSession() ? 1 : 0,
+          getDeviceMarketingName());
 }
 
-/// ★Task494：设置页开关变更收口——按新开关重铺：restorePositions 重放
-///   保存的百分比位（自定义位置不强改）+ dock 边缘/字幕钳位/屏幕钳位
-///   全链随新 inset 收紧（开启）或放开（关闭，零 inset = 旧版行为）。
+/// ★Task494 → ★Task495-B：设置页开关变更收口——按新开关重铺：restore
+///   Positions 重放保存的百分比位（自定义位置不强改）+ dock 边缘/字幕钳位/
+///   屏幕钳位全链随新 inset 收紧（开启）或放开（关闭，恒零 = 旧版行为）。
+///   广播到达即时重排，不重启会话。
 - (void)ame494_notchPrefChanged:(NSNotification *)note {
-    NSLog(@"[Task494] notch pref changed -> %@ (overlay relayout)",
+    NSLog(@"[Task495-B] notch pref changed -> %@ (overlay relayout, no session restart)",
           [note.object isKindOfClass:[NSNumber class]] ? [note.object stringValue] : @"?");
     [self restorePositions];   // 尾部自带 clampViewsToScreen
 }
@@ -784,13 +817,57 @@ static NSString * const kAme494NotchChangedNotification = @"Ame494NotchSafeAreaC
     self.statsLabelVisible = !self.statsLabelVisible;
 }
 
+#pragma mark - ★Task495-B：分辨率实时真值 HUD（问题 2）
+
+/// ★Task495-B：宿主（SurfaceViewController）推送当前生效分辨率百分比
+///   （Task255 对账后的 drawable/surface 真值反解）。幂等；同值不重绘。
+///   线程安全：非主线程调用自动转派主队列（HUD 是纯 UI 件）。
+- (void)ame495b_updateResolutionPercent:(NSInteger)percent {
+    if (![NSThread isMainThread]) {
+        NSInteger ame495b_pct = percent;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self ame495b_updateResolutionPercent:ame495b_pct];
+        });
+        return;
+    }
+    if (percent <= 0) return;
+    BOOL ame495b_changed = (percent != self.ame495b_resPercent);
+    self.ame495b_resPercent = percent;
+    if (ame495b_changed) {
+        NSLog(@"[Task495-B] HUD resolution percent -> %ld%%", (long)percent);
+        [self ame495b_renderStatsText];   // 立即重绘（不寄望下一秒的 stats tick）
+    }
+}
+
+/// ★Task495-B：真值广播到达（通知）——即时刷新 HUD RES 段。
+- (void)ame495b_resTruthChanged:(NSNotification *)note {
+    if (![note.object isKindOfClass:[NSNumber class]]) return;
+    [self ame495b_updateResolutionPercent:[note.object integerValue]];
+}
+
+/// ★Task495-B：stats HUD 文本单点渲染（FPS | MEM | RES 三段；RES 段仅在
+///   宿主推送过真值后出现）。
+- (void)ame495b_renderStatsText {
+    if (self.ame495b_lastFps >= 0 && self.ame495b_resPercent > 0) {
+        self.statsLabel.text = [NSString stringWithFormat:@"FPS: %ld | MEM: %.0fMB | RES: %ld%%",
+                                (long)self.ame495b_lastFps, self.ame495b_lastMemMB,
+                                (long)self.ame495b_resPercent];
+    } else if (self.ame495b_lastFps >= 0) {
+        self.statsLabel.text = [NSString stringWithFormat:@"FPS: %ld | MEM: %.0fMB",
+                                (long)self.ame495b_lastFps, self.ame495b_lastMemMB];
+    }
+}
+
 - (void)updateFPS:(NSInteger)fps memoryUsageMB:(double)memoryMB {
     // 在主线程更新（参照 FCL/ZL2 由游戏循环驱动）
     // 使用 dispatch_async 避免阻塞调用方
     dispatch_async(dispatch_get_main_queue(), ^{
         if (fps >= 0) {
-            self.statsLabel.text = [NSString stringWithFormat:@"FPS: %ld | MEM: %.0fMB",
-                                    (long)fps, memoryMB];
+            // ★Task495-B：缓存最近读数 + RES 段单点渲染（真值推送/广播到达
+            //   时无需等下一秒 tick 即可重绘同文本）。
+            self.ame495b_lastFps = fps;
+            self.ame495b_lastMemMB = memoryMB;
+            [self ame495b_renderStatsText];
         }
     });
 }

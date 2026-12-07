@@ -40,6 +40,13 @@
       安装器只解析 zip <b>根目录</b>下的 <code>manifest.json</code>。如果你的包多了一层同名目录
       包裹（<code>my-renderer/manifest.json</code>），将无法识别。打包时请直接在内容物根部压缩。
     </div>
+    <div class="callout info">
+      <b>📎 单文件插件形态（官方 zink26 档即范例）</b><br>
+      官方 <code>zink26</code> 档位（Zink 26.3.1）就是<b>单文件插件</b>的最小形态：zip 内只有
+      <code>manifest.json</code> + 一个渲染器本体 dylib（<code>libOSMesa26.dylib</code>），
+      没有附加资源、没有 <code>driver.json</code>——「一个 dylib + 一份清单」即构成完整可安装的渲染器插件。
+      自制插件如无特殊初始化需求，建议同样保持单文件形态：安装器处理路径最少、故障面最小。
+    </div>
 
     <h2>二、manifest.json 字段表</h2>
     <p>每个字段都经过安装器强校验，任一不满足即拒绝安装：</p>
@@ -123,10 +130,27 @@
       同 <code>id</code> 重复安装按升级处理：新版本号覆盖旧文件；版本号未变则提示已是当前版本。
       卸载即删除该目录，不影响内置渲染器与其他插件。
     </p>
-    <div class="callout info">
-      <b>🛡️ 装载失败自动回退</b><br>
-      渲染器插件装载失败时（例如 dylib 架构不符、依赖缺失），启动器会<b>自动回退到内置
-      MobileGL 渲染器</b>并弹窗提示。这是保护机制而非 bug——游戏不会因为插件损坏而无法启动。
+    <h3>装载失败自动回退内置 Mesa25</h3>
+    <p>
+      渲染器插件<b>装载失败</b>时（dylib 架构不符、依赖缺失、签名异常等），启动器
+      <b>自动回退到内置 Mesa25（Mesa 25.0.7）渲染链</b>继续启动游戏，并弹窗提示回退发生了——
+      <b>会话不崩、存档与数据不受影响</b>，这是保护机制而非 bug。日志关键字逐条解读：
+    </p>
+    <div class="tbl-wrap">
+      <table class="md">
+        <thead><tr><th>日志关键字（latestlog.txt）</th><th>含义</th></tr></thead>
+        <tbody>
+          <tr><td><code>renderer plugin installed</code></td><td>插件安装落位成功（zip 校验 + 解包完成）。缺失 = 问题在安装层，先重装插件。</td></tr>
+          <tr><td><code>plugin session</code></td><td>本次会话装载插件渲染器的链路日志（解析插件、拼接 dylib 加载路径）。</td></tr>
+          <tr><td><code>UnsatisfiedLinkError</code></td><td>Java 侧加载原生库失败——dylib 架构 / 依赖 / 签名问题，插件本体未被系统加载器接受。</td></tr>
+          <tr><td><code>error = null</code></td><td>dlopen 层未报出具体错误串：装载失败但系统没给原因，多为安装校验 / 路径解析层问题。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout tip">
+      <b>🔧 回退后的恢复步骤</b><br>
+      ① 删除该渲染器插件；② 从官方仓库重新一键安装（核对 sha256 与仓库一致）；③ 重启启动器再选用该档；
+      ④ 反复回退带 latestlog.txt 反馈（对照上表关键字定位层别），或在对应条目下开 issue 附日志。
     </div>
 
     <h2>五、官方仓库 index.json 登记</h2>

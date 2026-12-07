@@ -509,6 +509,9 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
 @property (nonatomic, strong) ZL2SettingRowList *rendererRow;
 @property (nonatomic, strong) ZL2SettingRowSlider *resolutionRow;
 @property (nonatomic, strong) ZL2SettingRowSwitch *fullscreenRow;
+// ★Task495-B：真值广播观察者武装旗标（ame_rebuildGroups 会重跑 ame_build-
+//   Groups，防重复注册导致的多次回调）。
+@property (nonatomic, assign) BOOL ame495b_observersArmed;
 @end
 
 @implementation ZL2RendererSettingsPage
@@ -583,6 +586,23 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
         setPrefFloat(@"video.resolution", (float)value);
     };
     self.resolutionRow = resolutionRow;
+    // ★Task495-B（问题 2："分辨率在游戏中调整之后，界面仍显示 100%"）：
+    //   本页是 ZL2SettingsViewController 懒建缓存页（childCache 常驻），
+    //   构建后回显靠广播刷新而非重建。游戏内浮动菜单调节（写 profile +
+    //   video.resolution，ame328/338 会话内生效）与 Task255 AUTO-CORRECT
+    //   收敛后都会广播 Ame495BResolutionTruthChanged（object=NSNumber 真值
+    //   百分比，内置变更检测去重）；本行走 ame_setValue: 程序赋值路径
+    //   （不触发 onValueChanged，无回写环路），异步主线程消费（广播可能
+    //   来自会话线程）。真值 = Task255 对账后的呈现面比例，请求值与实际
+    //   呈现脱节时回显以真值为准（诚实口径）。观察者仅武装一次（ame_rebuild
+    //   Groups 重跑 ame_buildGroups 不重复注册）。
+    if (!self.ame495b_observersArmed) {
+        self.ame495b_observersArmed = YES;
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(ame495b_resTruthChanged:)
+                                                     name:@"Ame495BResolutionTruthChanged"
+                                                   object:nil];
+    }
 
     // 全屏输出（外接显示器；video.fullscreen_airplay 出厂默认 YES）
     id fullscreenRaw = getPrefObject(@"video.fullscreen_airplay");
@@ -610,11 +630,19 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
     ZL2SettingRowSwitch *ame494_notchRow =
         [[ZL2SettingRowSwitch alloc] initWithTitle:@"" subtitle:nil];
     ame494_notchRow.title = localize(@"ame494.notch_safe_area.title", @"刘海屏安全区");
+    // ★Task495-B：副题语义更新（“开关是运行期唯一权威；仅首次启动识别机型”
+    //   ——旧文案“自动识别刘海屏机型”描述的是机型判定主导的旧语义）。
+    //   zh-Hans/en 两表同步改 ame494.notch_safe_area.detail，其余 52 表旧
+    //   文案按本轮约定保留不动。
     ame494_notchRow.subtitle = localize(@"ame494.notch_safe_area.detail",
-        @"自动识别刘海屏机型，为悬浮菜单与游戏控件预留安全区；关闭后恢复贴边布局");
+        @"开启时悬浮菜单避开刘海/灵动岛安全区，关闭则完全贴边；仅首次启动识别机型定初始值，之后以本开关为准");
     id ame494_notchRaw = getPrefObject(@"video.notch_safe_area");
     [ame494_notchRow ame_setOn:ame494_notchRaw ? [ame494_notchRaw boolValue] : YES];
     ame494_notchRow.onToggle = ^(BOOL on) {
+        // ★Task495-B：用户拨动开关 = 显式意图，同帧落首启识别哨兵——
+        //   此后 ame495b_notchFirstRunInitIfNeeded 永不再跑（含本轮新装机
+        //   “拨开关先于 scene 激活识别”的极端时序：用户意图压过机型判定）。
+        setPrefBool(@"ame494.notch_initialized", YES);
         setPrefBool(@"video.notch_safe_area", on);
         // 注册缺失防线（理论不可达：默认表已注册）——诚实落日志不假报成功。
         //   ★Task494-r1（CI 修复，run 47830418069 ZL2SettingPages.m:618 invalid
@@ -723,16 +751,26 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
 
     // ── ★ Task344 旧设置全量迁移：MobileGL 高级九项 ──
     ZL2SettingCardGroup *mgGroup = [[ZL2SettingCardGroup alloc] init];
-    // 渲染后端（getRendererFamilyKeys/Names 与旧页同取值域）
-    NSArray<NSString *> *familyKeys = getRendererFamilyKeys();
-    NSArray<NSString *> *familyNames = getRendererFamilyNames();
+    // ★Task495-B（用户指令）：后端选项收敛为 DirectVulkan / DirectGLES 两项
+    //   （原 getRendererFamilyKeys/Names 三项 mobilegl/gles/mithril 挑行退役）。
+    //   · 键 = 新 canonical 存储值（直接落 mobileglues.renderer_backend，
+    //     消费侧 ame142_effective_backend_key 经 ame495_normalizeRendererBackend
+    //     同时接受新旧名）；
+    //   · 选项名 = 上游后端产品名原文直显（专有名词，零新增 i18n 键）；
+    //   · 读取回显经共享规范化器（auto/vulkan/gles/迁移期物理键 → canonical，
+    //     大小写不敏感；未设/未知 → 默认 DirectVulkan——与 ame142 解析链
+    //     缺省 libMobileGL.dylib=Vulkan 直连逐字对齐）；存量旧值存储层
+    //     原样保留（不丢用户旧值），仅显示/新写走 canonical。
+    NSArray<NSString *> *familyKeys = @[@"DirectVulkan", @"DirectGLES"];
+    NSArray<NSString *> *familyNames = @[@"DirectVulkan", @"DirectGLES"];
     ZL2SettingRowList *backendRow =
         [[ZL2SettingRowList alloc] initWithTitle:@"" subtitle:nil
                                  options:familyNames optionKeys:familyKeys];
     backendRow.title = localize(@"preference.title.renderer_backend", nil);
     backendRow.subtitle = localize(@"preference.detail.renderer_backend", nil);
-    [backendRow ame_reloadSelectedIndex:(NSInteger)[familyKeys indexOfObject:
-        ame_pages_stringOr(getPrefObject(@"mobileglues.renderer_backend"), @"auto")]];
+    NSString *ame495_canon = ame495_normalizeRendererBackend(
+        getPrefObject(@"mobileglues.renderer_backend")) ?: @"DirectVulkan";
+    [backendRow ame_reloadSelectedIndex:(NSInteger)[familyKeys indexOfObject:ame495_canon]];
     backendRow.onSelect = ^(NSInteger index) {
         if (index < 0 || (NSUInteger)index >= familyKeys.count) return;
         setPrefString(@"mobileglues.renderer_backend", familyKeys[index]);
@@ -861,6 +899,20 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
     // Task344：新行族（FSR/MobileGL）一并随切轨刷新——全量重建最简一致
     //（rendererRow/resolutionRow/fullscreenRow 在 ame_buildGroups 内重读重挂）
     [self ame_rebuildGroups];
+}
+
+// ★Task495-B（问题 2）：分辨率行回显跟随实时真值广播——ame_setValue: 为
+//   程序赋值路径（ZL2SettingRowSlider 契约：不触发 onValueChanged，无回写
+//   环路）。滑条域 25-150，ame_setValue 自带 clamp；越域真值（理论不可达，
+//   出厂/菜单档均在域内）按最近合法档回显。
+- (void)ame495b_resTruthChanged:(NSNotification *)note {
+    if (![note.object isKindOfClass:[NSNumber class]]) return;
+    NSInteger ame495b_pct = [note.object integerValue];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!self.resolutionRow) return;   // 页面已卸载/未构建（懒建缓存页）
+        [self.resolutionRow ame_setValue:ame495b_pct];
+        NSLog(@"[Task495-B] settings resolution row echo -> %ld%%", (long)ame495b_pct);
+    });
 }
 
 @end

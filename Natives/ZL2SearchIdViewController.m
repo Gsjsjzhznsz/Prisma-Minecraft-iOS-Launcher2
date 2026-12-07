@@ -84,12 +84,57 @@ static UIImage *ZL2SIDSystemImage(NSString *name, NSString *fallback) {
     return image;
 }
 
+// ★Task495-B 防溢出审计（问题 3："各个界面的屏幕尺寸要么自适应要么可以上下
+//   滑动"）——主要页面滚动/自适应容器结论清单（本文件为唯一"需修"项）：
+//   · ZL2SettingPages（全部设置子页）      已有：ZL2SettingPage.viewDidLoad
+//                                          scrollView（锚 436 行）+ 组卡栈
+//   · ZL2HomeViewController（主页/版本卡）  已有：主页网格 UICollectionView +
+//                                          菜单面板竖向 menuScrollView
+//   · ZL2RendererRepoViewController        已有：UITableView（仓库列表）
+//   · ZL2PluginRepoViewController /        已有：UITableView（仓库/管理列表）+
+//     ZL2PluginListViewController /            ZL2PluginDetailViewController 表单
+//     ZL2PluginDetailViewController
+//   · ZL2VersionPages 家族（Overview/Mods/ 已有：ZL2VersionPageBase
+//     Saves/Packs/Screenshots/Servers/        ameV13_installContentSkeleton
+//     Config/PLComponentsPage/               scrollView + 内容列）
+//     ZL2ComponentVersionListPage
+//   · ZL2VersionsViewController /          已有：scrollView（版本卡列）/
+//     ZL2VersionListPage /                     UITableView（版本列表）
+//     ZL2VersionDetailViewController /         scrollView（详情）/ chips+table
+//     ZL2GameDownloadViewController /          （chipsScroll 横滑 + 列表）
+//     ZL2DownloadViewController                左轨 railScroll + 子页自滚
+//   · MultiplayerViewController（多人页）   已有：UITableView（inset grouped）
+//   · TerracottaViewController             已有：scrollView + mainStack
+//   · 文件/存档页 FileListViewController   已有：self.tableView（文件列表）；
+//     （存档管理走 ZL2VersionSavesPage）       存档页走骨架 scrollView
+//   · ZL2AccountsViewController /          已有：scrollView（账号卡/DataExport/
+//     DataExportViewController /              陀螺仪调参/主题自定义 sheet/资源
+//     ZL2GyroTunerViewController /            搜索表/图片查看器缩放滚动）
+//     ZL2ThemeCustomSheet /
+//     ZL2AssetSearchViewController /
+//     ZL2V13ImageViewer
+//   · ZL2SearchIdViewController（搜索ID页）【需修】——见下方 resultScroll：
+//     结果卡原仅顶部钉输入框、卡底被内容撑高且无任何钉到视图的约束，
+//     横屏锁定布局（可视高 ~320-440pt）下卡尾段溢出屏外无法触达。
+//   实施范围收敛在"防溢出"目标内：仅对需修页把内容包进竖向 UIScrollView
+//   （或自适应压缩布局），不重写页面骨架、不改 MD3 风格与导航结构。
+
 @interface ZL2SearchIdViewController () <UITextFieldDelegate>
 @property (nonatomic, strong) UITextField *idField;
 @property (nonatomic, strong) NSMutableArray<UIControl *> *platformChips;
 @property (nonatomic, strong) NSMutableArray<UILabel *> *platformChipLabels;
 @property (nonatomic, assign) NSInteger platform;   // 1 = Modrinth / 2 = CurseForge
 @property (nonatomic, strong) UIControl *searchButton;
+
+// ★Task495-B（问题 3："各个界面的屏幕尺寸要么自适应要么可以上下滑动"）：
+//   结果区竖向滚动容器。本页原为横屏锁定布局下唯一无滚动容器的主页面：
+//   _resultCard 仅顶部钉输入框、底部只被自身内容撑高（卡底无任何钉到
+//   视图的约束），横屏 iPhone/小窗高度 ~320-440pt 时，图标行+描述+标签
+//   + 96pt 截图条 + 三颗 40-44pt 动作钮的内容高远超可视区，卡底部溢出
+//   屏外且无法触达（Task432 追加动作列后更甚）。修复 = 结果区包进竖向
+//   UIScrollView（ZL2VersionPageBase ameV13_installContentSkeleton 同款
+//   口径：contentLayoutGuide 四边 + 宽度钉 frame，MD3 风格/导航结构不动）。
+@property (nonatomic, strong) UIScrollView *resultScroll;   // ★Task495-B：结果区竖向滚动
 
 @property (nonatomic, strong) UIView *resultCard;
 @property (nonatomic, strong) UIImageView *iconView;
@@ -214,12 +259,23 @@ static UIImage *ZL2SIDSystemImage(NSString *name, NSString *fallback) {
     [self.view addSubview:_searchButton];
 
     // 结果卡（ZL2 ResultProjectLayout 简化：图标 + 标题/作者 + 描述 + 统计 + 标签）
+    // ★Task495-B：卡本体改挂进结果区竖向滚动容器（_resultScroll），卡自身
+    //   几何/样式/MD3 语义零改动（防溢出改造只动宿主层级，不重写骨架）。
     _resultCard = [[UIView alloc] init];
     _resultCard.backgroundColor = [ZL2Theme surfaceBright];
     _resultCard.layer.cornerRadius = [ZL2Theme radiusL];
     _resultCard.translatesAutoresizingMaskIntoConstraints = NO;
     _resultCard.hidden = YES;
-    [self.view addSubview:_resultCard];
+
+    // ★Task495-B：竖向滚动容器——占满输入行以下全部可视区；短内容不滚动
+    //   （contentLG.bottom ≥ 卡底 + 12 = 空态时内容列顶部对齐、不强行拉伸）。
+    _resultScroll = [[UIScrollView alloc] init];
+    _resultScroll.backgroundColor = [UIColor clearColor];
+    _resultScroll.alwaysBounceVertical = YES;
+    _resultScroll.showsVerticalScrollIndicator = YES;
+    _resultScroll.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:_resultScroll];
+    [_resultScroll addSubview:_resultCard];
 
     _iconView = [[UIImageView alloc] init];
     _iconView.contentMode = UIViewContentModeScaleAspectFit;
@@ -457,9 +513,18 @@ static UIImage *ZL2SIDSystemImage(NSString *name, NSString *fallback) {
         [searchLabel.centerXAnchor constraintEqualToAnchor:_searchButton.centerXAnchor],
         [searchLabel.centerYAnchor constraintEqualToAnchor:_searchButton.centerYAnchor],
 
-        [_resultCard.topAnchor constraintEqualToAnchor:_idField.bottomAnchor constant:16],
-        [_resultCard.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:16],
-        [_resultCard.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-16],
+        [_resultScroll.topAnchor constraintEqualToAnchor:_idField.bottomAnchor constant:16],
+        [_resultScroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:16],
+        [_resultScroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-16],
+        [_resultScroll.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
+        // ★Task495-B：滚动内容口径（ZL2VersionPageBase 骨架同款）——卡顶/
+        //   卡侧钉 contentLayoutGuide、卡底 ≥ contentLG.bottom（短内容不滚），
+        //   卡宽 = 滚动区可视宽（内容高度全由卡自身撑出）。
+        [_resultCard.topAnchor constraintEqualToAnchor:_resultScroll.contentLayoutGuide.topAnchor],
+        [_resultCard.leadingAnchor constraintEqualToAnchor:_resultScroll.contentLayoutGuide.leadingAnchor],
+        [_resultCard.trailingAnchor constraintEqualToAnchor:_resultScroll.contentLayoutGuide.trailingAnchor],
+        [_resultScroll.contentLayoutGuide.bottomAnchor constraintGreaterThanOrEqualToAnchor:_resultCard.bottomAnchor constant:12],
+        [_resultCard.widthAnchor constraintEqualToAnchor:_resultScroll.frameLayoutGuide.widthAnchor],
 
         [_iconView.topAnchor constraintEqualToAnchor:cardLG.topAnchor constant:12],
         [_iconView.leadingAnchor constraintEqualToAnchor:cardLG.leadingAnchor],

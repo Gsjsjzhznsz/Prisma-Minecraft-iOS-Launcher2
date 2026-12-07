@@ -30,7 +30,7 @@ C 线（会话链保形 + 内置不替换语义执法）：
      三消费点 libOSMesa 前缀分支——零启动器改动面实锚）
   C3 mobileglues 条目双仓保形（Task490 单条目终态不被 zink26 上架破坏）
 D 线（代际）：
-  D1 BuildTag = Task494 · 2026-12-07
+  D1 BuildTag = Task495 · 2026-12-07
 用法: python3 scripts/task492_selfcheck.py [--selftest]
 """
 import hashlib
@@ -187,8 +187,8 @@ def main():
     # ── D 线：代际 ──
     print('══ D 线：代际 ══')
     tag = rd('Natives/BuildTag.h')
-    check('D1 BuildTag 代际 = Task494 · 2026-12-07',
-          'Task494 · 2026-12-07' in tag and 'Task491 · 2026-12-06' not in tag,
+    check('D1 BuildTag 代际 = Task495 · 2026-12-07',
+          'Task495 · 2026-12-07' in tag and 'Task491 · 2026-12-06' not in tag,
           'BuildTag 未进代')
 
     print()

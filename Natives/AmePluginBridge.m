@@ -399,6 +399,10 @@ static const NSUInteger ame317_storageMaxBytes = 4 * 1024 * 1024;
     NSString *backend = nil;
     id be = getPrefObject(@"mobileglues.renderer_backend");
     if ([be isKindOfClass:[NSString class]]) backend = be;
+    // ★Task495-B：读取回显走共享规范化器（旧名 auto/vulkan/gles/迁移期
+    //   物理键 → canonical DirectVulkan/DirectGLES；未设/未知原样透传，
+    //   消费侧同时接受旧名与新名）。
+    backend = ame495_normalizeRendererBackend(backend) ?: backend;
     return @{
         @"renderer": profileRenderer,
         @"backend": backend ?: [NSNull null],
@@ -432,19 +436,26 @@ static const NSUInteger ame317_storageMaxBytes = 4 * 1024 * 1024;
         }];
     }
 
-    // 后端层：mg 家族三键白名单（utils.h 宏，编译期定死）
+    // 后端层：★Task495-B 新旧名同收——canonical 键（DirectVulkan/DirectGLES）
+    // 与旧名（auto/vulkan/gles，大小写不敏感）经 ame495_normalizeRendererBackend
+    // 规范化后落库 canonical；迁移期旧物理键不在映射内的（libmithril.dylib）
+    // 原样直存（旧语义保形）；其余值拒绝（防写入不存在后端的值致黑屏）。
     NSString *backend = [self ame317_string:cfg[@"backend"]];
     if (backend) {
+        NSString *ame495_canon = ame495_normalizeRendererBackend(backend);
         NSArray *family = @[
             @RENDERER_NAME_MOBILEGL,
             @RENDERER_NAME_MOBILEGL_GLES,
             @RENDERER_NAME_MITHRIL,
         ];
-        if (![family containsObject:backend]) {
+        if (ame495_canon) {
+            setPrefString(@"mobileglues.renderer_backend", ame495_canon);
+        } else if ([family containsObject:backend]) {
+            setPrefString(@"mobileglues.renderer_backend", backend);
+        } else {
             [self ame317_rejectValue:backend];
             return NO;
         }
-        setPrefString(@"mobileglues.renderer_backend", backend);
     }
     return (renderer != nil) || (backend != nil);
 }

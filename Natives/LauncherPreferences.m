@@ -8,6 +8,7 @@
 #import "NMToast.h"    // Task138: 渲染器 dylib 缺失回退的用户提示
 #import "AmeTheme.h"   // ★ 7.0-UI-5c：Fluent 设计令牌（颜色/字体单一事实源）
 #import "UIKit+hook.h"
+#import "ScreenUtils.h"   // ★Task495-B：首启刘海机型识别读 keyWindow.safeAreaInsets
 #import <CoreFoundation/CoreFoundation.h>
 
 static PLPreferences* pref;
@@ -146,6 +147,61 @@ void migrateDefaultControlPref(void) {
         NSLog(@"[Preferences] Task77 migrated default control layout: default.json -> custom.json");
     }
     setPrefObject(@"control.default_ctrl_migrated_custom", @YES);
+}
+
+#pragma mark ★Task495-B 刘海屏安全区首启机型识别
+
+// ★Task495-B：本会话是否实际执行过识别（日志取证面，见 .h 声明）。
+static BOOL g_ame495b_notchFirstRunRanThisSession = NO;
+
+BOOL ame495b_notchFirstRunRanThisSession(void) {
+    return g_ame495b_notchFirstRunRanThisSession;
+}
+
+/// ★Task495-B（用户指令："刘海屏安全区应该是开启就必须有，关闭就必须没有，
+/// 只有第一次启动的时候会识别机型确认开不开启"）：首启机型识别，把
+/// video.notch_safe_area 的出厂初始值定死，之后开关即运行期唯一权威。
+///
+/// 语义重构背景（Task494 旧实现病历）：出厂默认 @YES 恒定生效 + 消费点
+/// ame494_effectiveSafeAreaInsets 对"无刘海机型 raw insets 全零"再判一次
+/// ——无刘海 iPad 上出现日志 "notch safe area applied insets=(0,0,0,0)
+/// (pref=1)"，用户观感"开=没效果=错"。新链路：首启识别机型 → 无刘海机型
+/// 初始 NO（日志 pref=0 与零 insets 自洽）；有刘海机型初始 YES。识别只做
+/// 这一次（哨兵 ame494.notch_initialized），用户此后改开关永不被覆盖。
+///
+/// 刘海/灵动岛判定（方向无关口径）：任一横向 inset（top/left/right）> 30pt
+/// 或 bottom > 30pt。实测域：刘海机型竖屏 top 44-59、横屏 left/right
+/// 44-59、Home 条 bottom 33-34；非刘海 iPhone 状态栏 20 / 无 Home 条
+/// bottom 0；iPad 状态栏 20-24 / Home 条 20——阈值 30 两侧分界干净。
+/// 不复用 ScreenUtils.hasNotch（safeAreaTop > 20 单轴竖屏口径）：本 App
+/// 强制横屏 + Task189 窗口旋转垫片下 safeAreaTop 常为 0（刘海 inset 落在
+/// left/right 或 bottom），竖屏口径会把刘海机型整体误判为无刘海。
+///
+/// 就绪闸：keyWindow insets 全零 = 窗口尚未布局（启动极早期）或极端无窗
+/// ——启动器内状态栏/Home 条恒可见，任意真机就绪后至少有一侧 ≥ 20pt，
+/// 不会永远全零。此时本轮不落哨兵、不猜，等下一次 scene 激活重试。
+void ame495b_notchFirstRunInitIfNeeded(void) {
+    if ([getPrefObject(@"ame494.notch_initialized") boolValue]) return;   // 哨兵已置位：只识别一次
+
+    UIEdgeInsets ame495b_sa = [ScreenUtils safeAreaInsets];
+    if (UIEdgeInsetsEqualToEdgeInsets(ame495b_sa, UIEdgeInsetsZero)) {
+        NSLog(@"[Task495-B] notch first-run init deferred (keyWindow insets all-zero -- window not laid out yet; will retry next activation)");
+        return;
+    }
+
+    CGFloat ame495b_lateralMax = MAX(MAX(ame495b_sa.top, ame495b_sa.left), ame495b_sa.right);
+    BOOL ame495b_hasNotch = (ame495b_lateralMax > 30.0) || (ame495b_sa.bottom > 30.0);
+
+    // 机型识别 → 出厂初始值一次性写定。注意：识别本身不受现有值影响
+    //（存量升级装机的 video.notch_safe_area 会被本次识别覆盖一次——这正是
+    // 用户指认的病灶态 "无刘海 pref=1" 的清空路径；此后哨兵保护不再重跑）。
+    setPrefBool(@"video.notch_safe_area", ame495b_hasNotch);
+    setPrefBool(@"ame494.notch_initialized", YES);
+    g_ame495b_notchFirstRunRanThisSession = YES;
+    NSLog(@"[Task495-B] notch first-run init: device=%@ pad=%d sysInsets=(t=%.1f,l=%.1f,b=%.1f,r=%.1f) -> video.notch_safe_area=%d (marker ame494.notch_initialized=1, one-time)",
+          getDeviceMarketingName(), [ScreenUtils isPad] ? 1 : 0,
+          ame495b_sa.top, ame495b_sa.left, ame495b_sa.bottom, ame495b_sa.right,
+          ame495b_hasNotch ? 1 : 0);
 }
 
 // Task 130：MobileGlues 性能默认值治愈迁移（见 LauncherPreferences.h 的根因注释）。
@@ -986,6 +1042,34 @@ NSString *ame_renderer_display_name(NSString *renderer) {
     return renderer;
 }
 
+// ★Task495-B（用户指令：MobileGL 高级设置后端收敛为 DirectVulkan/DirectGLES
+// 两项）：mobileglues.renderer_backend 存储值的共享规范化器（实现契约见
+// LauncherPreferences.h 同名声明块）。返回值域 = {"DirectVulkan",
+// "DirectGLES", nil}；nil = 未设/空串/未知（交还 legacy 解析链）。规范化
+// 发生时落一条 NSLog 供装机日志对账（消费侧同时接受旧名与新名的凭据）。
+NSString* ame495_normalizeRendererBackend(id ame495_raw) {
+    if (![ame495_raw isKindOfClass:NSString.class]) return nil;
+    NSString *ame495_s = [(NSString *)ame495_raw
+        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if (ame495_s.length == 0) return nil;   // 注册默认 @"" 的"键未设"语义保形
+    NSString *ame495_l = ame495_s.lowercaseString;
+    NSString *ame495_canon = nil;
+    if ([ame495_l isEqualToString:@"directvulkan"] ||
+        [ame495_l isEqualToString:@"vulkan"] ||
+        [ame495_l isEqualToString:@"auto"] ||
+        [ame495_l isEqualToString:@"libmobilegl.dylib"]) {
+        ame495_canon = @"DirectVulkan";     // 旧名 auto/vulkan/迁移期物理键 → 新 canonical
+    } else if ([ame495_l isEqualToString:@"directgles"] ||
+               [ame495_l isEqualToString:@"gles"] ||
+               [ame495_l isEqualToString:@"libmobilegl-gles.dylib"]) {
+        ame495_canon = @"DirectGLES";       // 旧名 gles/迁移期物理键 → 新 canonical
+    }
+    if (ame495_canon != nil && ![ame495_canon isEqualToString:ame495_s]) {
+        NSLog(@"[Task495-B] mobileglues.renderer_backend normalized: '%@' -> '%@' (legacy/new-name compat, case-insensitive; stored value untouched)", ame495_s, ame495_canon);
+    }
+    return ame495_canon;
+}
+
 // Task 132（MG 三端合并）：MobileGL 家族三后端的统一浮窗数据源。
 // keys 为逻辑键（与 ame_effective_renderer / egl_bridge / JavaLauncher 的
 // 渲染器值同一命名空间，直接写入 video.renderer 即生效）；names 为用户
@@ -1004,6 +1088,16 @@ NSString *ame_renderer_display_name(NSString *renderer) {
 NSString* ame142_effective_backend_key(void) {
     NSArray *ame142_family = getRendererFamilyKeys();
     id ame142_be = getPrefObject(@"mobileglues.renderer_backend");
+    // ★Task495-B（后端收敛）：新 canonical 键（DirectVulkan/DirectGLES）与旧名
+    //   （auto/vulkan/gles/迁移期物理键）统一经 ame495_normalizeRendererBackend
+    //   规范化（大小写不敏感；映射表见该函数）。nil = 未设/空串/未知值——
+    //   交还下方 legacy 解析链（PLPreferences 注册默认 @"" 的"键未设落档位"
+    //   语义保形：存量设备 renderer=auto + mobilegl_backend=2/3 的 GLES/
+    //   Mithril 选择继续生效）；libmithril.dylib 等旧家族键不在规范化映射内，
+    //   走原 containsObject 分支原语义保形。
+    NSString *ame495_canon = ame495_normalizeRendererBackend(ame142_be);
+    if ([ame495_canon isEqualToString:@"DirectGLES"]) return @ RENDERER_NAME_MOBILEGL_GLES;
+    if ([ame495_canon isEqualToString:@"DirectVulkan"]) return @ RENDERER_NAME_MOBILEGL;
     if ([ame142_be isKindOfClass:NSString.class] && [ame142_family containsObject:ame142_be]) {
         return ame142_be;
     }

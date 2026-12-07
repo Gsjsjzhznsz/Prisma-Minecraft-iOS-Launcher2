@@ -4703,10 +4703,11 @@
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+"ame495.plugin.fallback.body" = "The renderer plugin failed to load; this launch fell back to the built-in Mesa (Zink) renderer. Your plugin choice is kept -- try re-installing the plugin or updating the launcher.";
 
 /* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
 "ame494.notch_safe_area.title" = "Notch & safe area";
-"ame494.notch_safe_area.detail" = "Auto-detect notch devices and keep floating menus and controls inside the safe area. Turn off to restore edge-to-edge layout.";
+"ame494.notch_safe_area.detail" = "When on, in-game floating menus avoid the notch/Dynamic Island safe area; when off, they go fully edge-to-edge. The device is checked only on first launch to pick the initial value - afterwards this switch is the single source of truth.";
 "ame429.f.palette.bubblegum" = "Bubblegum";
 "ame494.repo.download_failed.network" = "Download failed (network unreachable). Check your connection and try again.";
 "ame494.repo.download_failed.schema" = "Install verification failed: invalid plugin package schema (ErrBadSchema).";

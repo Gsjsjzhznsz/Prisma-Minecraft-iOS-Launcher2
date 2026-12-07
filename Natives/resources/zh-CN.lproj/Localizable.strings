@@ -4699,6 +4699,7 @@
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "渲染器已自动回退";
 "ame493.osmesa.fallback.body" = "Zink 插件加载失败，本次启动已自动回退到内置 MobileGL 渲染器。";
+"ame495.plugin.fallback.body" = "渲染器插件加载失败，本次启动已自动回退到内置 Mesa（Zink）渲染器。已保留你的插件选择——可尝试重新安装插件或更新启动器。";
 
 /* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
 "ame494.notch_safe_area.title" = "刘海屏安全区";

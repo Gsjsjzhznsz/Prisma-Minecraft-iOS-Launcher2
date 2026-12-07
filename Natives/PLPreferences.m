@@ -152,6 +152,19 @@ NSString *const PREF_MOD_MIRROR = @"general.mod_mirror";
         @"ame217": @{
             @"autoRendererBlacklist": @"",
         }.mutableCopy,
+        // ★Task495-B（用户指令："刘海屏安全区应该是开启就必须有，关闭就必须
+        //   没有，只有第一次启动的时候会识别机型确认开不开启"）：首启机型
+        //   识别哨兵。@NO = 尚未识别；识别完成后写 @YES，之后 video.notch_
+        //   safe_area 以用户开关为运行期唯一权威，机型二次判定永不覆盖。
+        //   写入点 = LauncherPreferences ame495b_notchFirstRunInitIfNeeded
+        //   （SceneDelegate sceneDidBecomeActive 挂载：窗口已布局、safeArea
+        //   Insets 可读；GameMenuOverlayView init 处懒兜底，幂等）。
+        //   键名注记：只取两段（ame494 组 + notch_initialized 标量）——本表
+        //   按 valueForUndefinedKey 路径逐跳解析（Task239 判例），三段点分
+        //   标量键会落到中间字典上，不注册。
+        @"ame494": @{
+            @"notch_initialized": @NO,
+        }.mutableCopy,
         @"launcher": @{
             @"account_selected_name": @"",
         }.mutableCopy,
@@ -323,12 +336,20 @@ NSString *const PREF_MOD_MIRROR = @"general.mod_mirror";
             //    mobileglues.renderer_backend"（用户选 GLES 后端写入被静默
             //    丢弃）→ 启动永远回落默认 libMobileGL.dylib —— 用户反馈
             //    "无论切换什么渲染器都会变成mg" 的根因。
-            // 默认值刻意为空串而非 libMobileGL.dylib：ame142_effective_
+            // 默认值刻意为空串而非实体值：ame142_effective_
             // backend_key 的解析链（新键 → legacy 全局家族键 → legacy 档位
             // → 默认 Vulkan）依赖"键未设"语义落到 legacy 档位层——存量设备
             // renderer=auto + mobilegl_backend=2/3 的 GLES/Mithril 选择必须
             // 继续生效；注册成实体默认值会让空键恒命中第一层、legacy 档位
             // 永久失明。空串同样消除每帧 "Getter could not find" 日志噪音。
+            // ★Task495-B：缺省终值 = DirectVulkan（解析链 (d) 层缺省
+            // libMobileGL.dylib = Vulkan 直连，用户指定"默认vulkan"）。设置页
+            // 后端选项已收敛为 DirectVulkan/DirectGLES 两项（ZL2SettingPages
+            // Task495-B 块），写入 canonical 键；读取回显/消费链统一经
+            // ame495_normalizeRendererBackend 规范化（旧名 auto/vulkan/gles/
+            // 迁移期物理键兼容映射，大小写不敏感，规范化时落
+            // "[Task495-B] renderer_backend normalized" 日志），本键存量旧值
+            // 存储层零改写（不丢用户旧值）。
             @"renderer_backend": @"",
             @"mobilegl_backend": @(1),
             @"enable_no_error": @(0),

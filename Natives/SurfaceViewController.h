@@ -38,6 +38,19 @@ CGPoint lastVirtualMousePoint;
 //   落盘 → 新 res 生效 + drawableSize/contentsScale 同帧翻转 + 幂等重宣告）。
 - (void)ame338_commitPendingResolutionGeometry;
 
+// ★Task495-B（问题 2："分辨率在游戏中调整之后，界面仍显示 100%"）：当前
+//   生效分辨率的实时真值（整数百分比）。优先以 CAMetalLayer.drawableSize
+//   对 surfaceView 点宽 × screenScale 反解（Task255 对账后的呈现面真值），
+//   自由窗冻结态/真值不可读时回退信念 resolutionScale。消费面：Task339
+//   分辨率面板副题+勾选档（Navigation category 跨文件调用，CI r0 教训：
+//   跨文件 selector 必须在 .h 可见）、HUD RES 段真值推送。
+- (NSInteger)ame495b_liveResolutionPercent;
+// ★Task495-B：真值变化广播（Ame495BResolutionTruthChanged，object=NSNumber
+//   百分比；内置变更检测去重）。挂在 in-session apply 完成 / Task255
+//   AUTO-CORRECT / ame338 提交 / 回前台 / 朝向变化链上（updateSavedResolution
+//   尾部 + 三处 ame33x 端点），HUD 与设置页回显即时跟随，不重启会话。
+- (void)ame495b_broadcastResolutionTruthIfNeeded;
+
 + (GameSurfaceView *)surface;
 + (BOOL)isRunning;
 // 获取当前显示的 SurfaceViewController 实例

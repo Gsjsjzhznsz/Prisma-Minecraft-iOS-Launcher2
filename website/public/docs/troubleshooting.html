@@ -23,17 +23,19 @@
   <article class="prose">
     <h1>问题解决</h1>
     <p class="lede">
-      本手册重组自启动器内置帮助与 FAQ（help-faq.json，四类共 39 条）的易读版：
-      渲染与性能 / 输入与控制 / 安装与数据 / 故障排除。每条给出 icon + 问题 + 解决方案；
+      本手册重组自启动器内置帮助与 FAQ（help-faq.json，四类共 39 条）的易读版，
+      并收录 5 条 Task495 新增条目（共 44 条）：渲染器插件加载失败回退 / 更新后模组「消失」 /
+      刘海屏安全区开关 / 游戏内分辨率调节 / LiveContainer 容器 UUID 科普。
+      渲染与性能 / 输入与控制 / 安装与数据 / 故障排除四类，每条给出 icon + 问题 + 解决方案；
       绝大多数高频问题都已有实锤的根修结论，先查这里再动手。
     </p>
 
     <nav class="callout info">
       <b>📑 目录</b><br>
-      <a href="#render">渲染与性能（12 条）</a> ·
+      <a href="#render">渲染与性能（13 条）</a> ·
       <a href="#input">输入与控制（4 条）</a> ·
-      <a href="#install">安装与数据（7 条）</a> ·
-      <a href="#fix">故障排除（16 条）</a> ·
+      <a href="#install">安装与数据（9 条）</a> ·
+      <a href="#fix">故障排除（18 条）</a> ·
       <a href="#crash-report">崩溃反馈指引</a> ·
       <a href="#renderer-fallback">渲染器自动回退说明</a>
     </nav>
@@ -182,6 +184,19 @@
       </div>
     </div>
 
+    <!-- ★Task495D：游戏内分辨率调节与 100% 显示 -->
+    <div class="faq" id="resolution-100">
+      <div class="q"><span class="qi">🖥️</span>游戏内分辨率调节与「100% 显示」是什么关系？</div>
+      <div class="a">
+        <p>游戏内菜单的<b>分辨率滑条</b>现在<b>即时生效</b>：拖动后启动器直接调整呈现面分辨率并同步画面，数值显示实时刷新，<b>无需重启会话或退出游戏</b>。</p>
+        <ul>
+          <li>滑条保持 <b>100%</b> = 原生分辨率渲染，画面最锐利——大多数场景的推荐值；</li>
+          <li>想降分辨率提帧率，<b>优先用 FSR 档位</b>（超高品质 77% → 性能优先 50%）：手动拉低分辨率滑条会引入二次缩放，画质损失比 FSR 更明显；</li>
+          <li>调完没反应？确认改动的是游戏内菜单里的分辨率项，并升级到最新构建（旧版调节后需要重启才生效）。</li>
+        </ul>
+      </div>
+    </div>
+
     <!-- ============ 输入与控制 ============ -->
     <h2 id="input">输入与控制</h2>
 
@@ -296,6 +311,39 @@
           <li>版本清单加载失败：完全退出启动器重开（远端清单重新拉取）；</li>
           <li>大文件中断：重新点下载会续传 / 重试，不需要清数据。</li>
         </ol>
+      </div>
+    </div>
+
+    <!-- ★Task495D：更新后模组消失（旧容器数据自动搬迁） -->
+    <div class="faq" id="mods-migration">
+      <div class="q"><span class="qi">📦</span>更新启动器后模组 / 存档「消失」了？</div>
+      <div class="a">
+        <p><b>大概率不是丢了，是没搬过来</b>。旧版本在 LiveContainer 等容器环境下，实例数据写在旧容器的 Application 目录里；启动器更新 / 重装后容器路径变化，游戏目录若还指向旧路径，mods / saves 看起来就像「消失」。</p>
+        <p><b>现已自动搬迁</b>：新版启动器首次启动会把旧容器实例数据（mods / saves / config 等游戏侧数据）整体搬迁到当前容器的单根 <code>minecraft/</code> 下，全程无需手动操作，<b>数据不丢</b>。</p>
+        <ul>
+          <li>搬迁遇到无法安全合并的同名冲突时，启动器<b>绝不覆盖</b>：冲突数据原样归档进 <code>ame495_migrated_archive/</code> 目录——按时间戳建档、可追溯可救援，确认不需要后再手动删除腾空间；</li>
+          <li>升级后第一次启动请留意迁移提示；迁移完成后再装新模组，避开迁移窗口期写入；</li>
+          <li>仍找不到旧数据：看「文件」App 里 Documents 下有没有 <code>ame495_migrated_archive/</code>（有 = 冲突归档，进去找）或旧容器残留目录，带 latestlog.txt 反馈。</li>
+        </ul>
+        <p>目录结构完整说明见<a href="./file-architecture.html">APP 文件架构说明</a>。</p>
+      </div>
+    </div>
+
+    <!-- ★Task495D：LiveContainer 容器 UUID 变化背景科普 -->
+    <div class="faq" id="container-uuid">
+      <div class="q"><span class="qi">🧬</span>为什么日志 / 游戏目录路径里会出现两段 Application UUID？（LiveContainer 科普）</div>
+      <div class="a">
+        <p>iOS 给每个 App 的数据容器分配一个形如 <code>7ACEA57C-XXXX-…</code> 的 <b>Application UUID</b>，路径形如 <code>/Containers/Data/Application/&lt;UUID&gt;/Documents</code>。用 <b>LiveContainer（LC）</b>侧载时存在两层「容器」：</p>
+        <ul>
+          <li><b>外层</b>：LiveContainer 本体的沙盒容器（第一段 UUID）；</li>
+          <li><b>内层</b>：LC 内部寄宿的每个 App 各自的数据目录（第二段 UUID）。</li>
+        </ul>
+        <p>所以日志里 <code>user.dir</code> / 游戏目录有时会出现<b>两段连续的 Application UUID</b>——那是「外层 LC 容器 UUID + 内层寄宿 App 容器 UUID」叠加的正常形态。关键结论：</p>
+        <ul>
+          <li><b>内层 UUID 不保证稳定</b>：更新 LC、重签、移动 App 都可能换 UUID，旧路径随之「死掉」——这正是「模组消失」与游戏目录指向死路径的根源；</li>
+          <li>启动器已对死容器路径做<b>自动重托管 / 自动搬迁</b>（见上一条），无需手动改回；</li>
+          <li>反馈问题时<b>完整贴出日志路径行</b>：两段 UUID 能帮助维护者判断数据到底在哪一层。</li>
+        </ul>
       </div>
     </div>
 
@@ -438,6 +486,36 @@
       </div>
     </div>
 
+    <!-- ★Task495D：渲染器插件加载失败（自动回退内置 Mesa25） -->
+    <div class="faq" id="plugin-fallback">
+      <div class="q"><span class="qi">🔌</span>渲染器插件加载失败会怎样？（自动回退内置 Mesa25）</div>
+      <div class="a">
+        <p><b>现象</b>：选了渲染器插件档（如 zink26）启动，游戏没有崩——启动器弹出「装载失败已回退」提示，会话自动改用<b>内置 Mesa25（Mesa 25.0.7）渲染链</b>继续启动。<b>会话不崩、存档不受影响</b>，这是保护机制不是 bug。</p>
+        <p><b>日志特征</b>（latestlog.txt，按出现顺序解读）：</p>
+        <ul>
+          <li><code>renderer plugin installed</code>：插件安装落位成功（zip 校验 + 解包完成）——没有这条 = 问题在安装层而非装载层；</li>
+          <li><code>plugin session</code>：本次会话装载插件渲染器的链路日志（解析所选插件、拼接 dylib 加载路径）；</li>
+          <li><code>UnsatisfiedLinkError</code>：Java 侧加载原生库失败——dylib 架构不符 / 依赖缺失 / 签名异常，插件本体没有被系统加载器接受；</li>
+          <li><code>error = null</code>：系统 dlopen 层没有报出具体错误串——装载仍失败时多半是安装校验或路径解析层的问题，对照 <code>renderer plugin installed</code> 是否在场判断。</li>
+        </ul>
+        <p><b>重装插件步骤</b>：① 删除该渲染器插件；② 从官方仓库重新一键安装（核对 sha256 与仓库一致）；③ 重启启动器再选该档启动；④ 反复回退请带 latestlog.txt 反馈（另见<a href="#renderer-fallback">渲染器自动回退说明</a>与<a href="./renderer-plugin.html">渲染器插件指南</a>）。</p>
+      </div>
+    </div>
+
+    <!-- ★Task495D：刘海屏安全区开关行为 -->
+    <div class="faq" id="notch-safe-area">
+      <div class="q"><span class="qi">📲</span>「刘海屏安全区」开关是什么行为？悬浮菜单钻进刘海怎么办？</div>
+      <div class="a">
+        <p>位置：设置 → 外观 → 刘海屏安全区。开关语义<b>严格权威</b>，没有中间态：</p>
+        <ul>
+          <li><b>开 = 必须有</b>：悬浮菜单 / 游戏内控件一律避让刘海与传感器区，绝不钻进刘海；</li>
+          <li><b>关 = 必须没有</b>：界面恢复全屏贴边布局，不做任何避让；</li>
+          <li><b>初始值</b>：仅在<b>首次启动</b>时由启动器识别机型（有无刘海 / 灵动岛）确定一次，之后以该开关为唯一权威，不再随启动重新探测。</li>
+        </ul>
+        <p><b>排障</b>：悬浮件钻进刘海 → 确认开关为「开」并完全重启启动器；开了反而四周留白过大 → 该机型识别值偏保守，手动关掉开关即可恢复贴边；反馈时附 <code>notch safe area applied insets=…</code> 日志行。</p>
+      </div>
+    </div>
+
     <!-- ============ 崩溃反馈指引 ============ -->
     <h2 id="crash-report">崩溃反馈指引</h2>
     <p>
@@ -463,11 +541,12 @@
     <div class="callout info">
       <b>🛡️ 这是保护机制，不是 bug</b><br>
       渲染器插件（例如 Zink 插件档）<b>装载失败</b>时——dylib 架构不符、依赖缺失、签名异常等——
-      启动器会<b>自动回退到内置 MobileGL 渲染器</b>继续启动游戏，并弹窗提示回退发生了。
-      游戏不会因为插件损坏而无法启动，存档与数据不受任何影响。<br><br>
+      启动器会<b>自动回退到内置 Mesa25（Mesa 25.0.7）渲染链</b>继续启动游戏，并弹窗提示回退发生了；
+      会话不崩，游戏不会因为插件损坏而无法启动，存档与数据不受任何影响。<br><br>
       看到回退弹窗时：① 检查插件包是否完整（sha256 是否与仓库一致）；② 尝试重新安装对应
       渲染器插件（见<a href="./renderer-plugin.html">渲染器插件指南</a>）；③ 反复回退请带
-      latestlog.txt 反馈——日志里能看到装载失败的具体原因。
+      latestlog.txt 反馈——日志里能看到装载失败的具体原因（日志关键字逐条解读见
+      <a href="#plugin-fallback">渲染器插件加载失败</a>条目）。
     </div>
 
     <div class="callout tip">

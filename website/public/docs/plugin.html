@@ -164,7 +164,37 @@ ame.storage.set('launches', n + 1);   // 数据只存本插件私有命名空间
       同 <code>id</code> 重装 / 升级插件时<b>保留用户已做出的授权</b>——升级不会要求重新授权。
     </div>
 
-    <h2>六、提交官方仓库</h2>
+    <h2>六、常见加载失败排查</h2>
+    <p>
+      插件装好了却没效果？先分清两种失败：<b>安装失败</b>（zip / manifest 校验没过，包根本没落位）
+      与<b>装载失败</b>（落位了但运行时没跑起来）。两类的日志指纹不同，拿 latestlog.txt 对照下表：
+    </p>
+    <div class="tbl-wrap">
+      <table class="md">
+        <thead><tr><th>日志关键字</th><th>含义</th><th>下一步</th></tr></thead>
+        <tbody>
+          <tr><td><code>renderer plugin installed</code></td><td>渲染器插件安装落位成功的锚点（zip 校验 + 解包完成）</td><td>没有它 = 安装层问题：核对 zip 根部 manifest、abi 含 arm64、sha256 与仓库一致</td></tr>
+          <tr><td><code>plugin session</code></td><td>会话级插件装载链日志（本次启动解析插件 / 拼接加载路径）</td><td>没有它 = 插件没进入会话装载：检查插件是否启用、对应选项是否选中</td></tr>
+          <tr><td><code>UnsatisfiedLinkError</code></td><td>Java 侧加载原生库失败（架构不符 / 依赖缺失 / 签名异常）</td><td>dylib 本体没被系统加载器接受：核对 abi、重新打包、重装插件</td></tr>
+          <tr><td><code>error = null</code></td><td>系统 dlopen 层未报出具体错误串</td><td>装载失败但系统没给原因：多为安装校验 / 路径解析层问题，对照 installed 锚点定位</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout info">
+      <b>🛡️ 回退行为</b><br>
+      渲染器类插件装载失败时，启动器<b>自动回退到内置 Mesa25（Mesa 25.0.7）渲染链</b>并弹窗提示——
+      <b>会话不崩、游戏照常启动、存档与数据不受影响</b>（机制细节与恢复步骤见
+      <a href="./renderer-plugin.html">渲染器插件指南</a>）。JS 插件加载失败则安静下线并记日志，
+      不影响启动器其它功能，按上表排查后重装即可。
+    </div>
+    <div class="callout tip">
+      <b>🔧 通用排查顺序</b><br>
+      ① 重装插件包（删掉重装，别只覆盖）；② 核对 manifest 字段与权限声明（未知权限直接拒装）；
+      ③ 版本号是否改动（同版本覆盖安装可能不触发更新）；④ 带 latestlog.txt 到 GitHub Issues 反馈，
+      贴出上表关键字所在行。
+    </div>
+
+    <h2>七、提交官方仓库</h2>
     <p>与渲染器插件仓库同流程，登记文件换成 <code>plugin-repo/</code>：</p>
     <ol class="steps">
       <li><b>Fork 仓库</b>：fork <code>Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2</code>。</li>

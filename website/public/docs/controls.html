@@ -202,6 +202,10 @@
 }</code></pre>
 
     <h2>八、提交官方仓库</h2>
+    <p>
+      官方仓库投稿请提交 PR：fork → 放入布局 → 登记 index.json → 发起 Pull Request；
+      流程与插件 / 渲染器仓库一致，投稿前先过一遍下方检查清单，能显著降低往返次数。
+    </p>
     <ol class="steps">
       <li><b>Fork 仓库</b>：fork <code>Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2</code>。</li>
       <li><b>放入布局</b>：JSON 放进 <code>controls/layouts/</code>（手柄映射放 <code>controls/gamepads/</code>）。</li>
@@ -209,6 +213,16 @@
       <li><b>发起 PR</b>：附上手型 / 玩法适配说明与截图更易过审。</li>
       <li><b>App 内提交</b>：启动器内的控件编辑器支持上传流——编辑完直接走上传，即可生成符合仓库格式的提交 JSON，免去手拼字段。</li>
     </ol>
+    <div class="callout tip">
+      <b>✅ 投稿检查清单（提交 PR 前逐项过一遍）</b><br>
+      ① <b>schema 合规</b>：version ≤ 7，直接以 <code>classic.json</code> 为模板改字段，不凭空拼结构；<br>
+      ② <b>可导入</b>：用「设置 → 控制管理 → 导入布局文件」实测导入成功，横竖屏各进一次游戏确认落位；<br>
+      ③ <b>表达式健壮</b>：dynamicX/Y 里的尺寸项一律 px()/dp() × <code>${preferred_scale}</code> 写法，换设备缩放不散架；<br>
+      ④ <b>分类正确</b>：社区布局 category 填 <code>community</code>；手柄映射放 <code>controls/gamepads/</code>，参照官方 default / switch 写法；<br>
+      ⑤ <b>index.json 三项一致</b>：file / size（字节数）/ version 与实际文件严格一致；<br>
+      ⑥ <b>说明材料</b>：PR 附手型 / 玩法适配说明与游戏内实拍截图，更易过审；<br>
+      ⑦ <b>来源干净</b>：搬运 / 改编他人布局时注明原作者与来源，尊重社区共识。
+    </div>
     <div class="callout info">
       <b>🧭 建议</b><br>
       社区布局选 <code>category: "community"</code>；手柄映射类条目可不填 <code>id</code>，

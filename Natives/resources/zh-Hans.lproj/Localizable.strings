@@ -4702,10 +4702,11 @@
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "渲染器已自动回退";
 "ame493.osmesa.fallback.body" = "Zink 插件加载失败，本次启动已自动回退到内置 MobileGL 渲染器。";
+"ame495.plugin.fallback.body" = "渲染器插件加载失败，本次启动已自动回退到内置 Mesa（Zink）渲染器。已保留你的插件选择——可尝试重新安装插件或更新启动器。";
 
 /* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
 "ame494.notch_safe_area.title" = "刘海屏安全区";
-"ame494.notch_safe_area.detail" = "自动识别刘海屏机型，为悬浮菜单与游戏控件预留安全区；关闭后恢复贴边布局";
+"ame494.notch_safe_area.detail" = "开启时游戏内悬浮菜单避开刘海/灵动岛安全区，关闭则完全贴边；仅首次启动识别机型决定初始值，之后以本开关为准";
 "ame429.f.palette.bubblegum" = "泡泡糖";
 "ame494.repo.download_failed.network" = "下载失败（网络不可达），请检查网络或稍后重试。";
 "ame494.repo.download_failed.schema" = "安装校验失败：插件包结构不合法（ErrBadSchema）。";

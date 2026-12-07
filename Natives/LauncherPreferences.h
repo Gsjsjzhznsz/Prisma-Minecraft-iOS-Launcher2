@@ -58,6 +58,20 @@ void ame212_migrateHolyGl4es(void);
 /// Task224 分区）在遍历前调用本函数强制落盘一次。
 void ame346_flushGlobalPrefsToDisk(void);
 
+/// ★Task495-B（用户指令："刘海屏安全区应该是开启就必须有，关闭就必须没有，
+/// 只有第一次启动的时候会识别机型确认开不开启"）：首启机型识别（幂等，仅
+/// 执行一次）。哨兵键 ame494.notch_initialized（PLPreferences 已注册）保证
+/// 生命周期内只跑一次：有刘海/灵动岛（方向无关口径，见 .m 实现）→ 初始
+/// video.notch_safe_area=YES；无刘海 → 初始 NO。之后用户改开关不再被机型
+/// 覆盖（运行期开关 = 唯一权威）。挂载点：SceneDelegate sceneDidBecomeActive
+/// （窗口已布局）+ GameMenuOverlayView init 懒兜底；窗口 insets 全零（未
+/// 布局）时本轮不落哨兵、下次激活重试。
+void ame495b_notchFirstRunInitIfNeeded(void);
+
+/// ★Task495-B：本进程会话内是否实际执行过首启机型识别（日志取证面，
+/// GameMenuOverlayView 安全区生效日志的 firstRunInit 字段消费）。
+BOOL ame495b_notchFirstRunRanThisSession(void);
+
 NSArray<NSString *> *ame366_registeredPrefKeys(void);   // ★ Task366：注册键路径枚举
 
 id getPrefObject(NSString *key);
@@ -151,6 +165,22 @@ NSString* ame_renderer_display_name(NSString *renderer);
 // (OpenGL 4.0 实验性)，默认 Vulkan 直连）。索引两两配对。
 NSArray* getRendererFamilyKeys(void);
 NSArray* getRendererFamilyNames(void);
+
+// ★Task495-B（用户指令：MobileGL 高级设置后端收敛为 DirectVulkan /
+// DirectGLES 两项）：mobileglues.renderer_backend 存储值的共享规范化器。
+//   · 新 canonical 键（DirectVulkan / DirectGLES，大小写不敏感）原样返回
+//     规范形态；
+//   · 旧名兼容映射（读取回显与消费写入两处同调本函数，不丢用户旧值）：
+//       auto / vulkan / libMobileGL.dylib        -> DirectVulkan
+//       gles / libMobileGL-gles.dylib            -> DirectGLES
+//   · nil / 空串 / 未知值（如迁移期 libmithril.dylib）返回 nil = 交还
+//     ame142_effective_backend_key 的 legacy 解析链（PLPreferences 注册默认
+//     @"" 的"键未设落档位"语义保形——Task142 注释同源；mithril 旧家族键
+//     语义零变化）。
+// 消费点：ame142_effective_backend_key（启动链）、ZL2SettingPages
+// MobileGL 高级设置行（读取回显）、AmePluginBridge renderer.read/write。
+// 规范化发生时落一条 NSLog("[Task495-B] ...")。
+NSString* ame495_normalizeRendererBackend(id rawValue);
 
 // Task 142：逻辑渲染器键 "mg"（MobileGL 家族的唯一渲染器层入口，
 // 不写后端——后端由 mg 设置 mobileglues.renderer_backend 决定）。

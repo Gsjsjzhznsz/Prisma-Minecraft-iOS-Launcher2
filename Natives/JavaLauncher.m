@@ -906,6 +906,276 @@ static BOOL ame429_jitExemptionSatisfied(BOOL ame429_quiet) {
     return ame429_ok;
 }
 
+// ═════════════════════════════════════════════════════════════════════
+// ★Task495-A（渲染器插件 dlopen 失败根治）：发射前自探 + 依赖预载 + 回退链
+//
+// 病历（mclo.gs/htus71C 已存 /tmp/htus71C.log，行 96-105 / 477-479 / 613 /
+// 811）：zink26 插件从 renderer-repo 安装成功（zip 3573037B, abi=arm64）、
+// 插件会话激活（driver=zink）、Task494 P1-4 绝对路径发布在场，但 JVM 侧
+// LWJGL MacOSXLibraryDL.loadLibrary 对
+// <数据容器>/Documents/Prisma2/plugins/renderer/zink26/libOSMesa26.dylib
+// 的 dlopen 返回 NULL 且 dlerror()==null（异常消息 "(error = null)"）→
+// GL.create 抛 UnsatisfiedLinkError → hooked_abort + VMError report_and_die。
+//
+// Mach-O 静态解析结论（task495a_selfcheck.py 同款解析器复算）：
+//   · 插件 libOSMesa26.dylib = arm64 MH_DYLIB，LC_ID_DYLIB=
+//     @rpath/libOSMesa26.dylib，LC_LOAD_DYLIB 仅系统库
+//     （/usr/lib/libSystem.B.dylib、/usr/lib/libz.1.dylib、
+//     /usr/lib/libc++.1.dylib），零 LC_RPATH，零外部 dylib 依赖
+//     ⇒ 失败不在依赖解析（dlopen 失败根因排除 @rpath/libMoltenVK 缺失说）。
+//   · LC_BUILD_VERSION platform=2(macOS) minos=14.0.0 sdk=18.5.0，无
+//     LC_CODE_SIGNATURE —— 与内置 libOSMesa.8.dylib（platform=2/macOS、
+//     同样无签名、随包 Frameworks，装机 latestlog 实证恒可加载）结构同源。
+//   · 两者唯一差异 = 装载路径（数据容器 Documents vs app bundle
+//     Frameworks）与 retag pass 是否经手。
+//
+// htus71C 全程零 Task107 重标签日志 ⇒ 插件文件从未被
+// PLPatchMachOPlatformForFile 处理过：内置 Frameworks 路径不走
+// shouldUseDyldBypass 分支（零日志自洽）、Java runtime 库 platform=iOS
+// 早退（零日志自洽），唯独插件这条"home 目录 + macOS platform + 无签名"
+// 组合若进了 retag pass 必落 "retagged unsigned lib, no signature to
+// rebuild" 告警行——缺席 = retag pass 对该路径未生效（realpath-HOME 错配
+// 或 fd 打开失败一类，hook 侧静默 return NO）。
+//
+// 修复三板斧（本文件 + main_hook.m 双落点）：
+//   ① retag pass 强制补跑 + 依赖预载（ame495_preflightPluginDylibs）：
+//      显式调用 PLPatchMachOPlatformForFile（hook 侧 realpath/HOME 错配时
+//      在此兜住），随后插件目录全部 .dylib + 主 dylib 依赖名命中的内置
+//      Frameworks dylib 逐个 dlopen——句柄常驻静态表（绝不 dlclose，避免
+//      卸载后重载竞态），LWJGL 后续 dlopen 按规范路径/inode 去重直返缓存
+//      句柄，GL.create 走通。
+//   ② 发射前自探（ame495_probeDlopenEndpoints）：双 endpoint（fishhook
+//      捕获的 orig_dlopen + dlsym(RTLD_NEXT,"dlopen") 真身）各试一次，
+//      失败逐条 NSLog dlerror/errno/文件大小/sha8/Mach-O 头摘要——dyld
+//      拒载必设错误串，error=null 形状的取证在此补齐；probe 先 RTLD_NOW
+//      （严格验证）失败再 RTLD_LAZY（LWJGL 同语义）终审，防 NOW 误杀
+//      惰性符号形态。
+//   ③ 回退链（插件块调用点）：自探失败 = 本会话回落内置 Mesa25 osm 档
+//      （RENDERER_NAME_VK_ZINK = libOSMesa.8.dylib，随包恒在）继续启动，
+//      绝不 abort；NMToast 一次性明示 + 日志留档；用户已选插件偏好不丢
+//      （仅本会话改道——Task493 P0-1 "osm 装载失败信号化+zink 回落" 判例
+//      的启动器侧前置版）。
+// ═════════════════════════════════════════════════════════════════════
+// main_hook.m fishhook 捕获的原生 dlopen（init_hookFunctions rebindings；
+// 非静态全局，extern 引用合法）
+extern void *(*orig_dlopen)(const char *path, int mode);
+
+/// ★Task495-A：预载句柄常驻表（绝不 dlclose——dlclose 卸载后 LWJGL 重载
+/// 会重新走完整校验链，恰好复刻病历；常驻 = 后续 dlopen 全部命中去重快路径）
+static void *ame495_preloadHandles[16];
+static int ame495_preloadCount = 0;
+
+/// ★Task495-A：Mach-O 头摘要取证（fat/thin → LC_BUILD_VERSION platform/
+/// minos/sdk + LC_ID_DYLIB install name + LC_LOAD_DYLIB 依赖名列表；非系统
+/// 依赖收集进 ame495_outDeps 供预载 pass 命中内置 Frameworks）。摘要同时
+/// 以 NSLog 落盘（返回值 = 单行摘要字符串，失败返回 nil）。
+static NSString *ame495_readMachOSummary(const char *ame495_path,
+                                         NSMutableArray<NSString *> *ame495_outDeps) {
+    FILE *ame495_f = fopen(ame495_path, "rb");
+    if (!ame495_f) return nil;
+    uint32_t ame495_hdr[8];
+    if (fread(ame495_hdr, sizeof(uint32_t), 8, ame495_f) != 8) { fclose(ame495_f); return nil; }
+    uint32_t ame495_magic = ame495_hdr[0];
+    uint32_t ame495_ncmds = 0, ame495_sizeofcmds = 0;
+    long ame495_lcOff = 32;   // MH_MAGIC_64 头定长 32
+    BOOL ame495_thin = NO;
+    if (ame495_magic == 0xfeedfacf) {
+        // thin arm64：ncmds=hdr[5], sizeofcmds=hdr[6]
+        ame495_ncmds = ame495_hdr[5];
+        ame495_sizeofcmds = ame495_hdr[6];
+        ame495_thin = YES;
+    } else if (ame495_magic == 0xbebafeca || ame495_magic == 0xcafebabe) {
+        // FAT（大端 fat_header）：nfat_arch = hdr[4]（BE）；取第一个 arm64 切片。
+        // 注：字节序用手写 bswap32（OSSwapBigToHostInt32 需 libkern 头链，
+        // 本文件未引入——__builtin_bswap32 同语义零依赖）。
+        uint32_t ame495_nfat = __builtin_bswap32(ame495_hdr[4]);
+        BOOL ame495_found = NO;
+        for (uint32_t ame495_i = 0; ame495_i < ame495_nfat && ame495_i < 8 && !ame495_found; ame495_i++) {
+            uint32_t ame495_farch[5];
+            if (fread(ame495_farch, sizeof(uint32_t), 5, ame495_f) != 5) break;
+            uint32_t ame495_cputype = __builtin_bswap32(ame495_farch[0]);
+            uint32_t ame495_offset  = __builtin_bswap32(ame495_farch[2]);
+            uint32_t ame495_size    = __builtin_bswap32(ame495_farch[3]);
+            if (ame495_cputype == 0x0100000c /* CPU_TYPE_ARM64 */) {
+                ame495_lcOff = (long)ame495_offset + 32;
+                // 读切片 mach_header_64 的 ncmds(+16)/sizeofcmds(+20)
+                uint32_t ame495_sh[2];
+                fseek(ame495_f, (long)ame495_offset + 16, SEEK_SET);
+                if (fread(ame495_sh, sizeof(uint32_t), 2, ame495_f) == 2) {
+                    ame495_ncmds = ame495_sh[0];
+                    ame495_sizeofcmds = ame495_sh[1];
+                    ame495_found = YES;
+                }
+                (void)ame495_size;
+            }
+        }
+        if (!ame495_found) { fclose(ame495_f); return @"fat(no arm64 slice)"; }
+    } else {
+        fclose(ame495_f);
+        return [NSString stringWithFormat:@"unknown magic 0x%08x", ame495_magic];
+    }
+    if (ame495_ncmds == 0 || ame495_ncmds > 4096 || ame495_sizeofcmds == 0 || ame495_sizeofcmds > (64u << 20)) {
+        fclose(ame495_f);
+        return @"malformed header";
+    }
+    uint8_t *ame495_lc = (uint8_t *)malloc(ame495_sizeofcmds);
+    if (!ame495_lc) { fclose(ame495_f); return nil; }
+    fseek(ame495_f, ame495_lcOff, SEEK_SET);
+    size_t ame495_got = fread(ame495_lc, 1, ame495_sizeofcmds, ame495_f);
+    fclose(ame495_f);
+    if (ame495_got != ame495_sizeofcmds) { free(ame495_lc); return @"truncated load commands"; }
+
+    uint32_t ame495_platform = 0, ame495_minos = 0, ame495_sdk = 0;
+    NSString *ame495_installName = nil;
+    size_t ame495_pos = 0;
+    for (uint32_t ame495_i = 0; ame495_i < ame495_ncmds && ame495_pos + 8 <= ame495_sizeofcmds; ame495_i++) {
+        uint32_t ame495_cmd, ame495_cmdsize;
+        memcpy(&ame495_cmd, ame495_lc + ame495_pos, 4);
+        memcpy(&ame495_cmdsize, ame495_lc + ame495_pos + 4, 4);
+        if (ame495_cmdsize < 8 || ame495_pos + ame495_cmdsize > ame495_sizeofcmds) break;
+        if (ame495_cmd == 0x32 /* LC_BUILD_VERSION */ && ame495_cmdsize >= 24) {
+            memcpy(&ame495_platform, ame495_lc + ame495_pos + 8, 4);
+            memcpy(&ame495_minos, ame495_lc + ame495_pos + 12, 4);
+            memcpy(&ame495_sdk, ame495_lc + ame495_pos + 16, 4);
+        } else if ((ame495_cmd == 0x0d /* LC_ID_DYLIB */ || ame495_cmd == 0x0c /* LC_LOAD_DYLIB */) &&
+                   ame495_cmdsize >= 24) {
+            uint32_t ame495_nameOff;
+            memcpy(&ame495_nameOff, ame495_lc + ame495_pos + 8, 4);
+            if (ame495_nameOff > 0 && ame495_nameOff < ame495_cmdsize) {
+                const char *ame495_nm = (const char *)(ame495_lc + ame495_pos + ame495_nameOff);
+                size_t ame495_nmMax = ame495_cmdsize - ame495_nameOff;
+                if (memchr(ame495_nm, '\0', ame495_nmMax)) {
+                    NSString *ame495_dep = [NSString stringWithUTF8String:ame495_nm];
+                    if (ame495_cmd == 0x0d) {
+                        ame495_installName = ame495_dep;
+                    } else if (ame495_outDeps &&
+                               ![ame495_dep hasPrefix:@"/usr/lib/"] &&
+                               ![ame495_dep hasPrefix:@"/System/Library/"]) {
+                        [ame495_outDeps addObject:ame495_dep];   // 非系统依赖（@rpath/… 或绝对路径）
+                    }
+                }
+            }
+        }
+        ame495_pos += ame495_cmdsize;
+    }
+    free(ame495_lc);
+    NSString *ame495_ver = ^NSString *(uint32_t ame495_v) {
+        return [NSString stringWithFormat:@"%u.%u.%u", (ame495_v >> 16) & 0xffff, (ame495_v >> 8) & 0xff, ame495_v & 0xff];
+    };
+    NSString *ame495_summary = [NSString stringWithFormat:@"%@ plat=%u(minos=%@ sdk=%@) id=%@ ncmds=%u",
+                                ame495_thin ? @"thin-arm64" : @"fat-arm64",
+                                ame495_platform, ame495_ver(ame495_minos), ame495_ver(ame495_sdk),
+                                ame495_installName ?: @"<none>", ame495_ncmds];
+    NSLog(@"[Task495-A] Mach-O summary %@: %@", ame495_path, ame495_summary);
+    return ame495_summary;
+}
+
+/// ★Task495-A：双 endpoint dlopen 探针——先 fishhook 捕获的原生 dlopen
+/// （orig_dlopen），失败再 dlsym(RTLD_NEXT,"dlopen") 真身（hooked_dlopen
+/// bypass 分支同款 endpoint）。每次失败 NSLog dlerror/errno（dlerror 消息
+/// 一次性，本层读走必须本层转记）。成功返回句柄（调用方负责常驻保留）。
+static void *ame495_probeDlopenEndpoints(const char *ame495_path, int ame495_mode,
+                                         NSString *ame495_tag) {
+    void *ame495_h = orig_dlopen(ame495_path, ame495_mode);
+    if (ame495_h) {
+        NSLog(@"[Task495-A] %@ dlopen OK via orig_dlopen (%s, mode=0x%x) handle=%p", ame495_tag, ame495_path, ame495_mode, ame495_h);
+        return ame495_h;
+    }
+    const char *ame495_err = dlerror();
+    NSLog(@"[Task495-A] %@ dlopen FAILED via orig_dlopen (%s, mode=0x%x): dlerror=%s errno=%d", ame495_tag, ame495_path, ame495_mode, ame495_err ?: "(null)", errno);
+    static void *(*ame495_sys)(const char *, int);
+    if (!ame495_sys) ame495_sys = (void *(*)(const char *, int))dlsym(RTLD_NEXT, "dlopen");
+    if (ame495_sys) {
+        ame495_h = ame495_sys(ame495_path, ame495_mode);
+        if (ame495_h) {
+            NSLog(@"[Task495-A] %@ dlopen OK via sys_dlopen(RTLD_NEXT) (%s) handle=%p", ame495_tag, ame495_path, ame495_h);
+            return ame495_h;
+        }
+        ame495_err = dlerror();
+        NSLog(@"[Task495-A] %@ dlopen FAILED via sys_dlopen(RTLD_NEXT) (%s): dlerror=%s errno=%d", ame495_tag, ame495_path, ame495_err ?: "(null)", errno);
+    }
+    return NULL;
+}
+
+/// ★Task495-A：预载单个 dylib（probe 成功即入常驻表）。返回 probe 结果。
+static BOOL ame495_preloadDylib(const char *ame495_path, NSString *ame495_tag) {
+    if (!ame495_path || ame495_path[0] == '\0') return NO;
+    void *ame495_h = ame495_probeDlopenEndpoints(ame495_path, RTLD_NOW | RTLD_GLOBAL, ame495_tag);
+    if (!ame495_h) {
+        // RTLD_NOW 严格档失败 → RTLD_LAZY 复验（LWJGL MacOSXLibraryDL 同语义；
+        // 防 NOW 对惰性解析符号的误杀——病历主探针必须与 LWJGL 同形）
+        NSLog(@"[Task495-A] %@ RTLD_NOW failed -- retrying RTLD_LAZY (LWJGL-equivalent semantics)", ame495_tag);
+        ame495_h = ame495_probeDlopenEndpoints(ame495_path, RTLD_LAZY | RTLD_GLOBAL, ame495_tag);
+    }
+    if (ame495_h && ame495_preloadCount < (int)(sizeof(ame495_preloadHandles) / sizeof(ame495_preloadHandles[0]))) {
+        ame495_preloadHandles[ame495_preloadCount++] = ame495_h;
+    }
+    return ame495_h != NULL;
+}
+
+/// ★Task495-A：插件会话发射前自探 + 依赖预载 pass。
+///   ① PLPatchMachOPlatformForFile 强制补跑（hook 侧 realpath/HOME 错配时
+///      在此兜住 retag+ad-hoc 重签；平台已匹配时内部早退，幂等）。
+///   ② 主 dylib Mach-O 解析：非系统依赖名命中序——插件目录同名 → 内置
+///      Frameworks 同名（名命中即预载，依赖先行）。
+///   ③ 插件目录全部 .dylib 逐个预载（覆盖运行时 dlopen 形态的伴生库）。
+///   ④ 主 dylib 终探（先 NOW 后 LAZY 双档，见 ame495_preloadDylib）。
+/// 返回 YES = 主 dylib 已装载（句柄常驻，LWJGL dlopen 将去重命中）；
+/// 返回 NO = 全 endpoint 失败（ame495_outError 携带主探针失败摘要，调用方
+/// 走内置 osm 回退链）。
+static BOOL ame495_preflightPluginDylibs(NSString *ame495_dir, NSString *ame495_mainDylib,
+                                         NSString **ame495_outError) {
+    const char *ame495_main = ame495_mainDylib.UTF8String;
+    if (!ame495_main || ame495_main[0] == '\0') {
+        if (ame495_outError) *ame495_outError = @"main dylib path empty";
+        return NO;
+    }
+    // ① retag pass 强制补跑（幂等；结果仅日志取证——YES=patched/NO=早退或失败）
+    BOOL ame495_retagged = PLPatchMachOPlatformForFile(ame495_main);
+    NSLog(@"[Task495-A] retag pass on %@ -> %d (NO = platform already matched / fd or realpath failed; see Task107 lines above)", ame495_mainDylib, ame495_retagged);
+
+    // ② 主 dylib 依赖解析 + ③ 目录伴生库枚举
+    NSMutableArray<NSString *> *ame495_deps = [NSMutableArray array];
+    (void)ame495_readMachOSummary(ame495_main, ame495_deps);
+    NSString *ame495_fwDir = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks"];
+    // 依赖先行：插件目录同名优先，未命中落内置 Frameworks 同名
+    for (NSString *ame495_dep in ame495_deps) {
+        NSString *ame495_base = ame495_dep.lastPathComponent;
+        NSString *ame495_cand1 = [ame495_dir stringByAppendingPathComponent:ame495_base];
+        NSString *ame495_cand2 = [ame495_fwDir stringByAppendingPathComponent:ame495_base];
+        NSString *ame495_pick = nil;
+        if ([fm fileExistsAtPath:ame495_cand1]) ame495_pick = ame495_cand1;
+        else if ([fm fileExistsAtPath:ame495_cand2]) ame495_pick = ame495_cand2;
+        if (ame495_pick) {
+            NSLog(@"[Task495-A] dep preload hit: %@ (from LC_LOAD_DYLIB %@)", ame495_pick, ame495_dep);
+            (void)ame495_preloadDylib(ame495_pick.UTF8String, @"dep");
+        } else {
+            NSLog(@"[Task495-A] dep %@ not resolvable (plugin dir + builtin Frameworks both miss) -- main probe will carry the authoritative dyld verdict", ame495_dep);
+        }
+    }
+    // 目录伴生库（运行时 dlopen 形态，如随包 MoltenVK；主 dylib 自身排除）
+    NSArray<NSString *> *ame495_children = [fm contentsOfDirectoryAtPath:ame495_dir error:nil];
+    for (NSString *ame495_child in [ame495_children sortedArrayUsingSelector:@selector(compare:)]) {
+        if (![ame495_child hasSuffix:@".dylib"]) continue;
+        if ([ame495_child isEqualToString:ame495_mainDylib.lastPathComponent]) continue;
+        NSString *ame495_full = [ame495_dir stringByAppendingPathComponent:ame495_child];
+        NSLog(@"[Task495-A] sibling dylib preload: %@", ame495_full);
+        (void)ame495_preloadDylib(ame495_full.UTF8String, @"sibling");
+    }
+    // ④ 主 dylib 终探（ame495_preloadDylib 内含 NOW→LAZY 双档 + 双 endpoint）
+    struct stat ame495_st;
+    NSString *ame495_sizeInfo = (stat(ame495_main, &ame495_st) == 0)
+        ? [NSString stringWithFormat:@"size=%lld", (long long)ame495_st.st_size] : @"size=?";
+    if (ame495_preloadDylib(ame495_main, @"main")) {
+        NSLog(@"[Task495-A] plugin main dylib PRELOADED and handle kept (%@) -- LWJGL dlopen will dedupe by inode; GL.create clear", ame495_sizeInfo);
+        return YES;
+    }
+    if (ame495_outError) {
+        *ame495_outError = [NSString stringWithFormat:@"dlopen failed on all endpoints (%@, see [Task495-A] dlerror/errno lines above)", ame495_sizeInfo];
+    }
+    return NO;
+}
+
 void init_loadCustomJvmFlags(int* argc, const char** argv) {
     // ★ Task255（清单 11）：JVM 预设 custom 档的自定义参数注入。
     //   java.jvm_preset=custom 时，java.jvm_preset_custom_args 的内容与
@@ -3909,6 +4179,32 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
                     // ★Task494 P1-4：绝对路径随行（下方 libname 推导点消费）
                     ame494_pluginDylibAbs = ame429_dylib;
                     renderer = ame429_dylib.lastPathComponent;
+                    // ★Task495-A：发射前自探 + 依赖预载（retag 补跑 + 双 endpoint
+                    //   dlopen 取证，句柄常驻）。失败 = 本会话回落内置 Mesa25 osm 档
+                    //   （RENDERER_NAME_VK_ZINK=libOSMesa.8.dylib，随包恒在、装机
+                    //   实证可加载）继续启动，绝不 abort——htus71C 行 811
+                    //   "GL.create → UnsatisfiedLinkError(error=null) → JVM abort"
+                    //   的会话级根治；用户已选插件偏好不丢（仅本会话改道，
+                    //   Task493 P0-1 egl_bridge 回落判例的启动器侧前置版）。
+                    //   成功 = 预载句柄常驻，LWJGL dlopen 按 inode 去重直返缓存
+                    //   句柄（ZinkStrideFix 的 libOSMesa 重绑在 hooked_dlopen
+                    //   needsZinkRebind 路径照常触发）。
+                    {
+                        NSString *ame495_probeError = nil;
+                        if (!ame495_preflightPluginDylibs(ame429_entry.packageDir, ame429_dylib, &ame495_probeError)) {
+                            NSLog(@"[Task495-A] plugin session preflight FAILED (%@) -- diverting to builtin Mesa25 osm profile (renderer=%@); session continues, never abort (Task493 P0-1 launcher-side precedent)", ame495_probeError, @ RENDERER_NAME_VK_ZINK);
+                            renderer = @ RENDERER_NAME_VK_ZINK;
+                            ame429_rendererPluginLibDir = nil;
+                            ame494_pluginDylibAbs = nil; // ★Task495-A：回退即随行置空（P1-4 消费点自动跳过）
+                            unsetenv("AME429_RENDERER_PLUGIN");
+                            unsetenv("AME429_RENDERER_PLUGIN_DIR");
+                            unsetenv("AME429_RENDERER_DRIVER_CONFIG");
+                            [NMToast showMessage:localize(@"ame495.plugin.fallback.body",
+                                @"The renderer plugin failed to load; this launch fell back to the built-in Mesa (Zink) renderer. Your plugin choice is kept -- try re-installing the plugin or updating the launcher.")];
+                        } else {
+                            NSLog(@"[Task495-A] plugin session preflight OK (deps preloaded + handle kept; LWJGL dlopen will dedupe by inode)");
+                        }
+                    }
                 } else {
                     NSLog(@"[Ame429] renderer plugin '%@' unavailable (entry=%@ enabled=%d dylib=%@) -- falling back to auto (Task138-style guard)",
                           renderer,

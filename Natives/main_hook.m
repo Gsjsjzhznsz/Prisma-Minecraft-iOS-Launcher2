@@ -1187,8 +1187,49 @@ void* hooked_dlopen(const char* path, int mode) {
         if(!sys_dlopen) sys_dlopen = dlsym(RTLD_NEXT, "dlopen");
         if (needsPostLoadFixup) {
             handle = sys_dlopen(path, mode);
+            if (handle == NULL) {
+                // ★Task495-A：fixup 臂同款双 endpoint 复验。插件 dylib 路径
+                //   （…/plugins/renderer/zink26/libOSMesa26.dylib）needsZinkRebind
+                //   命中 → needsPostLoadFixup=TRUE → 必走本臂——htus71C 行 811
+                //   "(error = null)" 的精确形状就是这里 sys_dlopen 短路返回 NULL
+                //   且不设 dlerror。sys 错误串一次性先读走，orig_dlopen 复验：
+                //   成功即救援（LWJGL 后续 GL.create 按已装载镜像去重走通），
+                //   双 endpoint 仍败则本层把两串错误都落盘。
+                const char *ame495_syserr = dlerror();
+                handle = orig_dlopen(path, mode);
+                const char *ame495_origerr = dlerror();
+                if (handle != NULL) {
+                    NSLog(@"[Task495-A] fixup-arm sys_dlopen NULL (dlerror=%s errno=%d) -- orig_dlopen rescue OK for %s (image dedupe)",
+                          ame495_syserr ?: "(null)", errno, path ?: "(null)");
+                } else {
+                    NSLog(@"[Task495-A] dlopen(%s) FAILED on both endpoints (fixup arm), mode=0x%x: sys_err=%s orig_err=%s errno=%d",
+                          path ?: "(null)", mode, ame495_syserr ?: "(null)", ame495_origerr ?: "(null)", errno);
+                }
+            }
         } else {
-            __attribute__((musttail)) return sys_dlopen(path, mode);
+            // ★Task495-A（渲染器插件 dlopen 失败根治）：musttail 退役 + 双 endpoint 复验。
+            //   病历（mclo.gs/htus71C 行 811）：LWJGL MacOSXLibraryDL.loadLibrary 对数据
+            //   容器 Documents 下插件 dylib 的 dlopen 返回 NULL 且 dlerror()==null
+            //   （"(error = null)"）。dyld 自身拒载必设错误串（no such file/code
+            //   signature/platform mismatch…），error=null 是"endpoint 黑洞"形状——
+            //   本分支的 sys_dlopen = dlsym(RTLD_NEXT,"dlopen") 可能落在 LC interposer
+            //   等中间层，其对未知路径短路返回 NULL 且不设 dlerror 的可能性无法排除。
+            //   处置：sys_dlopen 为 NULL 时用 orig_dlopen（fishhook 捕获的原生 dlopen）
+            //   复验一次——成功即救援（已装载镜像按规范路径/inode 去重直返缓存句柄，
+            //   LWJGL 后续 GL.create 走通）；仍失败则把 dlerror/errno 以本层 NSLog 落盘
+            //   （dlerror 消息一次性，被本层读走后 LWJGL 只能拿到 null——取证必须由
+            //   本层转记）。JavaLauncher.m 的 ame495_preflightPluginDylibs 是同款双
+            //   endpoint 逻辑的启动器侧前置版（含依赖预载 + 回退链），两处注释互指。
+            handle = sys_dlopen(path, mode);
+            if (handle == NULL) {
+                handle = orig_dlopen(path, mode);
+                const char *ame495_dlerr = dlerror();
+                if (handle != NULL) {
+                    NSLog(@"[Task495-A] sys_dlopen endpoint returned NULL without dlerror for %s (errno=%d) -- orig_dlopen endpoint rescue OK (image dedupe or endpoint chain healed)", path ?: "(null)", errno);
+                } else {
+                    NSLog(@"[Task495-A] dlopen(%s) FAILED on both endpoints (sys_dlopen + orig_dlopen), mode=0x%x: dlerror=%s errno=%d", path ?: "(null)", mode, ame495_dlerr ?: "(null)", errno);
+                }
+            }
         }
     } else {
         if (needsPostLoadFixup) {

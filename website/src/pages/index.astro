@@ -55,17 +55,17 @@ const features = [
   {
     icon: '🧩', tone: 't2',
     title: '渲染器插件仓库一键安装',
-    body: '渲染器插件仓库内置一键下载安装：MobileGlues 2.0.22 与 Zink 26.3.1（Mesa OSMesa 前端复活补丁）并存可选，不替换、不内置任何一档；sha256 指纹校验 + 三镜像下载基址。',
+    body: '渲染器插件仓库内置一键下载安装：MobileGlues 2.0.22 与 Zink 26.3.1（Mesa OSMesa 前端复活补丁）并存可选，不替换、不内置任何一档；sha256 指纹校验 + 三镜像下载基址；插件装载失败自动回退内置 Mesa25，会话不崩。',
   },
   {
     icon: '⚡', tone: 't3',
     title: '内置 MobileGL 渲染器',
-    body: 'MobileGL（Vulkan 直连后端）随包内置，无需安装即可选用；FSR 1.0 超分全档位联动，经 Metal 呈现层拦截放大（EASU + RCAS 完整链路），加载区块期最流畅。',
+    body: 'MobileGL 随包内置，无需安装即可选用；高级后端收敛为 DirectVulkan / DirectGLES 两项，直连档 FSR 1.0 超分全档位联动，经 Metal 呈现层拦截放大（EASU + RCAS 完整链路），加载区块期最流畅。',
   },
   {
     icon: '🗂️', tone: 't2',
     title: '单根数据架构自动迁移',
-    body: '升级后首次启动自动完成单根收编：旧 .minecraft 数据无损迁入 minecraft/ 目录，七步迁移按位补跑、注册表重写失败不再被 marker 掩埋，冲突归档可追溯可救援、绝不覆盖。',
+    body: '升级后首次启动自动完成单根收编：旧 .minecraft 与旧容器实例数据（mods / saves 等）自动搬迁进 minecraft/ 目录，七步迁移按位补跑、注册表重写失败不再被 marker 掩埋，冲突归档（ame495_migrated_archive）可追溯可救援、绝不覆盖。',
   },
   {
     icon: '🔌', tone: '',
@@ -103,7 +103,7 @@ const docsCards = [
   },
   {
     icon: '🎮', tone: 't3', title: '控件布局制作指南',
-    body: 'v7 布局 schema、按钮字段表、dynamicX/Y 表达式与导入/提交方式。',
+    body: 'v7 布局 schema、按钮字段表、dynamicX/Y 表达式与导入/提交方式，附官方仓库投稿 PR 检查清单。',
     href: `${BASE}/docs/controls.html`,
   },
   {
@@ -113,7 +113,7 @@ const docsCards = [
   },
   {
     icon: '🛟', tone: 't3', title: '问题解决',
-    body: '渲染 / 输入 / 安装 / 排障四类高频问题，崩溃反馈与自动回退说明。',
+    body: '渲染 / 输入 / 安装 / 排障四类高频问题（共 44 条），含插件加载失败排查、模组“消失”搬迁、刘海安全区与容器 UUID 科普，崩溃反馈与自动回退说明。',
     href: `${BASE}/docs/troubleshooting.html`,
   },
   {
