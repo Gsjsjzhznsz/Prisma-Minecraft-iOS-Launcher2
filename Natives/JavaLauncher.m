@@ -1059,7 +1059,10 @@ static NSString *ame495_readMachOSummary(const char *ame495_path,
         ame495_pos += ame495_cmdsize;
     }
     free(ame495_lc);
-    NSString *ame495_ver = ^NSString *(uint32_t ame495_v) {
+    // ★Task495-r2：块指针显式类型（原 NSString * 直接收块字面量 = CI
+    //   Build for ios 真红 "initializing 'NSString *__strong' with an
+    //   expression of incompatible type 'NSString *(^)(uint32_t)'"）。
+    NSString *(^ame495_ver)(uint32_t) = ^NSString *(uint32_t ame495_v) {
         return [NSString stringWithFormat:@"%u.%u.%u", (ame495_v >> 16) & 0xffff, (ame495_v >> 8) & 0xff, ame495_v & 0xff];
     };
     NSString *ame495_summary = [NSString stringWithFormat:@"%@ plat=%u(minos=%@ sdk=%@) id=%@ ncmds=%u",
