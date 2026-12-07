@@ -17,7 +17,8 @@ convertSwizzle 调用点对 getRight()->getAsAggregate() 零判空；首次 Make
 软降级为编译/链接失败而非进程段错误；vendored 与 1.0.1 插件包同落补丁。
 
 A 线（补丁产物面）：
-  A1 vendored dylib sha256 = 28490080… + 尺寸 16447088（size-preserving）
+  A1 vendored dylib sha256 = 9eafd764… + 尺寸 16507104（★Task496 换代 dev261101，
+      Task487 守卫按新布局重放 0x536AC4，size-preserving）
   A2 崩点指令字对账（0x52c8bc = B4000820 cbz x0 在场 + 旧 AA0103F3 消 +
      0x52c8c0 原路径 F9400008 ldr x8,[x0] 原样 = 非空路径行为不变）
   A3 插件包 1.0.1 双仓在场 + 包内 dylib sha 对账 + 旧 1.0.0 退役
@@ -32,9 +33,9 @@ B 线（守卫代际归属源码面）：
   B5 marker 写入带 dylibSha 字段
   B6 Task485 本体保形（stage 梯三级 + stage>=2 强制降档 + async OFF 不回退）
 C 线（指纹重锚 + 代际）：
-  C1 ame468 S10 指纹重锚（2849008007723cfb + zip 载体 1.0.1）
+  C1 ame468 S10 指纹重锚（★Task496 换代 9eafd764… + PROVENANCE 双代互证）
   C2 PROVENANCE Task487 代条目（sha + 崩点 0x52c8c0 + 补丁语义链）
-  C3 BuildTag = Task495 · 2026-12-07
+  C3 BuildTag = Task496 · 2026-12-08
   C4 括号平衡（JavaLauncher.m）
 用法: python3 scripts/task487_selfcheck.py [--selftest]
 """
@@ -46,12 +47,12 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NEW_SHA = "2849008007723cfb2f013662ec8b85104a2207746f84e25dc974a5daf9ac9c23"
+NEW_SHA = "9eafd764c0becd0c43896222b9cc9861b5969c93b83945b41ca3d86565678c1c"   # ★Task496 换代：dev261101 构建 + Task487 守卫按新布局重放
 ZIP_SIZE = 4827370
-PATCH_OFF = 0x52C8BC
-NEW_WORD = 0xB4000820   # cbz x0, +0x104
-OLD_WORD = 0xAA0103F3   # mov x19, x1
-NEXT_WORD = 0xF9400008  # ldr x8,[x0]（非空路径原样）
+PATCH_OFF = 0x536AC4
+NEW_WORD = 0xB4000C21   # cbz x1, #0x536c48（★Task496 重放：null node 早退）
+OLD_WORD = 0x9101C3FD   # add x29, sp, #0x70（FP 装载——全函数零 [x29] 引用，牺牲安全）
+NEXT_WORD = 0xAA0203F3  # mov x19, x2（swizzle 向量锚，非空路径原样；实测编码）
 
 
 def rd(p):
@@ -79,15 +80,15 @@ def main():
     dylib = ROOT / 'Natives/resources/Frameworks/libMobileGL.dylib'
     dy_sha = hashlib.sha256(dylib.read_bytes()).hexdigest() if dylib.is_file() else ''
     check('A1 vendored dylib = 补丁代 sha + 尺寸',
-          dy_sha == NEW_SHA and dylib.stat().st_size == 16447088,
+          dy_sha == NEW_SHA and dylib.stat().st_size == 16507104,
           f'sha={dy_sha[:16]}… size={dylib.stat().st_size if dylib.is_file() else "?"}')
     words_ok = False
-    if dylib.is_file() and dylib.stat().st_size == 16447088:
+    if dylib.is_file() and dylib.stat().st_size == 16507104:
         blob = dylib.read_bytes()
         w_new, = struct.unpack_from('<I', blob, PATCH_OFF)
         w_next, = struct.unpack_from('<I', blob, PATCH_OFF + 4)
         words_ok = (w_new == NEW_WORD and w_next == NEXT_WORD)
-    check('A2 崩点指令字对账（cbz x0 在场 + 旧 mov 消 + 非空路径原样）',
+    check('A2 崩点指令字对账（★Task496 重放：cbz x1 在场 + 旧 FP 装载消 + 非空路径原样）',
           words_ok, '补丁字漂移或非空路径被动')
     # ★Task490 通道收敛（用户钦定「内置只有 MobileGL，插件只有 MobileGlues」）：
     #   mobilegl-dev 插件包双仓退役 = 补丁代指纹唯一载体为 vendored 本体（A1/A2）。
@@ -151,18 +152,20 @@ def main():
 
     print('══ C 线：指纹重锚 + 代际 ══')
     check('C1 ame468 S10 指纹重锚（新 sha + vendored 载体唯一化 + 旧载体清零；Task490 收敛）',
-          '2849008007723cfb' in ame468
+          '9eafd764c0becd0c' in ame468
           and '"Natives" / "resources" / "Frameworks" / "libMobileGL.dylib"' in ame468
           and 'mobilegl-dev-dev261205.zip' not in ame468
           and 'mobileglues-dev-1.0.1.zip' not in ame468
           and 'fd907f655061aaa9' not in ame468,
           'ame468 指纹未重锚或退役载体残留')
-    check('C2 PROVENANCE Task487 代条目',
+    check('C2 PROVENANCE Task487/Task496 双代条目（历史段留档 + 新段在场）',
           '2849008007723cfb' in prov and '0x52c8c0' in prov
-          and 'convertSwizzle' in prov and 'cbz x0' in prov.replace('cbz x0,+0x104', 'cbz x0'),
-          'PROVENANCE 补记缺失')
-    check('C3 BuildTag 代际 = Task495 · 2026-12-07',
-          'Task495 · 2026-12-07' in tag and 'Task487 · 2026-12-05' not in tag,
+          and 'convertSwizzle' in prov and 'cbz x0' in prov.replace('cbz x0,+0x104', 'cbz x0')
+          and '9eafd764c0becd0c' in prov and '0x536AC4' in prov
+          and 'dev261101' in prov,
+          'PROVENANCE 双代条目缺失')
+    check('C3 BuildTag 代际 = Task496 · 2026-12-08',
+          'Task496 · 2026-12-08' in tag and 'Task487 · 2026-12-05' not in tag,
           'BuildTag 未进代')
     check('C4 括号平衡（JavaLauncher.m）',
           jl.count('{') == jl.count('}'),

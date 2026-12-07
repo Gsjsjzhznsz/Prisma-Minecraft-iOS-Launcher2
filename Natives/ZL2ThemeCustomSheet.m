@@ -229,6 +229,8 @@ static UIColor *Ame436SheetColorByHue(CGFloat hue, UIColor *base) {
 @property (nonatomic, strong) UIButton *confirmButton;
 @property (nonatomic, assign) NSInteger selectedDotIndex;            // -1 = 未选（自由取色态也置 -1）
 @property (nonatomic, strong) UIColor *pickedColor;                  // ★Task436 自由取色态（nil = 未选）
+// ★Task496-B：键盘避让观察者（Hex 输入框在场；dealloc 摘除）
+@property (nonatomic, strong, nullable) id keyboardObserver;
 @end
 
 @implementation ZL2ThemeCustomSheet
@@ -269,6 +271,11 @@ static UIColor *Ame436SheetColorByHue(CGFloat hue, UIColor *base) {
     self.scroll = [[UIScrollView alloc] init];
     self.scroll.translatesAutoresizingMaskIntoConstraints = NO;
     self.scroll.alwaysBounceVertical = YES;
+    // ★Task496-B 键盘避让：Hex 输入框在页面中部，键盘弹出后盖住下方调色
+    //   风格/预览/应用钮（部署目标 iOS 14 无系统级自动避让）——拖拽收键盘
+    //   + 按键盘重叠量调 scroll.contentInset.bottom（隐藏归零），下方内容
+    //   全部可达。
+    self.scroll.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
     [self.view addSubview:self.scroll];
 
     self.stack = [[UIStackView alloc] init];
@@ -415,6 +422,29 @@ static UIColor *Ame436SheetColorByHue(CGFloat hue, UIColor *base) {
     [self ame436_echoCurrentSeed];
     [self ame429_refreshPreview];   // 初次渲染（未选种子 = 描边占位态）
     [self ame429_refreshConfirmState];
+
+    // ★Task496-B：键盘避让观察者（Hex 输入框弹出键盘后按重叠量调滚动区
+    //   inset，隐藏归零；拖拽收键盘同设 keyboardDismissMode OnDrag）
+    __weak typeof(self) wself = self;
+    self.keyboardObserver = [[NSNotificationCenter defaultCenter]
+        addObserverForName:UIKeyboardWillChangeFrameNotification
+                    object:nil queue:[NSOperationQueue mainQueue]
+        usingBlock:^(NSNotification *note) {
+            __strong typeof(wself) sself = wself;
+            if (!sself) return;
+            CGRect kbEnd = [note.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+            CGFloat overlap = MAX(0.0, sself.view.bounds.size.height - kbEnd.origin.y);
+            UIEdgeInsets inset = sself.scroll.contentInset;
+            inset.bottom = (overlap > 0.0) ? overlap + 8.0 : 0.0;
+            sself.scroll.contentInset = inset;
+        }];
+}
+
+- (void)dealloc {
+    if (_keyboardObserver != nil) {
+        [[NSNotificationCenter defaultCenter] removeObserver:_keyboardObserver];
+        _keyboardObserver = nil;
+    }
 }
 
 // 圆点（两行网格：行内 x = i % 6，行 y = i / 6；anchor 三参口径）。

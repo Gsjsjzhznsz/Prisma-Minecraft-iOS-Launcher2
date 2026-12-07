@@ -458,10 +458,19 @@ NSString *const PREF_MOD_MIRROR = @"general.mod_mirror";
             @"disable_window_rotation_shim": @NO,
             // Task472：全局版本隔离默认档 isolation_default 随体系退役，注册项移除。
             // ★Task473（上游 GameSettings.versionIsolation 同构）：ZL2 版本隔离
-            //   全局默认档（版本详情页三态 FOLLOW_GLOBAL 折叠此档；默认 NO =
-            //   存量共享根用户零回归）。读侧 ZL2GamePath globalIsolationDefault，
-            //   写侧 ZL2SettingPages ame473 全局档行。
-            @"versionIsolation": @NO,
+            //   全局默认档（版本详情页三态 FOLLOW_GLOBAL 折叠此档）。
+            // ★Task496（用户指令："版本隔离开关默认开启（还有手动开启之后重启
+            //   启动器又关闭了）"）双修：
+            //   ①持久化病灶定谳——本键注册在 internal 子字典（真键路径 =
+            //   internal.versionIsolation），而 Task473 读写两侧都用顶层裸键
+            //   @"versionIsolation"：Getter 永远 miss（日志 "could not find"）
+            //   + Setter 永远静默丢弃（Task334 "Setter 静默丢弃族" 同族病灶）
+            //   → 手动开关从未落盘，重启恒回出厂值。修复 = 读写两侧换真键
+            //   路径（ZL2SettingPages ame473 行 + ZL2GamePath
+            //   globalIsolationDefault），注册嵌套结构不动。
+            //   ②默认值 NO → YES（用户钦定"默认开启"；存量装机无人能写成功
+            //   过 = 无显式旧值可保护，升级后即 YES，手动关闭此后可持久）。
+            @"versionIsolation": @YES,
             // ★Task429 主控合流（工位片段注册，防 Setter 静默丢弃族）：
             //   mirror_mode：下载镜像三态（int 0=自动大陆探测/1=官方/2=手动 BMCLAPI，
             //   默认 0=Task428 存量语义原样）。读侧 PLMirrorCenter +policyForType:

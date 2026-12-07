@@ -29,7 +29,7 @@ C 线（smoke harness 两修复 + 代际）：
   C1 崩溃取证正则量词全部 ≤250（BSD grep 重复上限 255——超限分支整条静默
      失配 = 取证面恒空判例，#274/#275 取证期实锚）
   C2 存活哨兵 30s 等进程窗两处（旧 3×1s≈3s，冷启实测 ~10s 必假阴性）
-  C3 BuildTag = Task495 · 2026-12-07
+  C3 BuildTag = Task496 · 2026-12-08
   C4 括号平衡（JavaLauncher.m + LauncherPreferences.m）
 用法: python3 scripts/task486_selfcheck.py [--selftest]
 """
@@ -108,8 +108,8 @@ def main():
           'for li in $(seq 1 30)' in smoke and 'for fl2 in $(seq 1 30)' in smoke
           and 'for li in 1 2 3' not in smoke,
           '哨兵窗未换代')
-    check('C3 BuildTag 代际 = Task495 · 2026-12-07',
-          'Task495 · 2026-12-07' in tag and 'Task485 · 2026-11-30' not in tag,
+    check('C3 BuildTag 代际 = Task496 · 2026-12-08',
+          'Task496 · 2026-12-08' in tag and 'Task485 · 2026-11-30' not in tag,
           'BuildTag 未进代')
     check('C4 括号平衡（JavaLauncher.m + LauncherPreferences.m）',
           jl.count('{') == jl.count('}') and lp.count('{') == lp.count('}'),

@@ -465,6 +465,15 @@ static const void *kAme250FrostLinkKey = &kAme250FrostLinkKey;   // ★ Task250�
 
 #pragma mark - UI Setup
 
+- (void)ame496b_keyboardWillChangeFrame:(NSNotification *)note {
+    // ★Task496-B：键盘与视口重叠量 → 表 contentInset.bottom（隐藏归零）
+    CGRect kbEnd = [note.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+    CGFloat overlap = MAX(0.0, self.view.bounds.size.height - kbEnd.origin.y);
+    UIEdgeInsets inset = self.tableView.contentInset;
+    inset.bottom = (overlap > 0.0) ? overlap + 8.0 : 0.0;
+    self.tableView.contentInset = inset;
+}
+
 - (void)setupUI {
     // 使用 InsetGrouped 风格，卡片式布局，与系统设置界面一致
     self.tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStyleInsetGrouped];
@@ -493,6 +502,17 @@ static const void *kAme250FrostLinkKey = &kAme250FrostLinkKey;   // ★ Task250�
         [self.tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [self.tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
     ]];
+
+    // ★Task496-B 键盘避让：直连房/端口/房间名等输入 cell 在表下半部时，键盘
+    //   弹出后盖住输入框本身及后续行（部署目标 iOS 14，plain VC + UITableView
+    //   无 UITableViewController 式自动避让）。按键盘与视口重叠量调
+    //   tableView.contentInset.bottom（隐藏归零；dealloc removeObserver:self
+    //   既有口径统一摘除），拖拽表即收键盘。
+    self.tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(ame496b_keyboardWillChangeFrame:)
+                                                 name:UIKeyboardWillChangeFrameNotification
+                                               object:nil];
 
     // 导航栏左上角：关闭按钮（xmark），两种模式都需要
     UIBarButtonItem *closeButton = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"xmark"]

@@ -494,6 +494,10 @@ static __weak ZL2M3OverlayViewController *_ame_currentDialog = nil;
 @property (nonatomic, copy, nullable) void (^onConfirmAction)(void);
 @property (nonatomic, copy, nullable) void (^onCancelAction)(void);
 @property (nonatomic, strong) UIView *cardView;
+// ★Task496-B：长正文竖向滚动容器（模组更新列表/内存帮助等多行正文在
+//   最小可视高 ~320pt 下卡片上下溢出屏外，确认/取消钮不可达）。★Task495-B
+//   审计口径复核补修：dialog 正文同样要么自适应要么可上下滑动。
+@property (nonatomic, strong) UIScrollView *bodyScroll;
 @end
 
 @implementation ZL2M3DialogHost
@@ -527,7 +531,18 @@ static __weak ZL2M3OverlayViewController *_ame_currentDialog = nil;
     bodyLabel.textColor = [ZL2Theme onSurfaceVariant];
     bodyLabel.numberOfLines = 0;
     bodyLabel.translatesAutoresizingMaskIntoConstraints = NO;
-    [_cardView addSubview:bodyLabel];
+
+    // ★Task496-B：正文包进竖向 UIScrollView —— 卡高封顶 ≤ 安全区高-32（M3
+    //   对话框宽度域既有口径 280-560，本轮补高度域）：短正文时滚动容器自
+    //   身收送到正文高（卡片尺寸与旧口径一致），长正文时封顶生效，正文
+    //   在滚动区内上下滑动，确认/取消钮始终钉在卡内可达。
+    self.bodyScroll = [[UIScrollView alloc] init];
+    self.bodyScroll.backgroundColor = [UIColor clearColor];
+    self.bodyScroll.showsVerticalScrollIndicator = YES;
+    self.bodyScroll.alwaysBounceVertical = NO;
+    self.bodyScroll.translatesAutoresizingMaskIntoConstraints = NO;
+    [_cardView addSubview:self.bodyScroll];
+    [self.bodyScroll addSubview:bodyLabel];
 
     UIButton *cancelButton = [UIButton buttonWithType:UIButtonTypeSystem];
     NSString *cancelText = localize(@"ame369.common.cancel", @"取消");
@@ -555,14 +570,20 @@ static __weak ZL2M3OverlayViewController *_ame_currentDialog = nil;
         [headline.leadingAnchor constraintEqualToAnchor:_cardView.leadingAnchor constant:[ZL2Theme ame343_layoutMetric:@"dialogInset" fallback:24.0]],
         [headline.trailingAnchor constraintEqualToAnchor:_cardView.trailingAnchor constant:-[ZL2Theme ame343_layoutMetric:@"dialogInset" fallback:24.0]],
 
-        [bodyLabel.topAnchor constraintEqualToAnchor:headline.bottomAnchor constant:12],
-        [bodyLabel.leadingAnchor constraintEqualToAnchor:_cardView.leadingAnchor constant:[ZL2Theme ame343_layoutMetric:@"dialogInset" fallback:24.0]],
-        [bodyLabel.trailingAnchor constraintEqualToAnchor:_cardView.trailingAnchor constant:-[ZL2Theme ame343_layoutMetric:@"dialogInset" fallback:24.0]],
+        [bodyLabel.topAnchor constraintEqualToAnchor:self.bodyScroll.contentLayoutGuide.topAnchor],
+        [bodyLabel.leadingAnchor constraintEqualToAnchor:self.bodyScroll.contentLayoutGuide.leadingAnchor],
+        [bodyLabel.trailingAnchor constraintEqualToAnchor:self.bodyScroll.contentLayoutGuide.trailingAnchor],
+        [self.bodyScroll.contentLayoutGuide.bottomAnchor constraintGreaterThanOrEqualToAnchor:bodyLabel.bottomAnchor],
+        [bodyLabel.widthAnchor constraintEqualToAnchor:self.bodyScroll.frameLayoutGuide.widthAnchor],
+
+        [self.bodyScroll.topAnchor constraintEqualToAnchor:headline.bottomAnchor constant:12],
+        [self.bodyScroll.leadingAnchor constraintEqualToAnchor:_cardView.leadingAnchor constant:[ZL2Theme ame343_layoutMetric:@"dialogInset" fallback:24.0]],
+        [self.bodyScroll.trailingAnchor constraintEqualToAnchor:_cardView.trailingAnchor constant:-[ZL2Theme ame343_layoutMetric:@"dialogInset" fallback:24.0]],
 
         [confirmButton.centerYAnchor constraintEqualToAnchor:cancelButton.centerYAnchor],
         [cancelButton.trailingAnchor constraintEqualToAnchor:_cardView.trailingAnchor constant:-12],
         [confirmButton.trailingAnchor constraintEqualToAnchor:cancelButton.leadingAnchor constant:-8],
-        [cancelButton.topAnchor constraintEqualToAnchor:bodyLabel.bottomAnchor constant:20],
+        [cancelButton.topAnchor constraintEqualToAnchor:self.bodyScroll.bottomAnchor constant:20],
         [cancelButton.heightAnchor constraintEqualToConstant:[ZL2Theme ame343_layoutMetric:@"buttonHeight" fallback:40.0]],
         [confirmButton.heightAnchor constraintEqualToConstant:[ZL2Theme ame343_layoutMetric:@"buttonHeight" fallback:40.0]],
         [_cardView.bottomAnchor constraintEqualToAnchor:cancelButton.bottomAnchor constant:12],
@@ -570,6 +591,9 @@ static __weak ZL2M3OverlayViewController *_ame_currentDialog = nil;
         // M3 基础对话框宽度域：min 280 / max 560
         [_cardView.widthAnchor constraintGreaterThanOrEqualToConstant:280],
         [_cardView.widthAnchor constraintLessThanOrEqualToConstant:560],
+        // ★Task496-B：M3 对话框高度域（本轮新增）——卡高 ≤ 安全区高-32，
+        //   长正文溢出时由 bodyScroll 承接（标题/按钮恒在卡内可达）。
+        [_cardView.heightAnchor constraintLessThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.heightAnchor constant:-32.0],
         [_cardView.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
         [_cardView.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
         [_cardView.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.leadingAnchor constant:[ZL2Theme ame343_layoutMetric:@"dialogInset" fallback:24.0]],

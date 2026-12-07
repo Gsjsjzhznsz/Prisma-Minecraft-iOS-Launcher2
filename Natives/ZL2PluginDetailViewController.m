@@ -16,6 +16,9 @@
 @property (nonatomic, strong) UITableView *table;
 @property (nonatomic, strong) NSArray<AmePluginPermissionItem *> *permItems;
 @property (nonatomic, assign) CGFloat ame345_lastHeroWidth;
+// ★Task496-B：信息行三段文本同源 + 行高自适应（长摘要不被 44pt 默认行高剪尾）
+- (NSString *)ame496b_infoDetailText;
+- (CGFloat)ame496b_rowHeightForIndexPath:(NSIndexPath *)indexPath inTable:(UITableView *)tableView;
 @end
 
 @implementation ZL2PluginDetailViewController
@@ -215,14 +218,9 @@
         cell.textLabel.text = m ? (m.name ?: self.pluginId) : self.pluginId;
         cell.textLabel.font = [ZL2Theme fontTitleMedium];
         cell.textLabel.textColor = [ZL2Theme onSurface];
-        if (m) {
-            cell.detailTextLabel.text = [NSString stringWithFormat:@"v%@\n%@\n%@",
-                                         m.version ?: @"?",
-                                         m.author ?: @"-",
-                                         m.summary ?: @""];
-        } else {
-            cell.detailTextLabel.text = localize(@"ame317.detail.broken", nil);
-        }
+        // ★Task496-B：三段文本构造收敛到 ame496b_infoDetailText（供行高
+        //   自适应同源消费——长摘要不再被 44pt 默认行高剪尾）。
+        cell.detailTextLabel.text = [self ame496b_infoDetailText];
         cell.detailTextLabel.font = [ZL2Theme fontBodyMedium];
         cell.detailTextLabel.textColor = [ZL2Theme onSurfaceVariant];
     } else if (indexPath.section == 1) {
@@ -292,6 +290,67 @@
         cell.textLabel.textAlignment = NSTextAlignmentCenter;
     }
     return cell;
+}
+
+// ★Task496-B：信息/权限行高自适应（插件库详情 + 长摘要审计面）。旧口径
+//   plain/inset 表默认 44pt 行 + detailTextLabel numberOfLines=0 —— 长摘要/
+//   两行权限说明被静默剪尾（不可读 = 不可达的同族溢出面）。改为按
+//   boundingRectWithSize 精确量高（信息行三段文本 / 权限行两行说明），
+//   短文本回落 44pt 与旧行为一致。
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
+    return [self ame496b_rowHeightForIndexPath:indexPath inTable:tableView];
+}
+
+- (CGFloat)ame496b_rowHeightForIndexPath:(NSIndexPath *)indexPath inTable:(UITableView *)tableView {
+    if (indexPath.section != 0 && indexPath.section != 2) return 44.0;
+    // subtitle 样式标签带宽度：左右系统内缩 ~20pt + 分隔线内缩余量 4pt
+    CGFloat width = tableView.bounds.size.width - 44.0;
+    if (width < 120.0) width = 120.0;
+    NSString *titleText = nil;
+    NSString *detailText = nil;
+    if (indexPath.section == 0) {
+        AmePluginManifest *m = self.manifest;
+        titleText = m ? (m.name ?: self.pluginId) : self.pluginId;
+        detailText = [self ame496b_infoDetailText];
+    } else {
+        AmePluginPermissionItem *item = self.permItems[(NSUInteger)indexPath.row];
+        if (!item) return 44.0;
+        titleText = [NSString stringWithFormat:@"%@%@",
+                     item.danger ? @"⚠ " : @"", localize(item.nameKey, nil)];
+        NSString *desc = localize(item.descKey, nil);
+        // 与 cellForRow 同口径：ame.super 恒按已声明计（ame333 语义）
+        BOOL declared = [item.permissionId isEqualToString:@"ame.super"] ||
+                        [self.manifest.permissions containsObject:item.permissionId];
+        detailText = declared ? desc
+            : [NSString stringWithFormat:localize(@"ame317.detail.not_declared", nil), desc];
+    }
+    NSDictionary *titleAttr = @{NSFontAttributeName: [ZL2Theme fontTitleMedium]};
+    NSDictionary *detailAttr = @{NSFontAttributeName: [ZL2Theme fontBodyMedium]};
+    CGRect titleBound = [titleText boundingRectWithSize:CGSizeMake(width, CGFLOAT_MAX)
+                                                options:NSStringDrawingUsesLineFragmentOrigin
+                                             attributes:titleAttr
+                                                context:nil];
+    CGRect detailBound = [detailText boundingRectWithSize:CGSizeMake(width, CGFLOAT_MAX)
+                                                  options:NSStringDrawingUsesLineFragmentOrigin
+                                               attributes:detailAttr
+                                                  context:nil];
+    CGFloat titleH = ceil(titleBound.size.height);
+    CGFloat detailH = ceil(detailBound.size.height);
+    // 标题/详情两段 + 上下留白 18pt；短文本回落 44pt
+    return MAX(44.0, titleH + detailH + 18.0);
+}
+
+// ★Task496-B：三段文本构造（版本/作者/摘要）从 cellForRow 收敛至此，
+//   行高度量与渲染同源不漂移。
+- (NSString *)ame496b_infoDetailText {
+    AmePluginManifest *m = self.manifest;
+    if (m) {
+        return [NSString stringWithFormat:@"v%@\n%@\n%@",
+                m.version ?: @"?",
+                m.author ?: @"-",
+                m.summary ?: @""];
+    }
+    return localize(@"ame317.detail.broken", nil);
 }
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {

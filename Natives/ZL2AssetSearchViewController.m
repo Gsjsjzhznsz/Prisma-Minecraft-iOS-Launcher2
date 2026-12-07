@@ -632,6 +632,9 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
 @property (nonatomic, assign, readwrite) ZL2AssetSearchType assetType;
 @property (nonatomic, copy, readwrite) NSString *pageTitle;
 
+// ★Task496-B：底部弹层高度域自适应（设计上限/候选高 → MIN(上限, 视口高-56)，保底 160）
+- (CGFloat)ame496b_sheetContentHeightCap:(CGFloat)designCap candidate:(CGFloat)candidate;
+
 // 结果列表与空态
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) UIView *emptyContainer;
@@ -680,6 +683,8 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
 @property (nonatomic, assign) NSInteger platformOverride;    // 0=按下载源偏好（★Task428 起聚合为默认档） 1=Modrinth 2=CurseForge 3=聚合
 @property (nonatomic, strong) UIView *versionSheetContent;   // 版本选择弹层内容（展示期持有）
 @property (nonatomic, strong) NSObject *sheetHandler;        // ZL2VersionSheetHandler（弹层期持有）
+// ★Task496-B：版本弹层键盘避让观察者（弹层期持有，onDismiss 摘除）
+@property (nonatomic, strong, nullable) id versionSheetKeyboardObserver;
 @property (nonatomic, copy) NSString *categoryFilter;         // Task316：分类 slug；nil/空 = 不限分类
 @property (nonatomic, strong) UIControl *categoryFieldControl;// Task316：分类字段（ZL2 右栏同位）
 @property (nonatomic, strong) UILabel *categoryFieldValueLabel;
@@ -1983,7 +1988,11 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
 
     CGFloat ame436_height = ((CGFloat)ame436_rows.count) * 50.0 + 110.0;
     if (footerHint.length > 0) ame436_height += 30.0;
-    if (ame436_height > 420.0) ame436_height = 420.0;
+    // ★Task496-B：弹层高度域自适应最小可视高——旧口径硬顶 420pt，在
+    //   iPhone SE 横屏 / iPad 分屏窄高（~320-440pt）下弹层顶部（标题/首行）
+    //   被推出屏外不可达（sheet chrome ≈ 抓手+边距+安全区底 ≈ 56pt）。
+    //   统一改为 MIN(设计上限, 视口高-56)，保底 160 维持内滚动可用。
+    ame436_height = [self ame496b_sheetContentHeightCap:420.0 candidate:ame436_height];
 
     NSLayoutYAxisAnchor *ame436_scrollBottomAnchor = content.bottomAnchor;
     if (footerHint.length > 0) {
@@ -2115,7 +2124,8 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
 
     CGFloat ame436_height = ((CGFloat)stack.arrangedSubviews.count) * 50.0 + 168.0;
     if (footerHint.length > 0) ame436_height += 30.0;
-    if (ame436_height > 420.0) ame436_height = 420.0;
+    // ★Task496-B：同上——弹层高度域自适应最小可视高（旧硬顶 420pt）。
+    ame436_height = [self ame496b_sheetContentHeightCap:420.0 candidate:ame436_height];
 
     NSLayoutYAxisAnchor *ame436_scrollBottomAnchor = applyButton.topAnchor;
     if (footerHint.length > 0) {
@@ -2660,6 +2670,19 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
 
 #pragma mark - 游戏版本选择弹层（ZL2 版本筛选对话框语义，M3 底部弹层承载）
 
+// ★Task496-B：底部弹层高度域自适应。旧口径各弹层内容硬顶 420/480/280pt
+//   （不感知视口），在最小可视高（iPhone SE 横屏 / iPad 分屏窄高 ~320pt）
+//   下弹层整体高度（内容 + 抓手/边距/安全区底 chrome ≈ 56pt）超出屏幕，
+//   顶部标题/首行/搜索框被推出屏外不可达。统一收敛：内容高 = MIN(设计
+//   上限, 视口高 - 56)，保底 160 维持内部滚动面可用；各弹层内部本就有
+//   竖向滚动容器（scroll/table），内容超出即滚动，短内容不滚。
+- (CGFloat)ame496b_sheetContentHeightCap:(CGFloat)designCap candidate:(CGFloat)candidate {
+    CGFloat viewport = self.view.bounds.size.height;
+    if (viewport <= 0.0) return candidate;   // 未布局兜底（防御式，不参与正常路径）
+    CGFloat capped = MIN(designCap, viewport - 56.0);
+    return MAX(160.0, MIN(candidate, capped));
+}
+
 - (void)ame_versionFieldTapped {
     if (self.versionSheetContent) return;   // 弹层已在展示中
 
@@ -2750,7 +2773,10 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
 
     [NSLayoutConstraint activateConstraints:@[
         [content.widthAnchor constraintEqualToConstant:contentWidth],
-        [content.heightAnchor constraintEqualToConstant:480],
+        // ★Task496-B：版本弹层旧硬顶 480pt——最小可视高下搜索框/标题整段
+        //   出屏不可达（本弹层唯一输入面就是顶部搜索框）。改自适应高度域。
+        [content.heightAnchor constraintEqualToConstant:
+            [self ame496b_sheetContentHeightCap:480.0 candidate:480.0]],
 
         [titleLabel.topAnchor constraintEqualToAnchor:content.topAnchor constant:18],
         [titleLabel.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:20],
@@ -2799,10 +2825,35 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
         });
     }];
 
+    // ★Task496-B 键盘避让：版本弹层含唯一输入面（顶部搜索框），键盘弹出
+    //   时盖住弹层下半部列表（部署目标 iOS 14 无系统级自动避让）——按重叠
+    //   量调 sheetTable.contentInset.bottom（隐藏归零）；弹层收起时摘除
+    //   观察者并复位。版本列表为 UITableView 内滚，inset 即可达性修复。
+    __weak UITableView *weakSheetTable = sheetTable;
+    __weak typeof(self) weakSelfForKb = self;
+    self.versionSheetKeyboardObserver = [[NSNotificationCenter defaultCenter]
+        addObserverForName:UIKeyboardWillChangeFrameNotification
+                    object:nil queue:[NSOperationQueue mainQueue]
+        usingBlock:^(NSNotification *note) {
+            UITableView *table = weakSheetTable;
+            __strong typeof(weakSelfForKb) strongSelfForKb = weakSelfForKb;
+            if (!table || !strongSelfForKb) return;
+            CGRect kbEnd = [note.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+            CGFloat overlap = MAX(0.0, strongSelfForKb.view.bounds.size.height - kbEnd.origin.y);
+            UIEdgeInsets inset = table.contentInset;
+            inset.bottom = (overlap > 0.0) ? overlap + 8.0 : 0.0;
+            table.contentInset = inset;
+        }];
+
     [ZL2M3BottomSheet presentWithContentView:content
                                   onDismiss:^{
         __strong typeof(weakSelf) strongSelf = weakSelf;
         if (!strongSelf) return;
+        if (strongSelf.versionSheetKeyboardObserver != nil) {
+            [[NSNotificationCenter defaultCenter]
+                removeObserver:strongSelf.versionSheetKeyboardObserver];
+            strongSelf.versionSheetKeyboardObserver = nil;
+        }
         strongSelf.versionSheetContent = nil;
         strongSelf.sheetHandler = nil;
     }];
@@ -3004,7 +3055,9 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
 
     [NSLayoutConstraint activateConstraints:@[
         [content.widthAnchor constraintEqualToConstant:contentWidth],
-        [content.heightAnchor constraintEqualToConstant:420],
+        // ★Task496-B：分类弹层旧硬顶 420pt → 自适应高度域（同版本弹层口径）。
+        [content.heightAnchor constraintEqualToConstant:
+            [self ame496b_sheetContentHeightCap:420.0 candidate:420.0]],
         [titleLabel.topAnchor constraintEqualToAnchor:content.topAnchor constant:18],
         [titleLabel.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:20],
         [clearButton.centerYAnchor constraintEqualToAnchor:titleLabel.centerYAnchor],
@@ -3121,7 +3174,10 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
 
     [NSLayoutConstraint activateConstraints:@[
         [content.widthAnchor constraintEqualToConstant:contentWidth],
-        [content.heightAnchor constraintEqualToConstant:280],
+        // ★Task496-B：加载器弹层旧固定 280pt → 自适应高度域（小屏下 280+40
+        //   chrome 恰好压线 ~320pt，统一走同一高度域保底不超高）。
+        [content.heightAnchor constraintEqualToConstant:
+            [self ame496b_sheetContentHeightCap:280.0 candidate:280.0]],
         [titleLabel.topAnchor constraintEqualToAnchor:content.topAnchor constant:18],
         [titleLabel.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:20],
         [scroll.topAnchor constraintEqualToAnchor:titleLabel.bottomAnchor constant:12],

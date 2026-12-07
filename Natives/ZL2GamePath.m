@@ -78,7 +78,10 @@
 }
 
 + (BOOL)globalIsolationDefault {
-    return getPrefBool(@"versionIsolation");
+    // ★Task496：读侧换真键路径 internal.versionIsolation（注册嵌套面，
+    //   Task473 裸键版恒 miss = 隔离判定恒 NO 的静默病灶；设置页开关行
+    //   同款修复互指；默认值 @YES 用户钦定"默认开启"）。
+    return getPrefBool(@"internal.versionIsolation");
 }
 
 + (BOOL)isIsolationForVersion:(NSString *)vid {

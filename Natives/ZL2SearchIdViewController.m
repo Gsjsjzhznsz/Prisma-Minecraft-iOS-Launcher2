@@ -118,6 +118,66 @@ static UIImage *ZL2SIDSystemImage(NSString *name, NSString *fallback) {
 //     横屏锁定布局（可视高 ~320-440pt）下卡尾段溢出屏外无法触达。
 //   实施范围收敛在"防溢出"目标内：仅对需修页把内容包进竖向 UIScrollView
 //   （或自适应压缩布局），不重写页面骨架、不改 MD3 风格与导航结构。
+//
+// ★Task496-B 第二轮深度审计（更严口径：逐页走"最长内容路径"——全展开分组
+//   +键盘弹出 / 长描述 / 长摘要 / 长版本名 / 长房间列表 / 面包屑+长列表，
+//   最小可视高 ~320pt iPhone SE 横屏 / iPad 分屏窄高）——结论清单（页面/结论/
+//   证据锚，补修面各文件内均有 ★Task496-B 注释锚）：
+//   · AboutViewController                   OK：scrollView+stack 四边+宽度钉（L48-73）
+//   · ZL2SettingPages（基类+10 子页）        OK：ZL2SettingPage scrollView 骨架
+//                                            （L400-453）全部子页继承（.h L52-97）
+//   · ZL2SettingsViewController（设置枢纽）  OK：左轨 8 项已包 railScrollView
+//                                            （L237-281，版本详情轨同款先例）
+//   · ZL2HomeViewController                 OK：主页网格 UICollectionView +
+//                                            右栏 menuScrollView（L1077-1094）+
+//                                            启动卡钉底（Task415c）
+//   · ZL2VersionsViewController             OK：scrollView（L229-272）+ 清理页
+//                                            scrollView（L1629-1687）
+//   · ZL2VersionDetailViewController        【补修】左轨 9×56pt≈540pt 无滚动，
+//                                            仅 inequality 底钉 → railScroll
+//                                            竖向滚动（本文件外，该 .m 内锚）
+//   · ZL2VersionPages 家族（8 叶页）         OK：ameV13_installContentSkeleton
+//                                            9 装配点全覆盖（L421 定义 +
+//                                            L739/1897/3020/3382/3705/3963/
+//                                            4486/4767）
+//   · ZL2VersionListPage / ZL2RendererRepo  OK：UITableView 自适应行高
+//                                            （ListPage L712-714 / Repo L171）
+//   · ZL2PluginRepoViewController /         OK：UITableView 自适应（Repo
+//     ZL2PluginListViewController             L198-199 / List L288-289）
+//   · ZL2PluginDetailViewController         【补修】信息行 detailTextLabel
+//                                            numberOfLines=0 但默认 44pt 行剪尾
+//                                            → 行高 boundingRect 自适应
+//   · ZL2M3DialogHost（M3 弹窗，41 调用面）  【补修】正文无界 + 卡高无帽，
+//                                            长正文（模组更新列表）上下溢出
+//                                            → bodyScroll + 卡高 ≤ 安全区-32
+//   · ZL2AssetSearchViewController          【补修】五处底部弹层固定高
+//                                            480/420/420/420/280 > 320pt 视口
+//                                            → ame496b 高度域自适应
+//   · MultiplayerViewController             OK：UITableView inset grouped 全屏
+//                                            （L488-495）；【补修】键盘避让 inset
+//   · TerracottaViewController              OK：scrollView+mainStack 四边+宽钉
+//                                            （L354-373）
+//   · FileListViewController /              OK：UITableViewController（面包屑 =
+//     FolderBrowserViewController             nav title 截断，L163-168）
+//   · ZL2AccountsViewController /           OK：scrollView 四边+宽度钉
+//     DataExportViewController /              （Accounts L487-508 / Export L51-134）
+//   · ZL2ThemeCustomSheet /                 OK：scroll 四边+宽度钉（Custom L271/
+//     ZL2GyroTunerViewController /            Gyro L83-157）；【补修】键盘避让
+//     PLTaskProgressViewController /          inset；PLTaskProgress/Modpack Export
+//     ModpackExportViewController /           既有 scrollView 骨架 OK
+//   · ZL2SearchIdViewController（搜索ID页）  OK：495-B resultScroll 修复复核在位
+//                                            （L296-307 / L554-565）；【补修】键盘
+//                                            避让 inset（本文件 ame496b_ 键盘块）
+//   · 帮助/FAQ 页                            N/A：旧壳 LauncherHelpViewController
+//                                            已随 Task343 物理退役，help-faq.json
+//                                            无原生渲染面（仅站点 troubleshooting）
+//   · LauncherPrefContCfgViewController     【补修】手柄采集模态 AME428Capture
+//                                            纵向链超 320pt（示意图 aspect 等式
+//                                            + 宽钉过定）→ 宽度量三取小自适应
+//   · 键盘避让总账                           补 4 面：搜索ID页/版本弹层表/主题
+//                                            自定义页/多人页（各文件 ame496b_ 键
+//                                            盘块）；设置页 scroll 已有 Interactive
+//                                            dismiss（L402）不重复加
 
 @interface ZL2SearchIdViewController () <UITextFieldDelegate>
 @property (nonatomic, strong) UITextField *idField;
@@ -160,6 +220,9 @@ static UIImage *ZL2SIDSystemImage(NSString *name, NSString *fallback) {
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
 @property (nonatomic, strong) UILabel *statusLabel;
 
+// ★Task496-B：键盘避让观察者（结果滚动区 inset 调整；dealloc 摘除）
+@property (nonatomic, strong, nullable) id keyboardObserver;
+
 @property (nonatomic, strong, nullable) NSDictionary *fetchedProject;
 @property (nonatomic, strong, nullable) NSDictionary *fetchedRaw;   // ★Task432：原始响应（轨路由 + gallery 消费）
 @end
@@ -171,6 +234,41 @@ static UIImage *ZL2SIDSystemImage(NSString *name, NSString *fallback) {
     self.view.backgroundColor = [ZL2Theme surface];
     _platform = 1;
     [self ame_buildViews];
+    [self ame496b_installKeyboardAvoidance];
+}
+
+// ★Task496-B 键盘避让（本轮审计口径：确有输入框的页面补 keyboard inset）：
+//   本页唯一输入面 _idField 顶部钉死、结果滚动区 _resultScroll 占其下全部
+//   空间——键盘弹出时滚动区下缘整段被盖（iOS 14 部署目标无系统级滚动视
+//   图自动避让），结果卡尾段不可达。修复 = UIKeyboardWillChangeFrame 观察
+//   者按键盘与视口重叠量调 _resultScroll.contentInset.bottom（隐藏时归零），
+//   结果卡已加载时 scrollRectToVisible 把卡顶拉回可视带。
+- (void)ame496b_installKeyboardAvoidance {
+    __weak typeof(self) wself = self;
+    self.keyboardObserver = [[NSNotificationCenter defaultCenter]
+        addObserverForName:UIKeyboardWillChangeFrameNotification
+                    object:nil queue:[NSOperationQueue mainQueue]
+        usingBlock:^(NSNotification *note) {
+            __strong typeof(wself) sself = wself;
+            if (!sself) return;
+            CGRect kbEnd = [note.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+            CGFloat overlap = MAX(0.0, sself.view.bounds.size.height - kbEnd.origin.y);
+            UIEdgeInsets inset = sself.resultScroll.contentInset;
+            inset.bottom = (overlap > 0.0) ? overlap + 8.0 : 0.0;
+            sself.resultScroll.contentInset = inset;
+            if (overlap > 0.0 && sself.resultCard.superview != nil) {
+                CGRect cardTop = CGRectMake(0, sself.resultCard.frame.origin.y,
+                                            1.0, 1.0);
+                [sself.resultScroll scrollRectToVisible:cardTop animated:YES];
+            }
+        }];
+}
+
+- (void)dealloc {
+    if (_keyboardObserver != nil) {
+        [[NSNotificationCenter defaultCenter] removeObserver:_keyboardObserver];
+        _keyboardObserver = nil;
+    }
 }
 
 #pragma mark - 布局

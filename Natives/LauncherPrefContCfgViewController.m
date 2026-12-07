@@ -928,6 +928,7 @@ static NSArray *ame428G_schematicTable(void) {
     UIButton *_clearButton;
     id _connectObs;
     id _disconnectObs;
+    NSLayoutConstraint *_ame496b_schematicWidth;   // ★Task496-B：示意图宽度量（随视口自适应）
 }
 
 - (void)ame428_configureWithRole:(NSString *)role
@@ -1104,12 +1105,19 @@ static NSArray *ame428G_schematicTable(void) {
         [_titleLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:_cancelButton.trailingAnchor constant:8],
         [_titleLabel.trailingAnchor constraintLessThanOrEqualToAnchor:_clearButton.leadingAnchor constant:-8],
 
+        // ★Task496-B：采集模态纵向链自适应最小可视高。旧口径示意图左右
+        //   等式钉满视口宽（宽屏下与 ≤420 硬顶构成 required 冲突，断钉随机）
+        //   + 纵向链（标题/提示/状态标签）在 ~320pt 视口下溢出、底部提示
+        //   不可达。改为：宽度量约束 ame496b_schematicWidth（
+        //   viewDidLayoutSubviews 里按 视口宽-48 / 420 硬顶 / 视口高-200
+        //   反推宽三取小，宽高比保持），示意图居中；大屏观感不变，小屏示
+        //   意图按比例收窄、全部标签落回屏内。
         [_schematic.topAnchor constraintEqualToAnchor:_cancelButton.bottomAnchor constant:28],
-        [_schematic.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:24],
-        [_schematic.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-24],
+        [_schematic.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor],
         [NSLayoutConstraint constraintWithItem:_schematic attribute:NSLayoutAttributeWidth relatedBy:NSLayoutRelationEqual
             toItem:_schematic attribute:NSLayoutAttributeHeight multiplier:280.0 / 148.0 constant:0],
         [_schematic.widthAnchor constraintLessThanOrEqualToConstant:420],
+        _ame496b_schematicWidth = [_schematic.widthAnchor constraintEqualToConstant:420.0],
 
         [_promptLabel.topAnchor constraintEqualToAnchor:_schematic.bottomAnchor constant:24],
         [_promptLabel.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:24],
@@ -1136,6 +1144,22 @@ static NSArray *ame428G_schematicTable(void) {
         [_waitLabel.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-24],
         [_waitLabel.bottomAnchor constraintLessThanOrEqualToAnchor:safe.bottomAnchor constant:-24],
     ]];
+}
+
+// ★Task496-B：示意图宽度量 = min(视口宽-48, 420, (视口高-200)×280/148)。
+//   宽高比约束保持 required（高度由宽反推），高度帽经宽度域间接生效——
+//   三段 min 在 layout 时精确落常量，无 required 冲突、无随机断钉；
+//   大屏（视口高 ≥ 590）时高度反推项 ≥ 420 硬顶不生效，观感与旧口径一致。
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    if (_ame496b_schematicWidth == nil) return;
+    CGFloat span = self.view.bounds.size.width - 48.0;
+    CGFloat byHeight = MAX(96.0, self.view.bounds.size.height - 200.0) * (280.0 / 148.0);
+    CGFloat w = MIN(MIN(span, 420.0), byHeight);
+    if (w < 48.0) w = 48.0;   // 极小视口兜底（非真实设备档）
+    if (w != _ame496b_schematicWidth.constant) {
+        _ame496b_schematicWidth.constant = w;
+    }
 }
 
 - (void)ame428_captureEvent:(int)buttonId pressed:(BOOL)pressed {

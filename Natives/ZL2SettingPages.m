@@ -1025,9 +1025,14 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
     ame473_isoRow.title = localize(@"ame473.setpg.global_isolation", @"版本隔离");
     ame473_isoRow.subtitle = localize(@"ame473.setpg.global_isolation.detail",
         @"全局默认档：开启后每个版本使用独立游戏目录（mods/存档等存于版本文件夹）");
-    [ame473_isoRow ame_setOn:getPrefBool(@"versionIsolation")];
+    // ★Task496：读写换真键路径 internal.versionIsolation（注册在 internal
+    //   子字典——Task473 裸键版 Getter 永远 miss / Setter 永远静默丢弃 =
+    //   手动开关重启即回的持久化病灶；PLPreferences 注册处病灶注记互指）。
+    //   默认值 @YES（用户钦定"版本隔离开关默认开启"）。
+    [ame473_isoRow ame_setOn:getPrefBool(@"internal.versionIsolation")];
     ame473_isoRow.onToggle = ^(BOOL on) {
-        setPrefBool(@"versionIsolation", on);
+        setPrefBool(@"internal.versionIsolation", on);
+        NSLog(@"[Task496-A] versionIsolation pref -> %d (persisted, dotted key)", on ? 1 : 0);
         [[NSNotificationCenter defaultCenter] postNotificationName:@"ReloadProfileList" object:nil];
     };
     [ame473_isoGroup ame_addRow:ame473_isoRow];

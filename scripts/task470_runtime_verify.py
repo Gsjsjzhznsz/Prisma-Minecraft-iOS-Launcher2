@@ -214,12 +214,12 @@ def main():
     #   vendored 内置件 = MobileGL 唯一渠道；mobilegl-dev 插件包双仓退役 =
     #   在线不再有 MobileGL 载体（退役反锚 = 防复活）。
     _mg = os.path.join(FW, "libMobileGL.dylib")
-    mg_here = os.path.isfile(_mg) and os.path.getsize(_mg) == 16447088
+    mg_here = os.path.isfile(_mg) and os.path.getsize(_mg) == 16507104   # ★Task496 dev261101 换代
     pkg_retired = not any(
         os.path.isfile(os.path.join(ROOT, sub, "plugins", pat))
         for sub in ("renderer-repo", "plugin-repo")
         for pat in ("mobilegl-dev-1.0.2.zip", "mobilegl-dev-dev261205.zip"))
-    check("R4 vendored libMobileGL 在场（Task479 回植 16447088B）+ mobilegl 插件包双仓退役（Task490 收敛）",
+    check("R4 vendored libMobileGL 在场（Task496 dev261101 = 16507104B）+ mobilegl 插件包双仓退役（Task490 收敛）",
           mg_here and pkg_retired,
           f"vendored_ok={mg_here} retired_ok={pkg_retired}")
 

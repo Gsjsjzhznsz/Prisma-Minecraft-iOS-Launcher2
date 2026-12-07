@@ -108,3 +108,54 @@
   列表只见内置 MobileGL（+可选安装的 MobileGlues 插件档），首启一次性
   提示（preference.warning.renderer_retired_plugin）+ 日志
   `[Prisma] Task490: renderer '…' is a retired MobileGL plugin generation`。
+
+## Task496 · 2026-12-08 —— 内置 MobileGL 升级 dev 最新（用户钦定「把内置 mobilegl 更新到 dev 最新版本」）
+
+- libMobileGL.dylib（Task496 补丁代）
+  - sha256: `9eafd764c0becd0c43896222b9cc9861b5969c93b83945b41ca3d86565678c1c`
+  - size: 16507104 B（Task487 补丁代 28490080… = 16447088 B 同轮退役）
+  - 版本: **dev261101**（MobileGL = dev+YYMMDD 用户钦定形态）= 上游
+    MobileGL-Dev/MobileGL dev 快照 GIT@45ed759（2026-11-01，比前代源
+    GIT@8df5508 = 2026-09-28 新约 5 周；上游 release v26.11-alpha.1/.2
+    仅 Android APK 载体，iOS 侧最新可得构建 = Witch-Launcher/Witch_launcher
+    main Frameworks blob——其 0.0.6 预发行（2026-12-04）同源，直接 blob
+    取件免 304MB 包下载）
+  - 来源: Witch-Launcher/Witch_launcher @ main（Natives/resources/Frameworks/
+    libMobileGL.dylib，最后变更 c8525f88b 2026-11-21「feat(ios): add direct
+    Metal and ANGLE renderer support」）· 构建源 = MobileGL-Dev/MobileGL
+    GIT@45ed759（dylib 内嵌 GIT 标记实锚）· 平台 LC_BUILD_VERSION plat=2
+    (iOS) minos 14.0
+  - 依赖闭包（Mach-O 手解）: @rpath/libc++_cxx23.dylib + @rpath/libc++abi_cxx23.dylib
+    （Task470 伴侣对原样满足，名字逐字一致）+ @rpath/libMoltenVK.dylib
+    （见下）+ 系统框架组（CoreGraphics/Foundation/QuartzCore/libobjc/libc++.1/
+    libSystem）——**不依赖 libtinygl4angle**（Direct Metal/ANGLE 支持内嵌本体）
+- libMoltenVK.dylib: **保持 Task469 代零动**（sha 3378bf8d… 14769224 B）
+  ——配对决策：①zink26 插件会话的 MoltenVK 依赖经内置 Frameworks 解析，
+  换件将扰动 zink26 已验证面（Task492-r13 装配链）；②新 MobileGL 的
+  @rpath/libMoltenVK.dylib 按同名 install_name 解析到现役件（1.4 SDK
+  导出面超集覆盖 Witch 配套 4.6MB 构建的 API 面）；③libc++ 伴侣对双零动
+  （Task470 代，Witch 仓自 Task470 取件后无变更提交实锚）
+- ★Task487 守卫重放（补丁随件换代）：上游 glslang fork（MobileGL-Dev/glslang
+  main @ 2026-12-03 push）SPIRV/GlslangToSpv.cpp 三处 convertSwizzle 调用点
+  **至今零判空**（L2431 visitBinary EOpVectorSwizzle / L5034 createRvalueSwizzle
+  实锚，`*node->getRight()->getAsAggregate()` 裸引用绑定）——新构建不带
+  Task487 守卫，装机必复发 SIGSEGV。本轮按符号表精确重放（新件未剥本地符号，
+  42167 符号含 TGlslangToSpvTraverser::convertSwizzle 实锚）：
+  - 函数: 0x536AA8-0x536C70（`__ZN12_GLOBAL__N_122TGlslangToSpvTraverser14
+    convertSwizzleERKN7glslang16TIntermAggregateER…`）
+  - 崩点指令序: 0x536AD0 `ldr x8,[x1]`（null node 虚表取）→ 0x536AD4
+    `ldr x8,[x8,#0x1a0]`（getSequence 槽）→ 0x536ADC `blr x8`
+  - 补丁: 0x536AC4 `add x29,sp,#0x70`（0x9101C3FD）→ `cbz x1,#0x536C48`
+    （0xB4000C21）——null node 软降级为 void 早退（0x536C48 epilogue 与
+    函数自身 b.lt 短 swizzle 早退同路），非空路径逐字节保形
+    （ldr trio / str x0,[sp] / mov x19,x2 全原样）。牺牲指令选型：FP 装载
+    全函数零 [x29] 引用（capstone 实锚），epilogue 经 [sp,#0x70] 恢复调用方
+    x29/x30 不受影响（Task487 老件牺牲 mov x19,x1 同 spirit，新件寄存器
+    分配不同——str x0,[sp] 有 0x536BE8 读槽非死存储、mov x19,x2 为 blr 后
+    唯一向量锚均不可牺牲，逐一排除实锚留档）
+  - 一补罩三调用点：守卫在 convertSwizzle 函数体内，visitBinary/createRvalueSwizzle
+    等全部调用方的 null 引用绑定统一在此软降级（Task487 判例延续）
+- 门禁: scripts/task496c_selfcheck.py（sha/size/GIT 标记/补丁字对账/依赖闭包/
+  配套零动互证）+ ame468 S10 指纹换代（GIT@45ed759）+ task487 A1/A2 换代；
+  装机日志锚 `[JavaLauncher] Task487: glslang guard generation reset --
+  marker dylibSha=… vs active=9eafd764c0becd0c`（守卫代际归属机制保形）

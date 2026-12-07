@@ -58,6 +58,7 @@
 #   Task493 轮 = 85 门（task484 门换代 task493：重制版报告收敛轮 D 线十三门新锚 + B11 ame493 两键全表面 + D12 包名 prisma2 全形；+task492 幽灵门补登记两行）
 #   Task494 轮 = 87 门（+task494 容器重托管同源/PDF 余项清偿/安全区·分辨率·泡泡糖/CI 电池入 CI 门 + selftest 反向门；task484 A4 换锚 4 参 fold 保形补齐）
 #   Task495 轮 = 95 门（+task495a/b/c/d 四线四自检 + selftest 反向门——渲染器 dlopen 根治/后端两档/安全区严格权威/分辨率真值/滚动收口/旧容器数据物理迁移/网页文档/PPT 泡泡糖刘海）
+#   Task496 轮 = 101 门（+task496a/b/c 三线三自检 + selftest 反向门——MobileGL dev261101 升级/隔离开关持久化/界面滚动二轮收口）
 #     「内置只有 MobileGL，插件只有 MobileGlues」：双仓收敛 mobileglues 单
 #     条目 + mobilegl 包双仓退役 + 三代历史包 id 退役集（列表过滤 + 解析链
 #     回落 auto 同一二进制）+ 管理面保形 + dev26xxxx 版本体系留档）
@@ -299,6 +300,16 @@ run_py task495c     scripts/task495c_selfcheck.py
 run_py task495c_self scripts/task495c_selfcheck.py --selftest
 run_py task495d     scripts/task495d_selfcheck.py
 run_py task495d_self scripts/task495d_selfcheck.py --selftest
+
+# ★Task496 内置 MobileGL 升级 dev261101（Witch 45ed759 blob + Task487 守卫
+#   新布局重放 0x536AC4）/ 版本隔离开关持久化根修（internal.versionIsolation
+#   真键路径 + 默认 YES）/ 界面自适应可滚动第二轮收口（8 页 + 键盘避让三处）
+run_py task496a     scripts/task496a_selfcheck.py
+run_py task496a_self scripts/task496a_selfcheck.py --selftest
+run_py task496b     scripts/task496b_selfcheck.py
+run_py task496b_self scripts/task496b_selfcheck.py --selftest
+run_py task496c     scripts/task496c_selfcheck.py
+run_py task496c_self scripts/task496c_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"

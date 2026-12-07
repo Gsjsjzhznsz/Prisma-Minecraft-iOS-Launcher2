@@ -178,6 +178,12 @@ static UIImage *ZL2V13SystemImage(NSString *name, NSString *fallback) {
 @property (nonatomic, strong) UILabel *tagLabel;
 
 // 左轨 / 内容
+// ★Task496-B：轨列竖向滚动容器。轨 9 项 × 56pt + 双分隔线 ≈ 540pt，在最小
+//   可视高（iPhone SE 横屏 / iPad 分屏窄高 ~320-440pt）下底部轨项（模组/
+//   存档/资源包/光影/截图/服务器）溢出屏外不可达（旧口径仅 inequality 底
+//   钉，required 链冲突时引擎随机断钉）。修复 = ZL2SettingsViewController
+//   _railScrollView 同款手法（竖向 UIScrollView 包轨列，短内容不滚）。
+@property (nonatomic, strong) UIScrollView *railScroll;   // ★Task496-B：轨列竖向滚动
 @property (nonatomic, strong) UIStackView *railStack;
 @property (nonatomic, strong) NSMutableArray<ZL2VersionDetailNavItem *> *railItems;
 @property (nonatomic, strong) UIView *contentContainer;
@@ -446,12 +452,22 @@ static UIImage *ZL2V13SystemImage(NSString *name, NSString *fallback) {
     //   上手指落点偏左时极易落进边带外的主观空档，用户感知为"要点靠左才中"。
     //   改为 Fill 全宽行：命中面 = 整列 160pt，视觉内容仍居中不变（胶囊/标签
     //   锚在项中心），零主观空档；分隔线同步全宽（发丝线全宽 = M3 常态）。
+    // ★Task496-B：轨列包进竖向 UIScrollView（不重写页面骨架——轨列仍是同
+    //   一个 _railStack，只是宿主由 self.view 迁入 _railScroll；MD3 风格/
+    //   分隔线/custom spacing 全部保持）。
+    _railScroll = [[UIScrollView alloc] init];
+    _railScroll.backgroundColor = [UIColor clearColor];
+    _railScroll.alwaysBounceVertical = YES;
+    _railScroll.showsVerticalScrollIndicator = NO;
+    _railScroll.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:_railScroll];
+
     _railStack = [[UIStackView alloc] init];
     _railStack.axis = UILayoutConstraintAxisVertical;
     _railStack.alignment = UIStackViewAlignmentFill;
     _railStack.spacing = 2;
     _railStack.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:_railStack];
+    [_railScroll addSubview:_railStack];
 
     _railItems = [NSMutableArray array];
     // (标题, SF 主名, SF 兜底)：ZL2 settingItems 图标语义映射 SF 可用族
@@ -508,10 +524,18 @@ static UIImage *ZL2V13SystemImage(NSString *name, NSString *fallback) {
         //   fluent NavigationView 窗格（280pt）右侧轨列贴 8pt 边带，比页头卡
         //   凸出 8pt = 用户感知"点位偏左"。对齐后轨列与页头卡同线，彻底
         //   脱离窗格邻接带；命中面仍为整列全宽（372 口径不变）。
-        [_railStack.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:ZL2V13PageMargin],
-        [_railStack.trailingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:ZL2V13PageMargin + ZL2V13RailWidth],
-        [_railStack.topAnchor constraintEqualToAnchor:_headerCard.bottomAnchor constant:12],
-        [_railStack.bottomAnchor constraintLessThanOrEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-8],
+        // ★Task496-B：几何钉全部迁到 _railScroll（轨带 = 头卡底→安全区底），
+        //   轨列在滚动内容坐标里铺满滚动区宽度（短内容不滚、长内容可滚，
+        //   ZL2VersionPageBase 骨架同款口径）。
+        [_railScroll.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:ZL2V13PageMargin],
+        [_railScroll.trailingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:ZL2V13PageMargin + ZL2V13RailWidth],
+        [_railScroll.topAnchor constraintEqualToAnchor:_headerCard.bottomAnchor constant:12],
+        [_railScroll.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-8],
+
+        [_railStack.topAnchor constraintEqualToAnchor:_railScroll.contentLayoutGuide.topAnchor],
+        [_railStack.bottomAnchor constraintEqualToAnchor:_railScroll.contentLayoutGuide.bottomAnchor],
+        [_railStack.leadingAnchor constraintEqualToAnchor:_railScroll.contentLayoutGuide.leadingAnchor],
+        [_railStack.widthAnchor constraintEqualToAnchor:_railScroll.frameLayoutGuide.widthAnchor],
     ]];
 
     // 内容容器 = 轨右到页尾的整块填充；子页内部自持 999 等式宽度收敛

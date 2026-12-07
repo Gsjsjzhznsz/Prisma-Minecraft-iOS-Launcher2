@@ -42,9 +42,9 @@ E 线（CI/站点/卫生）：
   E2 ui_fluent_smoke.sh 主题注入/还原 + 语法腿白名单机制
   E3 ResourceListViewController 物理退役（零残留）
   E4 i18n：ame483 + Task494 新键全表落地（54/54）
-  E5 二代站 PPT 泡泡糖幻灯 + Task495 构建标注
+  E5 二代站 PPT 泡泡糖幻灯 + Task496 构建标注
 F 线（结构与代际）：
-  F1 BuildTag = Task495 · 2026-12-07
+  F1 BuildTag = Task496 · 2026-12-08
   F2 括号平衡（奇偶哨兵，本轮触面文件）
   F3 --selftest 反向探针（变异样本必红）
 用法: python3 scripts/task494_selfcheck.py [--selftest]
@@ -211,12 +211,12 @@ def main():
                or 'ame494.notch_safe_area.title' not in t.read_text(encoding='utf-8')]
     check('E4 i18n 全表落地（ame483 + Task494 新键，%d 张）' % len(tables),
           len(tables) >= 54 and not missing, f'缺席表 {missing[:6]}')
-    check('E5 二代站 PPT 泡泡糖 + Task495 标注',
-          '泡泡糖' in show and 'TASK495' in show and '泡泡糖' in scrolly,
+    check('E5 二代站 PPT 泡泡糖 + Task496 标注',
+          '泡泡糖' in show and 'TASK496' in show and '泡泡糖' in scrolly,
           'PPT 新页或标注缺席')
 
     print('══ F 线：结构与代际 ══')
-    check('F1 BuildTag 代际锚', 'Task495 · 2026-12-07' in tag, 'BuildTag 未重锚 Task494')
+    check('F1 BuildTag 代际锚', 'Task496 · 2026-12-08' in tag, 'BuildTag 未重锚 Task494')
     bal_bad = []
     for p in ('Natives/main.m', 'Natives/JavaLauncher.m', 'Natives/ZL2GamePath.m',
               'Natives/PLProfiles.m', 'Natives/egl_bridge.m',

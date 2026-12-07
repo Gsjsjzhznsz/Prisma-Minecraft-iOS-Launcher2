@@ -25,8 +25,8 @@
   S8  日志锚行（[JavaLauncher] Task468: MobileGL perf knobs applied）在场；
   S9  偏好归一化读取器 ame468_pref_string 定义于首个调用点之前（编译序防线，
       本轮 r0 复盘：初版 helper 定义在 init_loadDefaultEnv 之后即隐式声明雷）。
-  S10 升代产物代际锚（Task469）：libMobileGL.dylib 尺寸 16447088 + sha256
-      28490080…（Task487 补丁代）前缀 + GIT@8df5508 在场 + 旧代 GIT@874b9e8 双消 +
+  S10 升代产物代际锚（★Task496 换代）：libMobileGL.dylib 尺寸 16507104 + sha256
+      9eafd764…（Task496 补丁代 dev261101 + Task487 守卫重放 0x536AC4）前缀 + GIT@45ed759 在场 + 旧代 GIT@8df5508 双消 +
       libMoltenVK.dylib 14769224/sha 3378bf8d… 前缀 + 出处档案互证；
       ★Task490 载体收敛 = 指纹执法对象唯一化为 vendored 内置件。
 
@@ -73,8 +73,11 @@ GHOST_ENVS = [
     "MOBILEGL_FRAMES_IN_FLIGHT",
     "MOBILEGL_SUBGROUP_EMULATION",
     "MOBILEGL_ITRP_FIX",
-    "MOBILEGL_MAGMA_MAX_DRAWS_PER_COMMAND_BUFFER",
-    "MOBILEGL_MAGMA_DESCRIPTOR_TRIM_FRAMES",
+    # ★Task496 解禁（判例注记「下轮若做 MobileGL main 源码构建升代才可解禁」
+    #   兑现）：MOBILEGL_MAGMA_MAX_DRAWS_PER_COMMAND_BUFFER /
+    #   MOBILEGL_MAGMA_DESCRIPTOR_TRIM_FRAMES 两名已在 dev261101（GIT@45ed759）
+    #   dylib strings 实证在场——上游 main 26.11 线新增变量随升代入件。
+    #   解禁 = 移出 GHOST（启动器暂不 setenv 接线，交后续轮按需接线）。
     "MOBILEGL_MAGMA_EXTRA_SWAPCHAIN_IMAGES",
     "MOBILEGL_SERVER_FRAME_STATS",
     "MOBILEGL_ESPRYT_YUV_DRIVER_CONVERSION",
@@ -211,24 +214,24 @@ def main():
     import hashlib as _hashlib
     if DYLIB_MG.is_file():
         _sz = DYLIB_MG.stat().st_size
-        if _sz != 16447088:
-            fails.append(f"S10 vendored dylib 尺寸漂移 {_sz} != 16447088")
+        if _sz != 16507104:
+            fails.append(f"S10 vendored dylib 尺寸漂移 {_sz} != 16507104（Task496 dev261101）")
         _sha = _hashlib.sha256(DYLIB_MG.read_bytes()).hexdigest()
-        if not _sha.startswith("2849008007723cfb"):
-            fails.append(f"S10 vendored dylib sha256 漂移 {_sha[:16]}…（非 Task487 补丁代）")
+        if not _sha.startswith("9eafd764c0becd0c"):
+            fails.append(f"S10 vendored dylib sha256 漂移 {_sha[:16]}…（非 Task496 补丁代 dev261101）")
         _blob = "\n".join(dylib_strings(DYLIB_MG) or [])
-        if "GIT@8df5508" not in _blob:
-            fails.append("S10 vendored dylib 无 GIT@8df5508 标记（未换装？）")
-        if "GIT@874b9e8" in _blob:
-            fails.append("S10 旧代标记残留（GIT@874b9e8）")
+        if "GIT@45ed759" not in _blob:
+            fails.append("S10 vendored dylib 无 GIT@45ed759 标记（未换装 Task496 dev261101？）")
+        if "GIT@8df5508" in _blob:
+            fails.append("S10 旧代标记残留（GIT@8df5508）")
     else:
         fails.append("S10 vendored libMobileGL.dylib 应在场（Task479 回植/Task490 唯一渠道）")
     # ★Task479 回植翻转：vendored dylib/PROVENANCE 在场指纹（Task475 出包
     #   判例反悔——现代 MC 开箱基线；Task469 升代 Witch fork 8df5508 语义）
     if not DYLIB_MG.exists():
         fails.append("S10 vendored libMobileGL.dylib 应在场（Task479 回植）")
-    elif DYLIB_MG.stat().st_size != 16447088:
-        fails.append(f"S10 vendored 尺寸漂移 {DYLIB_MG.stat().st_size} != 16447088")
+    elif DYLIB_MG.stat().st_size != 16507104:
+        fails.append(f"S10 vendored 尺寸漂移 {DYLIB_MG.stat().st_size} != 16507104")
     _prov = ROOT / "Natives" / "resources" / "Frameworks" / "libMobileGL.PROVENANCE.md"
     if not _prov.exists():
         fails.append("S10 vendored PROVENANCE 应在场（Task479 回植）")
@@ -261,7 +264,7 @@ def main():
 
     # S 代际锚（轻校验；完整执法在 task439_buildtag_anchor.py）
     tag = BUILD_TAG.read_text(encoding="utf-8", errors="replace")
-    if 'ame415_buildTag = @"Task495 · ' not in tag:
+    if 'ame415_buildTag = @"Task496 · ' not in tag:
         fails.append("S BuildTag 未进代 Task488")
 
     if fails:

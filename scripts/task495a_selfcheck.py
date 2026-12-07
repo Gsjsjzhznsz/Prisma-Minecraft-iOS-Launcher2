@@ -15,7 +15,7 @@ Task495-A 自检 —— 渲染器插件 dlopen 失败根治 + MobileGL 后端收
     B 线  MobileGL 后端收敛：ZL2SettingPages 仅 DirectVulkan/DirectGLES 两项 +
           ame495_normalizeRendererBackend 共享规范化器（旧名 auto/vulkan/gles
           兼容映射，消费链三处同收）+ PLPreferences 缺省终值 DirectVulkan
-    C 线  守护面：libMobileGL.dylib 零改动（sha256 前缀 28490080）、
+    C 线  守护面：libMobileGL.dylib 代际指纹（Task496 换代后 sha256 前 8 位 9eafd764）、
           renderer-repo/ 零 diff、两插件 zip sha256 与 index.json 实锚一致、
           BuildTag.h 未被本轮触碰（重锚由集成轮统一执行）
 
@@ -146,8 +146,8 @@ def main():
 
     print('══ C 线：守护面 ══')
     sha8 = hashlib.sha256(MGL.read_bytes()).hexdigest()[:8] if MGL.exists() else 'MISSING'
-    check('C1 libMobileGL.dylib 零改动（sha256 前 8 位 = 28490080）',
-          sha8 == '28490080', f'sha8={sha8}')
+    check('C1 libMobileGL.dylib 代际指纹（Task496 dev261101 前 8 位 = 9eafd764）',
+          sha8 == '9eafd764', f'sha8={sha8}')
 
     try:
         dirty = subprocess.run(['git', 'diff', '--name-only', '--', 'renderer-repo'],

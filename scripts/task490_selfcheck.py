@@ -7,7 +7,7 @@
 MobileGlues 2.0.22 → Task490「好乱呀。我就要内置 modilegl。插件只有
 modilegluse」——收敛终局：
   · MobileGL 唯一渠道 = 内置随包件 Natives/resources/Frameworks/
-    libMobileGL.dylib（Task487 补丁代 28490080… 16447088B，Task479 回植
+    libMobileGL.dylib（★Task496 补丁代 dev261101 9eafd764… 16507104B，前代 Task487 补丁代留档；Task479 回植
     语义延续，字节零动）；
   · 渲染器仓库/插件仓库 renderers[] 收敛为 [mobileglues] 单条目，
     mobilegl-dev 插件包（dev261205）双仓退役摘除（历史 mobileglues-dev/
@@ -32,7 +32,7 @@ B 线（退役代码面）：
 C 线（版本体系 + 代际）：
   C1 mobileglues 版本正则 faces（双 index + 双 manifest）= 2.0.x
   C2 版本钦定留档（dev26xxxx 形态 = 未来 MobileGL 包语义，打包器留档）
-  C3 BuildTag 代际 = Task495 · 2026-12-07
+  C3 BuildTag 代际 = Task496 · 2026-12-08
   C4 PROVENANCE Task490 通道收敛条目
 用法: python3 scripts/task490_selfcheck.py [--selftest]
 """
@@ -47,8 +47,8 @@ ROOT = Path(__file__).resolve().parent.parent
 REPOS = ('renderer-repo', 'plugin-repo')
 GLUES_ZIP = 'mobileglues-2.0.22.zip'
 GLUES_VERSION = '2.0.22'
-DEV_DYLIB_SHA = ('2849008007723cfb2f013662ec8b85104a2207746f84e25dc974a5daf9ac9c23')
-DEV_DYLIB_SIZE = 16447088
+DEV_DYLIB_SHA = ('9eafd764c0becd0c43896222b9cc9861b5969c93b83945b41ca3d86565678c1c')   # ★Task496 换代
+DEV_DYLIB_SIZE = 16507104
 RETIRED_GLOBS = ('mobilegl-dev-*.zip', 'mobileglues-dev-*.zip', 'mobileglues-demo-*.zip')
 
 
@@ -101,7 +101,7 @@ def main():
                    and vend.stat().st_size == DEV_DYLIB_SIZE)
     except Exception:
         pass
-    check('A3 vendored 本体 = Task487 补丁代（MobileGL 唯一渠道指纹）',
+    check('A3 vendored 本体 = Task496 补丁代 dev261101（MobileGL 唯一渠道指纹）',
           vend_ok, '内置件指纹漂移')
 
     print('══ B 线：退役代码面 ══')
@@ -167,8 +167,8 @@ def main():
     check('C2 版本钦定留档（dev26xxxx 未来 MobileGL 包语义 + 版本单一事实源）', c2_ok,
           '打包器留档语义缺失')
     tag = rd('Natives/BuildTag.h')
-    check('C3 BuildTag 代际 = Task495 · 2026-12-07',
-          'Task495 · 2026-12-07' in tag and 'Task489 · 2026-12-05' not in tag,
+    check('C3 BuildTag 代际 = Task496 · 2026-12-08',
+          'Task496 · 2026-12-08' in tag and 'Task489 · 2026-12-05' not in tag,
           'BuildTag 未进代')
     prov = rd('Natives/resources/Frameworks/libMobileGL.PROVENANCE.md')
     check('C4 PROVENANCE Task490 通道收敛条目',
