@@ -34,7 +34,7 @@ B 线（守卫代际归属源码面）：
 C 线（指纹重锚 + 代际）：
   C1 ame468 S10 指纹重锚（2849008007723cfb + zip 载体 1.0.1）
   C2 PROVENANCE Task487 代条目（sha + 崩点 0x52c8c0 + 补丁语义链）
-  C3 BuildTag = Task491 · 2026-12-06
+  C3 BuildTag = Task492 · 2026-12-06
   C4 括号平衡（JavaLauncher.m）
 用法: python3 scripts/task487_selfcheck.py [--selftest]
 """
@@ -103,7 +103,7 @@ def main():
     for sub in ('renderer-repo', 'plugin-repo'):
         d = json.loads((ROOT / sub / 'index.json').read_text())
         ids = [r['id'] for r in d['renderers']]
-        if ids != ['mobileglues']:
+        if ids != ['mobileglues', 'zink26']:
             idx_ok = False
             continue
         r = d['renderers'][0]
@@ -112,7 +112,7 @@ def main():
         if not (r['version'] == '2.0.22' and r['file'] == 'plugins/mobileglues-2.0.22.zip'
                 and r['sha256'] == sha and r['size'] == zp.stat().st_size):
             idx_ok = False
-    check('A4 双 index renderers = [mobileglues] 单条目 + 指纹实测一致（Task490 收敛）',
+    check('A4 双 index renderers = [mobileglues, zink26] 双条目 + 指纹实测一致（Task492 上架演进）',
           idx_ok, 'index 未收敛或指纹脱节')
     man_ok = ('Task487' in prov and 'convertSwizzle' in prov
               and '0x52c8c0' in prov)
@@ -161,8 +161,8 @@ def main():
           '2849008007723cfb' in prov and '0x52c8c0' in prov
           and 'convertSwizzle' in prov and 'cbz x0' in prov.replace('cbz x0,+0x104', 'cbz x0'),
           'PROVENANCE 补记缺失')
-    check('C3 BuildTag 代际 = Task491 · 2026-12-06',
-          'Task491 · 2026-12-06' in tag and 'Task487 · 2026-12-05' not in tag,
+    check('C3 BuildTag 代际 = Task492 · 2026-12-06',
+          'Task492 · 2026-12-06' in tag and 'Task487 · 2026-12-05' not in tag,
           'BuildTag 未进代')
     check('C4 括号平衡（JavaLauncher.m）',
           jl.count('{') == jl.count('}'),

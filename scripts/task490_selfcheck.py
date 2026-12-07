@@ -18,7 +18,7 @@ modilegluse」——收敛终局：
     一次性提示；管理页可见可卸载保形（文件零删除）。
 
 A 线（双仓收敛载体面）：
-  A1 双 index renderers ids 一致且 == 单条目 mobileglues + updated 今日
+  A1 双 index renderers ids 一致且 == mobileglues+zink26 双条目（Task492 上架演进）+ updated 今日
   A2 退役载体清仓：mobilegl-dev-*.zip / mobileglues-dev-*.zip /
      mobileglues-demo-*.zip 双仓 glob 零残留 + mobileglues zip 双仓字节一致
   A3 vendored 本体 = Task487 补丁代（MobileGL 唯一渠道指纹）
@@ -32,7 +32,7 @@ B 线（退役代码面）：
 C 线（版本体系 + 代际）：
   C1 mobileglues 版本正则 faces（双 index + 双 manifest）= 2.0.x
   C2 版本钦定留档（dev26xxxx 形态 = 未来 MobileGL 包语义，打包器留档）
-  C3 BuildTag 代际 = Task491 · 2026-12-06
+  C3 BuildTag 代际 = Task492 · 2026-12-06
   C4 PROVENANCE Task490 通道收敛条目
 用法: python3 scripts/task490_selfcheck.py [--selftest]
 """
@@ -75,11 +75,11 @@ def main():
             d = json.loads((ROOT / sub / 'index.json').read_text())
             ids = [r['id'] for r in d['renderers']]
             ids_seen.append('|'.join(ids))
-            if '|'.join(ids) != 'mobileglues' or d.get('updated') != '2026-12-05':
+            if '|'.join(ids) != 'mobileglues|zink26' or d.get('updated') != '2026-12-07':
                 idx_ok = False
     except Exception as exc:
         idx_ok, detail = False, str(exc)
-    check('A1 双 index renderers 收敛单条目 mobileglues + updated 今日',
+    check('A1 双 index renderers = mobileglues+zink26 收敛（Task492 上架演进）+ updated 今日',
           idx_ok and len(set(ids_seen)) == 1 and ids_seen,
           detail or f'ids={ids_seen}')
     resid = []
@@ -167,8 +167,8 @@ def main():
     check('C2 版本钦定留档（dev26xxxx 未来 MobileGL 包语义 + 版本单一事实源）', c2_ok,
           '打包器留档语义缺失')
     tag = rd('Natives/BuildTag.h')
-    check('C3 BuildTag 代际 = Task491 · 2026-12-06',
-          'Task491 · 2026-12-06' in tag and 'Task489 · 2026-12-05' not in tag,
+    check('C3 BuildTag 代际 = Task492 · 2026-12-06',
+          'Task492 · 2026-12-06' in tag and 'Task489 · 2026-12-05' not in tag,
           'BuildTag 未进代')
     prov = rd('Natives/resources/Frameworks/libMobileGL.PROVENANCE.md')
     check('C4 PROVENANCE Task490 通道收敛条目',

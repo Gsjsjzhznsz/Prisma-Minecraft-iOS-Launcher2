@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repo": "Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2",
-  "updated": "2026-12-05",
+  "updated": "2026-12-07",
   "renderers": [
     {
       "id": "mobileglues",
@@ -12,6 +12,17 @@
       "file": "plugins/mobileglues-2.0.22.zip",
       "size": 1492716,
       "sha256": "b3b4d12235f5f54c3cc17f609368791cc5dafd9582c186bcd8e9c45d7a603a97",
+      "official": true
+    },
+    {
+      "id": "zink26",
+      "name": "Zink（Mesa 26.3.1）",
+      "version": "26.3.1",
+      "author": "Prisma",
+      "summary": "Zink 渲染器插件包（Mesa 26.3.1 = 上游最新稳定）：GL→Vulkan→Metal，OSMesa 前端复活补丁回植构建（Task492；Mesa 25.1 起官方移除 OSMesa）。zink 运行时 dlopen 随包 MoltenVK，ZinkConfig 机型代际自动调优全生效。与内置 Mesa 25.0.7 zink 档并存，不替换、不内置。安装后在设置→渲染器选择该档位。",
+      "file": "plugins/zink26-26.3.1.zip",
+      "size": 3573037,
+      "sha256": "7768656ed7dce75568a8a7daac3a424ee731897430079395a9556b945c7bb72d",
       "official": true
     }
   ]

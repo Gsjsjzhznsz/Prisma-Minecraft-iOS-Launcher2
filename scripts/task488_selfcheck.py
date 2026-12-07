@@ -28,7 +28,7 @@ C 线（内部键保形 + 代际）：
   C1 偏好键保形（mobileglues.fsr1_setting / mobileglues.mobilegl_backend
      消费点原样——改名 sweep 零误伤红线）
   C2 PLRendererPluginService 驱动键保形（kPL429DriverMobileGlues）
-  C3 BuildTag = Task491 · 2026-12-06
+  C3 BuildTag = Task492 · 2026-12-06
   C4 括号平衡（ZL2SettingPages.m + PLCrashView.m）
 用法: python3 scripts/task488_selfcheck.py [--selftest]
 """
@@ -94,7 +94,7 @@ def main():
     for sub in ('renderer-repo', 'plugin-repo'):
         d = json.loads((ROOT / sub / 'index.json').read_text())
         ids = [r['id'] for r in d['renderers']]
-        if ids != ['mobileglues']:
+        if ids != ['mobileglues', 'zink26']:
             idx_ok = False
             continue
         r = d['renderers'][0]
@@ -103,7 +103,7 @@ def main():
         if not (r['version'] == '2.0.22' and r['file'] == 'plugins/mobileglues-2.0.22.zip'
                 and r['sha256'] == sha and r['size'] == zp.stat().st_size):
             idx_ok = False
-    check('B2 双 index renderers = [mobileglues] 单条目 + 指纹实测对账（Task490 收敛）',
+    check('B2 双 index renderers = [mobileglues, zink26] 双条目 + 指纹实测对账（Task492 上架演进）',
           idx_ok, 'index 未收敛或指纹脱节')
     # B3 ★Task490：MobileGL 显示名唯一承载面 = 内置 vendored 本体 + 内置 l10n
     #（A1 执法）+ 退役 id 集在服务层在片（防历史错名档复活）。
@@ -127,8 +127,8 @@ def main():
     check('C2 驱动键白名单保形',
           'kPL429DriverMobileGlues    = @"mobileglues";' in ps,
           'driverType 键漂移 = 驱动面失联')
-    check('C3 BuildTag 代际 = Task491 · 2026-12-06',
-          'Task491 · 2026-12-06' in tag and 'Task487 · 2026-12-05' not in tag,
+    check('C3 BuildTag 代际 = Task492 · 2026-12-06',
+          'Task492 · 2026-12-06' in tag and 'Task487 · 2026-12-05' not in tag,
           'BuildTag 未进代')
     check('C4 括号平衡（ZL2SettingPages.m + PLCrashView.m）',
           settings.count('{') == settings.count('}')

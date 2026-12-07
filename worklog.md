@@ -5939,3 +5939,15 @@ Stage Summary:
 - 装机验证锚点（BuildTag = Task491 · 2026-12-06）：①点主页版本卡 = 不再闪退（滚轮拖拽选择，卡体无点按动作）②升级首启日志见 [PLProfiles] Task491: registry hygiene removed '…'（两张幽灵卡被清）→ 主页网格与版本列表实体一一对应③下载中断/失败再无幽灵卡残留（[MCDL] Task491: pre-registered profile … removed / [Ame369] Task491: vanilla install failed … removed）④畸形整合包导入被拒并明示（Task491 abort before profile registration）
 
 - 【闭环补记】CI r1 = 0f32a0175（PLProfiles.h 类方法声明热修）run 47639732788 一轮终绿；产物 ipa 236.3MB / trollstore tipa 236.3MB / dSYM 7.3MB 在位；BuildTag = Task491 · 2026-12-06 包面实锚
+
+## Task492 收官补记（2026-12-07）—— zink26 26.3.1 上架 payload + 陈旧锚 sweep 全绿（上会话打包前夜中断的最后一刀收完）
+
+- 日期：2026-12-07　构建：本提交（BuildTag = Task492 · 2026-12-06 保持——纯仓库面/打包面轮，零 Natives 代码改动）
+- payload 上架：task492_zink26_pack.py 跑批（本体 = download/zink26/libOSMesa26.dylib，zink26-build artifact 锚代：arm64 Mach-O 17434016B sha256 94c785df2dcd2630…）→ zink26-26.3.1.zip 3573037B sha256 7768656ed7dce755… 双仓字节级一致（确定性 zip 家法：date_time 固定 (2026,12,6,0,0,0)；包内 = manifest.json + libOSMesa26.dylib 两件，driver.json 不随包 = 会话零覆盖层）；双 index renderers = [mobileglues, zink26] 双条目（zink26 追加尾位，Task490 单条目终态 → Task492 钦定演进），updated=2026-12-07
+- 装载链零改动实锚：manifest dylib=libOSMesa26.dylib → AMETHYST_RENDERER → egl_bridge hasPrefix:@"libOSMesa" zink 分支自动命中（GALLIUM_DRIVER=zink + OSMesaMakeCurrent 呈现桥 + ZinkConfig 机型调优 + Ame429 绝对路径 dlopen 防内置件遮蔽）——task492 C2 三消费点静态对账门在案；内置 Mesa 25.0.7 zink 档（libOSMesa.8.dylib 17802296B）零触碰（C1 三锚，「不是直接替换25」执法）；MobileGL 内置件字节零动（Task490 架构延续）
+- 门禁 sweep（scripts/task492_anchor_sweep.py 留档重放）：22 文件 52 处 `Task491 · 2026-12-06` 正锚 → `Task492 · 2026-12-06`（上会话 65ef291b 翻代未及 sweep 的陈旧锚补齐）；前缀形态 `@"Task491 · ` 漏网 6 处补扫（task475/476 W1+S3 变异源/477/478/ame468——Task488 判例重演：换代 sweep 必须全形+前缀双形态）
+- 结构门换代（renderers 双条目 + updated 2026-12-07）：task476 V1 / task487 A4 / task488 B2 / task489 C3 / task490 A1 五门；selftest 反向探针全咬人（490 12/12 · 489 10/10 · 476 3/3 · 488 10/10 · 492 35 探针）
+- 事故二件：①工具链 `[`+`m` 相邻序列吞字（ANSI 清洗误伤编辑/显示双通道）——含该序列的字面量改用 chr(91) 运行时组装规避，显示层方括号缺臂视为假象以字节比对为准；②工作克隆 blobless 逐 blob 物化被超时中断产半截文件（ZL2VersionPages.m 截断 → task473 A5 假红）——物化完整性以 git status 内容比对审计重建后全绿
+- 电池：本地 27 门全绿（492/490/489/488/487/486/485/484/482/480/479/478/477/476/475/473/471/467/466/465/464/462/461/457/452/451/491）；CI 以 development.yml 全量电池为准
+- 工作区整理（仓库外，workspace git 单独落盘）：run79x CI 残骸 / scripts 日志与一次性脚本归档 / mesa tarball×2 / zink26 applytest 树 / tool-results 全清（1.2G→947M）；download/zink26/libOSMesa26.dylib 交付件与 work/zink26/mesa-26.3.1-revived/ 补丁树保留
+- 装机验证锚点（BuildTag = Task492 · 2026-12-06）：①渲染器仓库页双档：「MobileGlues（iOS 适配档）2.0.22」+「Zink（Mesa 26.3.1）」（sha ✓ 对账 7768656e…）②安装 zink26 档 → 设置→渲染器见「Zink 26.3.1 (iOS)」档位 → 选择启动 → 日志 GALLIUM_DRIVER=zink + OSMesaMakeCurrent 呈现链 + ZinkConfig 调优行 ③zink 运行时 dlopen 随包 libMoltenVK.dylib（r13 真装配语义，ZINK: failed to load 0 命中）④与内置 Mesa 25.0.7 zink 档并存可切，内置件字节零动
