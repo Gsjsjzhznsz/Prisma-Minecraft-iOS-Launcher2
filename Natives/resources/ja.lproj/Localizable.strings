@@ -4542,7 +4542,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "単一ゲームディレクトリが有効（instances のマルチディレクトリ構成は廃止されました）；ゲームデータはすべて Documents/minecraft に保存されます";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "ノッチ・セーフエリア";
+"ame494.notch_safe_area.detail" = "ノッチ対応機種を自動判定し、フローティングメニューとゲーム操作コントロールのためにセーフエリアを確保します。オフにすると全画面レイアウトに戻ります。";
+"ame429.f.palette.bubblegum" = "バブルガム";
+"ame494.repo.download_failed.network" = "ダウンロードに失敗しました（ネットワークに到達できません）。接続を確認して、もう一度お試しください。";
+"ame494.repo.download_failed.schema" = "インストール検証に失敗しました：プラグインパッケージの構造が不正です（ErrBadSchema）。";
+"ame494.repo.download_failed.zip" = "展開に失敗しました：プラグインパッケージが破損しています（ErrReadZip）。";
+"ame494.repo.download_failed.disk" = "書き込みに失敗しました：ディスク容量が不足しているか、権限がありません。";

@@ -4418,7 +4418,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "เปิดใช้โฟลเดอร์เกมเดียวแล้ว (เลย์เอาต์หลายโฟลเดอร์ของ instances ถูกยกเลิก); ข้อมูลเกมทั้งหมดอยู่ใน Documents/minecraft";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "รอยบากและพื้นที่ปลอดภัย";
+"ame494.notch_safe_area.detail" = "ตรวจจับอุปกรณ์ที่มี notch โดยอัตโนมัติ และจัดเมนูลอยกับปุ่มควบคุมเกมให้อยู่ในพื้นที่ปลอดภัย ปิดเพื่อกลับไปใช้เลย์เอาต์เต็มขอบ";
+"ame429.f.palette.bubblegum" = "หมากฝรั่ง";
+"ame494.repo.download_failed.network" = "ดาวน์โหลดล้มเหลว (เข้าถึงเครือข่ายไม่ได้) โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง";
+"ame494.repo.download_failed.schema" = "การตรวจสอบการติดตั้งล้มเหลว: โครงสร้างแพ็กเกจปลั๊กอินไม่ถูกต้อง (ErrBadSchema)";
+"ame494.repo.download_failed.zip" = "แตกไฟล์ล้มเหลว: แพ็กเกจปลั๊กอินเสียหาย (ErrReadZip)";
+"ame494.repo.download_failed.disk" = "เขียนล้มเหลว: พื้นที่ดิสก์ไม่พอหรือสิทธิ์ถูกปฏิเสธ";

@@ -4403,7 +4403,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "Yksittäinen pelikansio käytössä (instanssien monikansioasettelu on poistettu käytöstä); kaikki pelitiedot ovat nyt kansiossa Documents/minecraft";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "Notch ja turva-alue";
+"ame494.notch_safe_area.detail" = "Tunnistaa notch-laitteet automaattisesti ja pitää kelluvat valikot sekä peliohjaimet turva-alueella. Sammuta palauttaaksesi reunasta reunaan -asettelun.";
+"ame429.f.palette.bubblegum" = "Purukumi";
+"ame494.repo.download_failed.network" = "Lataus epäonnistui (verkko ei ole tavoitettavissa). Tarkista yhteytesi ja yritä uudelleen.";
+"ame494.repo.download_failed.schema" = "Asennuksen tarkistus epäonnistui: lisäosapaketin rakenne on virheellinen (ErrBadSchema).";
+"ame494.repo.download_failed.zip" = "Purkaminen epäonnistui: lisäosapaketti on vaurioitunut (ErrReadZip).";
+"ame494.repo.download_failed.disk" = "Kirjoitus epäonnistui: levytila ei riitä tai käyttöoikeus evätty.";

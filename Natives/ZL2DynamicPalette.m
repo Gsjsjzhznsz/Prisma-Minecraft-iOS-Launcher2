@@ -24,13 +24,15 @@
 #pragma mark - 常量实名表（★Task429）
 
 // 预设色板种子（色值近似移植——仓内无 ZalithLauncher2 Color.kt 参考副本，
-// 取 ZL2 视觉家族近似种子；HCT 重演后色相正确、深浅阶分明。顺序 = mode 2..7）
+// 取 ZL2 视觉家族近似种子；HCT 重演后色相正确、深浅阶分明。顺序 = mode
+// 2..7，mode 9（★Task494 泡泡糖）追加表尾）
 static const int Ame429PresetSeedEmbermireReplay = 0xA63A17; // embermire 主棕（动态重演近似）
 static const int Ame429PresetSeedFrozenLake      = 0x2779B5; // 冻湖蓝：湖蓝
 static const int Ame429PresetSeedForestGreen     = 0x2E7D51; // 森绿：森林绿
 static const int Ame429PresetSeedDuskPurple      = 0x6E56A6; // 暮紫：暮霭紫
 static const int Ame429PresetSeedCrimson         = 0xB4424C; // 绯红：绯红
 static const int Ame429PresetSeedAmber           = 0xA97A2C; // 琥珀：琥珀
+static const int Ame429PresetSeedBubblegum       = 0xE06C9F; // 泡泡糖：泡泡糖粉（★Task494）
 
 // 三新键（注册片段 scripts/task429_prefs_F.json；注册面归主控合流——
 // 注册前写值被静默丢弃、读侧缺键回退默认，Task429 BC 站判例同口径）
@@ -85,7 +87,7 @@ static void Ame429PaletteBootstrapTrampoline(void) {
         // 实体为 PLPreferences plist，非 NSUserDefaults，勿直读 defaults；
         // 越界回落；缺键 = 默认 embermire 零覆盖）
         NSInteger rawMode = getPrefInt(Ame429KeyThemeMode);
-        if (rawMode < 0 || rawMode > 8) rawMode = 0;
+        if (rawMode < 0 || rawMode > 9) rawMode = 0;   // ★Task494：上限放宽到 9（泡泡糖）
         _themeMode = rawMode;
         NSInteger rawStyle = getPrefInt(Ame429KeyPaletteStyle);
         if (rawStyle < 0 || rawStyle > 2) rawStyle = 0;
@@ -122,7 +124,7 @@ static void Ame429PaletteBootstrapTrampoline(void) {
 - (void)ame429_reloadAndApply {
     // 模式/风格键重读（越界回落；设置行/CustomSheet 写键后统一走此入口）
     NSInteger rawMode = getPrefInt(Ame429KeyThemeMode);
-    if (rawMode < 0 || rawMode > 8) rawMode = 0;
+    if (rawMode < 0 || rawMode > 9) rawMode = 0;   // ★Task494：上限放宽到 9（泡泡糖）
     NSInteger rawStyle = getPrefInt(Ame429KeyPaletteStyle);
     if (rawStyle < 0 || rawStyle > 2) rawStyle = 0;
     self.themeMode = rawMode;
@@ -176,7 +178,7 @@ static void Ame429PaletteBootstrapTrampoline(void) {
             return [self ame429_tokenMapWithSeed:[self ame429_customSeedColor]];
         }
         default: {
-            // 预设 2..7：编译期种子表（近似移植，见文件头）
+            // 预设 2..7 + 9（★Task494 泡泡糖）：编译期种子表（近似移植，见文件头）
             NSInteger presetIndex = mode - (NSInteger)Ame429ThemeModeEmbermireReplay;
             NSArray<NSNumber *> *presetSeeds = @[
                 @(Ame429PresetSeedEmbermireReplay),
@@ -185,12 +187,20 @@ static void Ame429PaletteBootstrapTrampoline(void) {
                 @(Ame429PresetSeedDuskPurple),
                 @(Ame429PresetSeedCrimson),
                 @(Ame429PresetSeedAmber),
+                @(Ame429PresetSeedBubblegum),   // ★Task494：mode 9 = 泡泡糖（同构追加第 7 套）
             ];
             if (presetIndex < 0 || (NSUInteger)presetIndex >= presetSeeds.count) {
                 return nil;
             }
             int seedHex = presetSeeds[presetIndex].intValue;
-            return [self ame429_tokenMapWithSeed:[self ame429_colorFromHexInt:seedHex]];
+            NSDictionary *ame429_presetOverlay =
+                [self ame429_tokenMapWithSeed:[self ame429_colorFromHexInt:seedHex]];
+            // ★Task494：泡泡糖预设应用日志（应用路径 = bootstrap/reloadAndApply
+            //   两路共用的本映射点；与现有 [Ame429] 应用日志同款）
+            if (mode == (NSInteger)Ame429ThemeModeBubblegum) {
+                NSLog(@"[Task494] palette preset bubblegum applied (mode=9 seed=0xE06C9F)");
+            }
+            return ame429_presetOverlay;
         }
     }
 }

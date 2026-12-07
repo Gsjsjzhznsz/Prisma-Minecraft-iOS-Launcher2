@@ -1466,9 +1466,26 @@ static void ame482_writeFmlEarlyDisplayConfig(NSString *gameDir) {
             regularExpressionWithPattern:@"^\\s*earlyWindowControl\\s*=\\s*(true|false)"
                                  options:NSRegularExpressionAnchorsMatchLines
                                    error:&ame482_rxErr];
+        // ★Task494 P2-7：TOML 合法引号形态 earlyWindowControl = "false" 旧裸值
+        //   正则（earlyWindowControl\\s*=\\s*(true|false)）不认 —— " 挡在
+        //   (true|false) 前 = 不命中 → 落入追加分支写出第二键（TOML 重复键
+        //   = FML 解析未定义面）。补引号形态专用正则，与裸值正则对同一行
+        //   互斥命中（裸值行 " 挡住引号正则，引号行裸值正则同样 miss），
+        //   裸值未命中再探引号；两正则命中组同为 (true|false)，取值/幂等/
+        //   翻写逻辑完全同构（翻写仅替换命中组 true→false，两侧引号原样
+        //   保留 = 仍单键合法 TOML）。裸值正则原样保形（task482 selfcheck
+        //   A4 断言锚为连续子串，不可内联改形）。
+        NSRegularExpression *ame494_rxQuoted = [NSRegularExpression
+            regularExpressionWithPattern:@"^\\s*earlyWindowControl\\s*=\\s*\"(true|false)\""
+                                 options:NSRegularExpressionAnchorsMatchLines
+                                   error:&ame482_rxErr];
         NSTextCheckingResult *ame482_hit = (ame482_rx && ame482_old.length > 0)
             ? [ame482_rx firstMatchInString:ame482_old options:0
                                       range:NSMakeRange(0, ame482_old.length)] : nil;
+        if (!ame482_hit && ame494_rxQuoted && ame482_old.length > 0) {
+            ame482_hit = [ame494_rxQuoted firstMatchInString:ame482_old options:0
+                                                     range:NSMakeRange(0, ame482_old.length)];
+        }
         if (ame482_hit && [ame482_hit numberOfRanges] > 1) {
             NSString *ame482_val = [ame482_old substringWithRange:[ame482_hit rangeAtIndex:1]];
             if ([ame482_val isEqualToString:@"false"]) return; // 幂等：已禁用
@@ -3465,6 +3482,37 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
         return 1;
     }
 
+    // ★Task494 P2-4：陈旧 env 清扫（单 JVM 防御之后、环境初始化之前）。
+    //   launchJVM 在同进程内理论只跑一轮（上方 gJvmUsedInProcess 防御），
+    //   但“上一轮已发布、本轮中途折返未重新发布”的 env 会残留到下次
+    //   进入（模组安装 processors 链/防御分支早退后再启动的路径）。对
+    //   “本轮尚未确认”的重试残留执行 unsetenv —— 清单 = 启动链稍后必然
+    //   重新发布的键（发布点：AME_VERSION_ROOT → Task481 locate 块；
+    //   AME67_INSTANCE_GAME_DIR → Task179 键位净化前置 setenv；AME429 三键
+    //   → §11.4 插件拼装块，插件未启用轮亦有 unset 兕底）。AME429_ 前缀
+    //   setenv 全名单已 grep 核对：JavaLauncher.m 3814-3820 仅三键，
+    //   egl_bridge/input_bridge 只读不写，无误清其它 Task 运行时信号键。
+    //   不清 AME_LAUNCH_VID：★Task494 P2-3 已改为本函数入口早期发布
+    //   （init_loadMobileGluesConfig 调用点之前），入口即为本轮值。
+    //   每键仅在原本存在时留一行清扫日志（设备日志取证锚）。
+    {
+        const char *ame494_stale[] = {
+            "AME_VERSION_ROOT",
+            "AME67_INSTANCE_GAME_DIR",
+            "AME429_RENDERER_PLUGIN",
+            "AME429_RENDERER_PLUGIN_DIR",
+            "AME429_RENDERER_DRIVER_CONFIG",
+        };
+        for (size_t ame494_i = 0;
+             ame494_i < sizeof(ame494_stale) / sizeof(ame494_stale[0]);
+             ++ame494_i) {
+            if (getenv(ame494_stale[ame494_i]) != NULL) {
+                unsetenv(ame494_stale[ame494_i]);
+                NSLog(@"[Task494] P2-4: stale env cleared %s", ame494_stale[ame494_i]);
+            }
+        }
+    }
+
     init_loadDefaultEnv();
     init_loadCustomEnv();
 
@@ -3552,6 +3600,23 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
     // JNA and other unsigned dylibs to fail with code signature errors.
     // The TXM hardware breakpoint mechanism (brk #0x69) does not conflict with dlopen hooks.
     init_bypassDyldLibValidation();
+
+    // ★Task494 P2-3：AME_LAUNCH_VID 发布前移。原 Task486 发布点在本函数深处
+    //   （下方 if(NSDictionary) 块内，晚于 init_loadMobileGluesConfig 的 MG
+    //   config 写盘）——写盘链内 ame_effective_renderer() 经 AME_LAUNCH_VID
+    //   补读实例键 renderer（LauncherPreferences ame486 补读块），实例键
+    //   驱动的 MG 插件会话（driverType=mobileglues）拿不到本轮 vid →
+    //   driverConfig 覆盖层缺位。launchTarget 形参入口即已可用，此处按
+    //   Task486 同条件首发；原发布点原位保留 = 幂等重发布（两处注释互指）。
+    {
+        NSString *ame494_vid = ([launchTarget isKindOfClass:NSDictionary.class] &&
+                                [launchTarget[@"id"] isKindOfClass:NSString.class])
+            ? launchTarget[@"id"] : nil;
+        if (ame494_vid.length > 0) {
+            setenv("AME_LAUNCH_VID", ame494_vid.UTF8String, 1);
+            NSLog(@"[Task494] P2-3: AME_LAUNCH_VID published early (vid=%@) before MG config write", ame494_vid);
+        }
+    }
 
     // 加载 MobileGlues 配置（仅当用户手动选择 MobileGlues 渲染器时生效）
     init_loadMobileGluesConfig();
@@ -3683,6 +3748,10 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
         //   故按 AME_VERSION_ROOT（Task481）同款 setenv 发布模式发新命名
         //   空间键 AME_LAUNCH_VID，不碰既有 env；非启动路径不发布 = 解析器
         //   存量行为零变化。
+        //   ★Task494 P2-3：AME_LAUNCH_VID 已于本函数早期（init_loadMobileGluesConfig
+        //   调用点之前、JIT 链之后）按同条件首发 —— 此处原位保留 = 幂等重
+        //   发布（Task486 发布点/日志语义不变，task486 selfcheck A1 锚保形）；
+        //   两处注释互指，重复 setenv 同值无副作用。
         NSString *ame486_vid = [launchTarget[@"id"] isKindOfClass:NSString.class]
             ? launchTarget[@"id"] : nil;
         if (ame486_vid.length > 0) {
@@ -3767,6 +3836,12 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
         //     缺失守卫同款回落），由 ame217 版本感知候选链接管；
         //   · 经典键（libmobileglues.dylib 等）不经本块（isRendererPluginId
         //     只认插件 renderer 目录内登记 id）——经典选择路径零触碰。
+        //   ★Task494 P1-4：ame429_dylib 是下方裸块局部量，libname 推导点
+        //     （下方 opengl.libname 推导，同 if(NSDictionary) 作用域但裸块
+        //     之外）不可直接见 → 在本层先声明随行变量：插件登记成功 =
+        //     resolvedDylibPath（绝对路径），回退/服务缺席 = nil；本调用栈
+        //     存活无跨会话残留面。消费点见下方 libname 推导处插件分支。
+        NSString *ame494_pluginDylibAbs = nil;
         {
             id<Ame429RendererServiceShadow> ame429_svc =
                 (id<Ame429RendererServiceShadow>)NSClassFromString(@"PLRendererPluginService");
@@ -3824,6 +3899,8 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
                     // 内置演示档绑定 libmobileglues.dylib 时逐位同经典
                     // MobileGlues 会话（5.1.0 已验证用户路径，零新运行时面）。
                     ame429_rendererPluginLibDir = ame429_entry.packageDir;
+                    // ★Task494 P1-4：绝对路径随行（下方 libname 推导点消费）
+                    ame494_pluginDylibAbs = ame429_dylib;
                     renderer = ame429_dylib.lastPathComponent;
                 } else {
                     NSLog(@"[Ame429] renderer plugin '%@' unavailable (entry=%@ enabled=%d dylib=%@) -- falling back to auto (Task138-style guard)",
@@ -3833,6 +3910,7 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
                           ame429_dylib ?: @"<nil>");
                     renderer = @"auto";
                     ame429_rendererPluginLibDir = nil;
+                    ame494_pluginDylibAbs = nil; // ★Task494 P1-4：回退即随行置空
                     unsetenv("AME429_RENDERER_PLUGIN");
                     unsetenv("AME429_RENDERER_PLUGIN_DIR");
                     unsetenv("AME429_RENDERER_DRIVER_CONFIG");
@@ -3840,6 +3918,7 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
             } else if (!ame429_svc) {
                 // 软链服务缺席：静态置 nil 防上一次会话残留（防御守卫）
                 ame429_rendererPluginLibDir = nil;
+                ame494_pluginDylibAbs = nil; // ★Task494 P1-4：同款防御（本调用内恒 nil，防重排漂移）
             }
         }
         // Metal 渲染器（libmetallum.dylib，Task201 随上游同步移植）：图形后端由
@@ -4150,6 +4229,14 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
             NSLog(@"[JavaLauncher] MobileGL renderer active: backend=%s", backend);
         } else {
             // 切换渲染器后清掉，避免残留影响后续启动
+            // ★Task494 P2-5：本清理块自清单末尾移除 MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS
+            //   的无条件 unsetenv —— MVK 旋钮属 MoltenVK 底座全局（zink26/
+            //   Mithril/MobileGL-DirectVulkan 同底座会话都消费），渲染器切到
+            //   zink/Mithril 时连带清掉 = 防黑屏旋钮丢失（线上 zink26 崩溃
+            //   疑点之一）。init_loadDefaultEnv 每轮按偏好
+            //   moltenvk.use_metal_argument_buffers 重设（Task468 块），无需在
+            //   渲染器切换块清除；MobileGL 自有旋钮管理（本清单 MOBILEGL_*
+            //   家族）不变。
             unsetenv("MOBILEGL_BACKEND_TYPE");
             unsetenv("MOBILEGL_LOG_FILE_PATH");
             unsetenv("MOBILEGL_ESPRYT_MULTIDRAW_MODE");
@@ -4171,7 +4258,8 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
             unsetenv("MOBILEGL_LARGE_BUFFER_ADOPT_MB");
             unsetenv("MOBILEGL_ANGLE_BACKEND");
             unsetenv("MOBILEGL_MAGMA_R11G11B10F_FALLBACK");
-            unsetenv("MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS");
+            // ★Task494 P2-5：MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS 不再在此清除
+            //   （原无条件 unsetenv 行删除；理由见本块头注释）
         }
 
         // Mithril 渲染器（libmithril.dylib）自带 EGL + GL 3.3 Core（Vulkan backend），
@@ -4260,8 +4348,13 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
         //   （Tools.java ame480_versionMetaCandidates ⓪ 置顶直读）。不写
         //   POJAV_GAME_DIR——Task288 判例：全局 env 禁毒化，避免毒化
         //   ModService 等以 env 为共享根基准的解析。定位未命中（nil）env 不设，
-        //   Java 按既有候选回落，零回归。发布日志行 = 本轮装机验证锚点
-        //   （须紧跟 Task479 relocated 行之后出现）。
+        //   Java 按既有候选回落，零回归。发布日志行 = 本轮装机验证锚点。
+        //   ★Task494 P2-10 注释纠偏：Task481 原注释宣称“发布行必须紧跟
+        //   Task479 relocated 行”，与实锚不符 —— relocated 日志由
+        //   ame481_locateVersionRootForHint 内部发射（PLGameIntegrityService.m
+        //   :340，Ame428LocateVersionRoot 命中分支的 NSLog），时序恒为
+        //   relocated 先、published 后（本块 setenv 后的 NSLog），两行是
+        //   先后序非邻接绑定，代码不动仅纠注释。
         {
             NSString *ame481_vid = [launchTarget isKindOfClass:[NSDictionary class]]
                 ? launchTarget[@"id"] : @"";
@@ -5015,6 +5108,24 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
                     NSLog(@"[JavaLauncher] Task146: Mithril abs path missing (%@), fallback to bare name", ame146_abs);
                 }
             }
+        }
+        // ★Task494 P1-4：AME429 渲染器插件会话 → opengl.libname 直取插件 dylib
+        //   绝对路径（Task146 判例的插件版）。病历：插件会话 java.library.path
+        //   恒指 App Frameworks，裸名 opengl.libname 的 dlopen 可能命中
+        //   Frameworks 副本而非预载的插件目录副本 → dyld 路径去重失效，
+        //   GL.createCapabilities 的函数指针落在无上下文实例（Task146 病历
+        //   的插件变体）。绝对路径使 LWJGL dlopen 与预载指向同一物理文件
+        //   （dyld 规范路径去重 → 同一实例），函数解析必然落在插件自身实现
+        //   上。ame429_dylib 为插件块局部量、本作用域不可见，已经
+        //   ame494_pluginDylibAbs 随行传递（声明/赋值/置空三处见插件块）。
+        //   内置渲染器链（Task156 shim → Task146 abs → 裸名）原序原样不动：
+        //   插件会话 glLibName = AMETHYST_RENDERER = 插件 dylib 文件名 ≠
+        //   libmithril.dylib，两链天然互斥；本分支置链后仅作终值兑底
+        //   （防未来出现与内置同名的插件包时裸名/垫片链抢先命中错误实例）。
+        if (ame494_pluginDylibAbs.length > 0 &&
+            [[NSFileManager defaultManager] fileExistsAtPath:ame494_pluginDylibAbs]) {
+            openglLibPush = ame494_pluginDylibAbs;
+            NSLog(@"[Task494] P1-4: plugin session opengl.libname -> absolute %@", ame494_pluginDylibAbs);
         }
         PUSH_MARGV_FORMAT(@"-Dorg.lwjgl.opengl.libname=%s", openglLibPush.UTF8String);
 

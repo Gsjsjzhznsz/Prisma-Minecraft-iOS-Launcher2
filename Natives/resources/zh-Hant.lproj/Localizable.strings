@@ -4700,3 +4700,12 @@
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "渲染器已自動回退";
 "ame493.osmesa.fallback.body" = "Zink 外掛載入失敗，本次啟動已自動回退到內建 MobileGL 渲染器。";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "劉海屏安全區";
+"ame494.notch_safe_area.detail" = "自動識別劉海屏機型，為懸浮選單與遊戲控制項預留安全區；關閉後恢復貼邊布局";
+"ame429.f.palette.bubblegum" = "泡泡糖";
+"ame494.repo.download_failed.network" = "下載失敗（網路無法連線），請檢查網路或稍後重試。";
+"ame494.repo.download_failed.schema" = "安裝校驗失敗：外掛包結構不合法（ErrBadSchema）。";
+"ame494.repo.download_failed.zip" = "解壓縮失敗：外掛包損壞（ErrReadZip）。";
+"ame494.repo.download_failed.disk" = "寫入失敗：磁碟空間不足或權限受限。";

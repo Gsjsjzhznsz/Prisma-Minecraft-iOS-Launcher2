@@ -2323,6 +2323,14 @@ static NSInteger ame283_lastLandscapeDev = 0;
 ///   那把游戏分辨率调节恢复一下"——Task187 的"只写偏好、重启后生效"退役）。
 ///   Task187 当时不动几何的根因 = "MC 窗口信念在本进程内不可变"（立即重算
 ///   会让 EGL 表面缩放而 MC 仍按旧信念渲染，触点整体偏移，装机实测病灶）；
+///   ★Task494（用户复诉"现在分辨率不能即时调节了"）复活说明：Task187 的
+///   不可变前提已被 Task250（强制宣告通道）/ Task255（真值对账）/ Task261
+///   （自适应几何重算）逐条拆除，本方法即其消费面；本轮补齐最后一环——
+///   全屏即时路径此前只做 updateSavedResolution + 强制宣告、缺 Task255
+///   真值对账，Task53 转置闸拦写 drawableSize 或 ANGLE 自然化漂移时
+///   "信念已换、呈现面未换" = Toast 报已生效而画面无变化（用户感知
+///   "不能即时调节"的存活面），本轮在 updateSavedResolution 之后、
+///   强制宣告之前同帧对账（ame261 链同序），失配当场以真值反解收敛。
 ///   Task327 沉降自适应重宣告已把信念变成可变（强制宣告 + 触点比例/热栏/
 ///   光标三条换算链同源重算），本方法把该能力接到游戏内分辨率调节上。
 ///   调用前提 = 调用方已把 profile resolution 键与全局 video.resolution 落盘。
@@ -2393,11 +2401,22 @@ static NSInteger ame283_lastLandscapeDev = 0;
     // 全屏：全链重算（Task159 profile 键 → resolutionScale → surface/drawable/
     // 窗口信念 + 内建宣告），再走强制通道兜底
     [self updateSavedResolution];
+    // ★Task494（"分辨率不能即时调节"复活轮）：真值对账补环——ame261 链
+    //   同序（updateSavedResolution → ame255 → 强制宣告）。Task53 转置闸
+    //   （ame_gl_surface_transposed）拦写 drawableSize 或 ANGLE 随层自然化
+    //   漂移时，信念已换而呈现面未换 = 全屏路径上唯一"Toast 报已生效、
+    //   画面无变化"的存活面；ame255 失配 >2px 时以 drawable 真值反解
+    //   screenScale 并全链重算，随后同一行强制宣告推的就是收敛后的信念。
+    //   触点护栏：screenScale × resolutionScale 的触点换算随 updateSaved
+    //   Resolution 同帧落定（resolutionScale 先写、sendTouchPoint 现读
+    //   全局），本对账若反解 screenScale 亦在宣告前同帧完成，次序由
+    //   ame261 链保证，不产生跨帧错位。
+    [self ame255_autoCorrectGeometryFromGroundTruthAtSite:@"ame328-in-session-res"];
     if (windowWidth > 0 && windowHeight > 0) {
         CallbackBridge_nativeSendScreenSizeForced(windowWidth, windowHeight);
     }
     ame248_geoResyncPending = YES;
-    NSLog(@"[SurfaceVC] Task328: in-session resolution apply (fullscreen path, belief now %dx%d, res %.2f)",
+    NSLog(@"[SurfaceVC] Task328/494: in-session resolution apply (fullscreen path, belief now %dx%d, res %.2f, truth-reconciled)",
           (int)windowWidth, (int)windowHeight, (double)resolutionScale);
     return YES;
 }
@@ -2417,6 +2436,9 @@ static NSInteger ame283_lastLandscapeDev = 0;
     NSLog(@"[SurfaceVC] Task338: commit pending resolution geometry "
           @"(MC consumed resize; belief %dx%d)", windowWidth, windowHeight);
     [self updateSavedResolution];
+    // ★Task494：与 ame328 全屏即时路径同款真值对账补环（转置闸拦写 /
+    //   ANGLE 自然化漂移时以 drawable 真值收敛），宣告推收敛后信念。
+    [self ame255_autoCorrectGeometryFromGroundTruthAtSite:@"ame338-res-commit"];
     if (windowWidth > 0 && windowHeight > 0) {
         CallbackBridge_nativeSendScreenSizeForced(windowWidth, windowHeight);
     }

@@ -4405,7 +4405,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "Egységes játékkönyvtár aktív (az instances többkönyvtáras elrendezése megszűnt); minden játékadat a Documents/minecraft alatt található";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "Kivágás és biztonságos terület";
+"ame494.notch_safe_area.detail" = "Automatikusan felismeri a kivágásos eszközöket, és a lebegő menüket és játékvezérlőket a biztonságos területen tartja. A teljes szélességű elrendezés visszaállításához kapcsolja ki.";
+"ame429.f.palette.bubblegum" = "Rágó";
+"ame494.repo.download_failed.network" = "A letöltés sikertelen (a hálózat nem elérhető). Ellenőrizze a kapcsolatot, és próbálja újra.";
+"ame494.repo.download_failed.schema" = "A telepítés ellenőrzése sikertelen: érvénytelen bővítménycsomag-séma (ErrBadSchema).";
+"ame494.repo.download_failed.zip" = "A kibontás sikertelen: sérült bővítménycsomag (ErrReadZip).";
+"ame494.repo.download_failed.disk" = "Az írás sikertelen: nincs elég lemezterület, vagy a hozzáférés megtagadva.";

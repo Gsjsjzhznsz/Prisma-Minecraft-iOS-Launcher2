@@ -330,18 +330,28 @@ static NSString *ame_pages_hexFromColor(UIColor *color) {
 //   种子通道落地：general.theme_mode=8 + general.custom_seed_color=<命名
 //   种子 hex>，HCT 令牌生成与既有 5 套同一管线（色值同构）；CUSTOM 自由
 //   取色入口保留（弹层确认写同键，回显按种子归位，见回显器）。
+// ★Task494（泡泡糖调色板，与 ZL2DynamicPalette 侧代理协同）：ZL2Dynamic
+//   Palette 已扩值域收编 mode 9 = 泡泡糖真持久档（种子 0xE06C9F 定义于
+//   彼侧种子表，本文件禁改彼侧）——mode 9 自此【落盘语义】不再作为
+//   翠风的 UI 直达标识；翠风/霞紫的 UI 直达标识同步改用不复用 mode 值
+//   域的隔离标记 @90/@91（仍走 CUSTOM 种子通道，行为不变），mode 9 直
+//   达项走真持久档（setPrefInt theme_mode=9，与 3..7 同链）。落地次序
+//   防御：彼侧值域未到位时 themeMode 回落 0（embermire），回显归位
+//   embermire 位不炸不乱（装机锚 [Ame429] palette hub bootstrap mode=…)。
 // 种子选取：与既有 5 套（冻湖蓝 0x2779B5/森绿 0x2E7D51/暮紫 0x6E56A6/
 //   绯红 0xB4424C/琥珀 0xA97A2C）及 CUSTOM 圆点 12 色（ZL2ThemeCustomSheet
 //   Ame429CustomSeedDots）均不重码——回显归位无歧义。
 static NSString * const Ame432PaletteSeedJadeBreeze = @"#26A69A";  // 翠风：翡翠青（偏青的新鲜翠绿）
 static NSString * const Ame432PaletteSeedRosyCloud  = @"#C0589E";  // 霞紫：霞霭紫（偏粉的晚霞紫）
 
-// UI 直达模式表（建行 + 切轨刷新共用；9/10 = 命名色板 UI 标识，不落盘）
+// UI 直达模式表（建行 + 切轨刷新共用）；★Task494 改版：9 = 泡泡糖真持久档
+// （ZL2DynamicPalette 协同侧种子 0xE06C9F）；90/91 = 翠风/霞紫命名色板 UI
+// 隔离标识（不复用 mode 值域，不落盘，经 CUSTOM 种子通道落地，同 Task432 旧口径）
 static NSArray<NSNumber *> *ame432_paletteUIModes(void) {
     static NSArray *modes = nil;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        modes = @[@0, @1, @3, @4, @5, @6, @7, @9, @10, @8];
+        modes = @[@0, @1, @3, @4, @5, @6, @7, @9, @90, @91, @8];
     });
     return modes;
 }
@@ -349,7 +359,9 @@ static NSArray<NSNumber *> *ame432_paletteUIModes(void) {
 // 现值回显器（mode → UI 列表位）：
 //   mode 2 = embermire 动态重演内部占位（UI 不直达）→ 归位 embermire 位；
 //   mode 8 = CUSTOM 通道 → 种子等于命名色板种子则归位命名位，否则自定义位；
-//   其余精确匹配；未知回落 embermire 位。
+//   ★Task494：mode 9 = 泡泡糖真持久档 → 精确匹配归位泡泡糖位（回显器
+//     通用路径自然覆盖，无需特判）；翠风/霞紫隔离标识 @90/@91 仅在
+//     CUSTOM 种子归位分支出现；未知回落 embermire 位。
 static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
     NSArray<NSNumber *> *modes = ame432_paletteUIModes();
     if (mode == 8) {
@@ -358,10 +370,10 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
         NSString *ame432_jade = [Ame432PaletteSeedJadeBreeze stringByReplacingOccurrencesOfString:@"#" withString:@""];
         NSString *ame432_rosy = [Ame432PaletteSeedRosyCloud stringByReplacingOccurrencesOfString:@"#" withString:@""];
         if ([ame432_norm isEqualToString:ame432_jade]) {
-            return [modes indexOfObject:@9];
+            return [modes indexOfObject:@90];   // ★Task494：翠风 UI 标识 9→90（mode 9 让位泡泡糖真持久档）
         }
         if ([ame432_norm isEqualToString:ame432_rosy]) {
-            return [modes indexOfObject:@10];
+            return [modes indexOfObject:@91];   // ★Task494：霞紫 UI 标识 10→91（隔离标记，同上）
         }
         return [modes indexOfObject:@8];
     }
@@ -585,8 +597,36 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
     };
     self.fullscreenRow = fullscreenRow;
 
+    // ★Task494（用户指令：自动识别刘海屏机型，设置安全区，设置里加安全区开关）：
+    //   刘海屏安全区总开关（video.notch_safe_area，出厂默认 YES——PLPreferences
+    //   已注册，未注册键 Setter 静默丢弃判例 Task142/143/230）。作用面 =
+    //   游戏内悬浮簇（齿轮把手/FPS 统计条/“菜单”字幕）的默认位与钳位边界
+    //   计入 window.safeAreaInsets 对应方向（横屏按朝向取左右、竖屏取上下），
+    //   关闭 = 恢复贴边布局；已保存的用户自定义百分比位置不强改（只影响
+    //   默认/钳位边界）。变更即广播 Ame494NotchSafeAreaChanged（同构本页
+    //   BackgroundUIEffectChanged 通知模式——GameMenuOverlayView 已有
+    //   观察先例），悬浮层收到后按新开关重铺（restorePositions + clamp，
+    //   自定义位按原百分比重放，仅钳位边界随开关收紧/放开）。
+    ZL2SettingRowSwitch *ame494_notchRow =
+        [[ZL2SettingRowSwitch alloc] initWithTitle:@"" subtitle:nil];
+    ame494_notchRow.title = localize(@"ame494.notch_safe_area.title", @"刘海屏安全区");
+    ame494_notchRow.subtitle = localize(@"ame494.notch_safe_area.detail",
+        @"自动识别刘海屏机型，为悬浮菜单与游戏控件预留安全区；关闭后恢复贴边布局");
+    id ame494_notchRaw = getPrefObject(@"video.notch_safe_area");
+    [ame494_notchRow ame_setOn:ame494_notchRaw ? [ame494_notchRaw boolValue] : YES];
+    ame494_notchRow.onToggle = ^(BOOL on) {
+        if (!setPrefBool(@"video.notch_safe_area", on)) {
+            // 注册缺失防线（理论不可达：默认表已注册）——诚实落日志不假报成功
+            NSLog(@"[Task494] notch_safe_area write rejected (key unregistered?)");
+            return;
+        }
+        NSLog(@"[Task494] notch safe area pref -> %d (broadcast Ame494NotchSafeAreaChanged)", on ? 1 : 0);
+        [[NSNotificationCenter defaultCenter] postNotificationName:@"Ame494NotchSafeAreaChanged"
+                                                            object:@(on)];
+    };
+
     ZL2SettingCardGroup *group1 = [[ZL2SettingCardGroup alloc] init];
-    [group1 ame_addRows:@[rendererRow, resolutionRow, fullscreenRow]];
+    [group1 ame_addRows:@[rendererRow, resolutionRow, fullscreenRow, ame494_notchRow]];
     [self ame_addGroup:group1
                      title:localize(@"ame449.setpg.group.renderer", nil)
                        key:@"renderer"
@@ -2138,13 +2178,15 @@ didFinishPicking:(NSArray<PHPickerResult *> *)results {
     };
     self.themeRow = themeRow;
 
-    // ★Task429→★Task432：主题色板行（行 2 = 主题色板选择；列表 =
-    //   embermire/跟随背景/五预设/翠风/霞紫/CUSTOM）。预设 mode 值域与
-    //   ZL2DynamicPalette Ame429ThemeMode 逐一对应（mode 2 = embermire 动态
-    //   重演内部占位，UI 不直达）；★Task432 翠风/霞紫 = 命名预设种子经
-    //   CUSTOM 种子通道落地（UI 标识 mode 9/10 不落盘，实际写 mode 8 +
-    //   general.custom_seed_color，详见文件头 ame432 色板注记），CUSTOM
-    //   自由取色入口保留。
+    // ★Task429→★Task432→★Task494：主题色板行（行 2 = 主题色板选择；列表 =
+    //   embermire/跟随背景/五预设/泡泡糖/翠风/霞紫/CUSTOM）。预设 mode 值域
+    //   与 ZL2DynamicPalette Ame429ThemeMode 逐一对应（mode 2 = embermire
+    //   动态重演内部占位，UI 不直达）；★Task494 泡泡糖 = mode 9 真持久档
+    //   （种子 0xE06C9F 定义于 ZL2DynamicPalette 协同侧，与 3..7 同链落盘）；
+    //   ★Task432 翠风/霞紫 = 命名预设种子经 CUSTOM 种子通道落地（UI 标识
+    //   ★Task494 起改用隔离标记 90/91 不复用 mode 值域、不落盘，实际写
+    //   mode 8 + general.custom_seed_color，详见文件头 ame432 色板注记），
+    //   CUSTOM 自由取色入口保留。
     NSArray<NSString *> *ame429_paletteLabels = @[
         localize(@"ame429.f.palette.embermire", @"Embermire（默认）"),
         localize(@"ame429.f.palette.follow", @"跟随背景"),
@@ -2153,6 +2195,7 @@ didFinishPicking:(NSArray<PHPickerResult *> *)results {
         localize(@"ame429.f.palette.dusk", @"暮紫"),
         localize(@"ame429.f.palette.crimson", @"绯红"),
         localize(@"ame429.f.palette.amber", @"琥珀"),
+        localize(@"ame429.f.palette.bubblegum", @"泡泡糖"),   // ★Task494：mode 9 真持久档（种子 0xE06C9F，协同侧定义）
         localize(@"ame432.f.palette.jade", @"翠风"),
         localize(@"ame432.f.palette.rosy", @"霞紫"),
         localize(@"ame429.f.palette.custom", @"自定义…"),
@@ -2162,7 +2205,7 @@ didFinishPicking:(NSArray<PHPickerResult *> *)results {
         [[ZL2SettingRowList alloc] initWithTitle:@"" subtitle:nil
                                   options:ame429_paletteLabels optionKeys:nil];
     ame429_paletteRow.title = localize(@"ame429.f.palette.title", @"主题色板");
-    ame429_paletteRow.subtitle = localize(@"ame432.f.palette.subtitle", @"跟随背景自动取色，或选择命名色板（含翠风/霞紫）");
+    ame429_paletteRow.subtitle = localize(@"ame432.f.palette.subtitle", @"跟随背景自动取色，或选择命名色板（含泡泡糖/翠风/霞紫）");
     {
         // 现值回显（mode → UI 列表位；mode 2 重演占位归位 embermire 位；
         // mode 8 按种子归位翠风/霞紫/自定义位——回显器共用见文件头）
@@ -2172,13 +2215,14 @@ didFinishPicking:(NSArray<PHPickerResult *> *)results {
     ame429_paletteRow.onSelect = ^(NSInteger index) {
         if (index < 0 || (NSUInteger)index >= ame429_paletteModes.count) return;
         NSInteger ame429_mode = ame429_paletteModes[index].integerValue;
-        if (ame429_mode == 9 || ame429_mode == 10) {
-            // ★Task432：翠风/霞紫 = 命名预设种子走 CUSTOM 通道（mode 8 +
-            //   general.custom_seed_color），HCT 令牌管线与既有 5 套同链；
-            //   种子值与 CUSTOM 圆点/既有预设均不重码（回显无歧义）
+        if (ame429_mode == 90 || ame429_mode == 91) {
+            // ★Task432 翠风/霞紫 + ★Task494 标识隔离：命名预设种子走 CUSTOM
+            //   通道（mode 8 + general.custom_seed_color），HCT 令牌管线与
+            //   既有 5 套同链；种子值与 CUSTOM 圆点/既有预设均不重码（回显
+            //   无歧义）。UI 标识 90/91 不落盘（mode 9 已让位泡泡糖真持久档）。
             setPrefString(@"general.custom_seed_color",
-                          (ame429_mode == 9) ? Ame432PaletteSeedJadeBreeze
-                                             : Ame432PaletteSeedRosyCloud);
+                          (ame429_mode == 90) ? Ame432PaletteSeedJadeBreeze
+                                              : Ame432PaletteSeedRosyCloud);
             setPrefInt(@"general.theme_mode", (NSInteger)Ame429ThemeModeCustom);
             [[ZL2DynamicPalette shared] ame429_reloadAndApply];
             return;
@@ -2190,6 +2234,8 @@ didFinishPicking:(NSArray<PHPickerResult *> *)results {
             [ame429_sheet ame429_presentFromViewController:weakSelf];
             return;
         }
+        // ★Task494：mode 9（泡泡糖）与 0/1/3..7 同链真持久落盘——
+        //   生效面 = ZL2DynamicPalette 协同侧值域/种子表（0xE06C9F）。
         setPrefInt(@"general.theme_mode", ame429_mode);
         // 生效链：HCT 色板 → 推 ZL2Theme 活动覆盖层 → Task346 根重建
         // （跟随背景模式内部先落 embermire 再后台取色补推）

@@ -1406,6 +1406,14 @@ static UIColor *ame244_snapshotTint(void) {
     setPrefFloat(@"video.resolution", (float)value);
     // Task187 → ★ Task328 会话内即时生效链 + ★ Task338 两段式（呈现面
     // 翻转压到 MC 消费宣告之后）全量保留。
+    // ★Task494（用户复诉"现在分辨率不能即时调节了"）复活说明：Task187 的
+    // "只写偏好、重启后生效"病历前提（MC 窗口信念进程内不可变）已被
+    // Task250/255/261 拆除，ame328 生效链为既有消费面；本轮在 ame328 全屏
+    // 路径补 Task255 真值对账（转置闸拦写 drawable 时"Toast 报已生效而
+    // 画面无变化"的最后一环）。Toast 口径不变：applied = 会话内已应用；
+    // next_launch = 仅兜底（无活动会话 / 信念未建立 / 后台 / Task340 取证
+    // 定案的 LWJGL2 垫片直调形态——该形态 MC 尺寸宣告三通道全断，会话内
+    // 应用必三方分裂，诚实回落重启生效，见 ame340 gate 内注释）。
     if (value != currentValue) {
         BOOL ame328_applied = [self ame328_applyResolutionInSession:(float)value / 100.0];
         [NMToast showMessage:localize(ame328_applied

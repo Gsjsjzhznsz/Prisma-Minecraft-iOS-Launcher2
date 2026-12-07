@@ -37,7 +37,7 @@ B 线（启动/功能链去 instances 十二门）：
   B11 i18n：ai.instance.* 三键全表零在场 + single_root_hint 值含 Documents/minecraft
   B12 ame471/ame480/482-B/Task288/Task481 保形（零误删红线）
 C 线（结构与代际）：
-  C1 BuildTag = Task493 · 2026-12-07
+  C1 BuildTag = Task494 · 2026-12-07
   C2 括号平衡（main.m / JavaLauncher.m / ZL2GamePath.m / DataTransferService.m）
   C3 --selftest 反向探针（变异样本必红）
 用法: python3 scripts/task484_selfcheck.py [--selftest]
@@ -106,10 +106,12 @@ def main():
           and '.ame484' in mm
           and '@"/.ame287_forge_root"' in mm,
           '注册表重写器或别名段判据缺席')
-    check('A4 隔离形态数据上提 + 三源收编',
+    check('A4 隔离形态数据上提 + 四源收编（★Task493/494 换锚：4 参 fold 原语 + .minecraft 第五源）',
           'ame484_promoteIsolationPayload' in mm
-          and 'ame484_foldMoveIfAbsent(lasmPath, ame484_rootPath)' in mm
-          and 'ame484_foldMoveIfAbsent(ame484_instPath, ame484_rootPath)' in mm,
+          and 'ame484_foldMoveIfAbsent(lasmPath, ame484_rootPath, ame484_rootPath, &ame493_c)' in mm
+          and 'ame484_foldMoveIfAbsent(ame484_instPath, ame484_rootPath, ame484_rootPath, &ame493_c)' in mm
+          and 'ame484_foldMoveIfAbsent(ame484_aliasPath, ame484_rootPath, ame484_rootPath, &ame493_c)' in mm
+          and 'ame484_foldMoveIfAbsent(ame484_dotMCPath, ame484_rootPath, ame484_rootPath, &ame493_c)' in mm,
           '收编/上提原语缺席')
     check('A5 PCL 可见层保形',
           'init_setupPCLLayout' in mm
@@ -215,7 +217,7 @@ def main():
           '保形块被误删')
 
     print('══ C 线：结构与代际 ══')
-    check('C1 BuildTag 代际', 'Task493 · 2026-12-07' in tag, 'BuildTag 未进代')
+    check('C1 BuildTag 代际', 'Task494 · 2026-12-07' in tag, 'BuildTag 未进代')
     bal_bad = []
     for p in ('Natives/main.m', 'Natives/JavaLauncher.m', 'Natives/ZL2GamePath.m',
               'Natives/DataTransferService.m', 'Natives/ModService.m', 'Natives/PLProfiles.m'):

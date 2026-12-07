@@ -16,6 +16,7 @@
 #import "UIKit+hook.h"
 #import "config.h"
 #import "FileLayoutService.h"  // Task316：文件层桌面/安卓同构（共享核心/实例扁平化/跨启动器导入）
+#import "ZL2GamePath.h"  // ★Task494（P1 容器重托管）：注册表重写第五判据消费同源 heal 原语
 
 #include <libgen.h>
 #include <pthread.h>
@@ -556,6 +557,22 @@ static NSInteger ame484_rewriteLegacyPrefixInProfiles(NSString *registryPath,
                         ? [ame484_rootStd stringByAppendingString:ame484_tail]
                         : ame484_rootStd;
                 }
+            }
+        }
+        // ★Task494（P1 容器重托管·第五判据）：前四判据全不命中且 gameDir 为
+        //   绝对路径、磁盘上不存在、命中旧容器形态（含 /Containers/Data/
+        //   Application/ 段）→ 直接调 [ZL2GamePath ame494_healLegacyGameDirPath:]
+        //   重托管到当前容器/当前根（[Task494] container rehost 锚在 heal 内
+        //   打）。线上病历：实例 gameDir 指向已卸载的旧 LiveContainer 容器
+        //   UUID，四判据（lasm/instances 段/相对前缀/ame287 别名）均不认
+        //   容器 UUID 形态 → 悬空 gameDir 一直存活。结果 != 原值才记一次
+        //   改写；硬失败语义沿用 Task493 位图（本函数 -1 → step6 不置位
+        //   下轮补跑），本判据不新增失败态。
+        if (ame484_new.length == 0 && [ame484_gd isAbsolutePath]
+            && ![ame484_fm fileExistsAtPath:ame484_gd]) {
+            NSString *ame494_healed = [ZL2GamePath ame494_healLegacyGameDirPath:ame484_gd];
+            if (ame494_healed.length > 0 && ![ame494_healed isEqualToString:ame484_gd]) {
+                ame484_new = ame494_healed;
             }
         }
         if (ame484_new.length == 0 || [ame484_new isEqualToString:ame484_gd]) continue;

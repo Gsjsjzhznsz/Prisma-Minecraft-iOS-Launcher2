@@ -4424,7 +4424,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "Director de joc unic activ (aspectul cu mai multe directoare al instanțelor a fost retras); toate datele jocului se află acum în Documents/minecraft";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "Decupare și zonă sigură";
+"ame494.notch_safe_area.detail" = "Detectează automat dispozitivele cu decupare și păstrează meniurile flotante și comenzile de joc în zona sigură. Dezactivează pentru a reveni la aspectul de la margine la margine.";
+"ame429.f.palette.bubblegum" = "Gumă de mestecat";
+"ame494.repo.download_failed.network" = "Descărcarea a eșuat (rețea inaccesibilă). Verificați conexiunea și încercați din nou.";
+"ame494.repo.download_failed.schema" = "Verificarea instalării a eșuat: schemă invalidă a pachetului de plugin (ErrBadSchema).";
+"ame494.repo.download_failed.zip" = "Extragerea a eșuat: pachet de plugin corupt (ErrReadZip).";
+"ame494.repo.download_failed.disk" = "Scrierea a eșuat: spațiu pe disc insuficient sau permisiune refuzată.";

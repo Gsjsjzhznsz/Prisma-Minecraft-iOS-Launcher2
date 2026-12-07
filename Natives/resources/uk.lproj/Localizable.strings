@@ -4455,7 +4455,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "Увімкнено єдиний каталог гри (багатокаталожне розташування instances виведено з експлуатації); усі ігрові дані тепер зберігаються в Documents/minecraft";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "Виріз і безпечна зона";
+"ame494.notch_safe_area.detail" = "Автоматично визначає пристрої з вирізом і утримує плаваючі меню та ігрові елементи керування в безпечній зоні. Вимкніть, щоб повернути розташування від краю до краю.";
+"ame429.f.palette.bubblegum" = "Жуйка";
+"ame494.repo.download_failed.network" = "Не вдалося завантажити (мережа недоступна). Перевірте з'єднання та спробуйте ще раз.";
+"ame494.repo.download_failed.schema" = "Перевірку встановлення не пройдено: недійсна структура пакета плагіна (ErrBadSchema).";
+"ame494.repo.download_failed.zip" = "Не вдалося розпакувати: пошкоджений пакет плагіна (ErrReadZip).";
+"ame494.repo.download_failed.disk" = "Помилка запису: недостатньо місця на диску або доступ заборонено.";

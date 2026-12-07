@@ -2,12 +2,12 @@
 // ZL2DynamicPalette.h — ★Task429（PDF 第五版 §8.1 + 第六版 §3.2.3）主题动态取色中枢
 //
 // 三新键（注册片段 scripts/task429_prefs_F.json，注册面归主控合流）：
-//   general.theme_mode            int 0=embermire(默认)/1=跟随背景/2..7=预设/8=CUSTOM
+//   general.theme_mode            int 0=embermire(默认)/1=跟随背景/2..7=预设/8=CUSTOM/9=泡泡糖（★Task494）
 //   general.custom_seed_color     hex 串（CUSTOM 模式种子色，空 = 断链修复回落旧 accent_color）
 //   general.custom_palette_style  int 0=自然/1=鲜活/2=柔和（色度缩放，见 AmeHCTPalette.h）
 //
-// 预设色板 6 套（色值近似移植——仓内无 ZalithLauncher2 Color.kt 参考副本，
-// 种子取 ZL2 视觉家族近似值并逐套注释）：
+// 预设色板 7 套（色值近似移植——仓内无 ZalithLauncher2 Color.kt 参考副本，
+// 种子取 ZL2 视觉家族近似值并逐套注释；mode 9 为 ★Task494 新增）：
 //   mode 2 = embermire 动态重演（种子 = embermire 主棕 0xA63A17，HCT 重演
 //            静态板的近似；mode 0 才是 1:1 静态板——覆盖层不推送）
 //   mode 3 = 冻湖蓝（种子 0x2779B5 湖蓝）
@@ -15,6 +15,7 @@
 //   mode 5 = 暮紫（种子 0x6E56A6 暮霭紫）
 //   mode 6 = 绯红（种子 0xB4424C 绯红）
 //   mode 7 = 琥珀（种子 0xA97A2C 琥珀）
+//   mode 9 = 泡泡糖（★Task494，种子 0xE06C9F 泡泡糖粉）
 //
 // 生效链（复用壳层既有外观重应用机制，勿发明第二套广播）：
 //   模式/种子/风格变化（设置行/CustomSheet 写键 → ame429_reloadAndApply）
@@ -50,6 +51,7 @@ typedef NS_ENUM(NSInteger, Ame429ThemeMode) {
     Ame429ThemeModeCrimson         = 6,   // 预设[4]：绯红
     Ame429ThemeModeAmber           = 7,   // 预设[5]：琥珀
     Ame429ThemeModeCustom          = 8,   // CUSTOM（用户种子 + 调色风格）
+    Ame429ThemeModeBubblegum       = 9,   // 预设[6]：泡泡糖，种子 0xE06C9F（★Task494）
 };
 
 // 预设档显示名索引口径（UI 列表用；与 Ame429ThemeMode 值解耦——见枚举注释）

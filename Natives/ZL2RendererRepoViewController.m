@@ -218,16 +218,29 @@ static NSString * const ame475_repoMirrorPrefKey = @"ame475.renderer.repo.mirror
     }
 }
 
-#pragma mark - 远程目录拉取（三镜像 + jsdelivr purge 预清，ame333 同族）
+#pragma mark - 远程目录拉取（多镜像回退链 + jsdelivr purge 预清，ame333 同族）
+
+// ★Task494（P2-13）：镜像回退链抽公共——index 拉取与 zip 下载同构复用
+//   （粘性镜像优先 + official/ghfast/jsdelivr 三路回退；去重保序）。
+//   原实现仅 index 拉取有四路回退，zip 下载只打粘性镜像单次尝试。
++ (NSArray<NSString *> *)ame494_mirrorChainWithStickyBase:(NSString *)stickyBase {
+    NSMutableArray<NSString *> *ame494_chain = [NSMutableArray array];
+    if (stickyBase.length > 0) [ame494_chain addObject:stickyBase];
+    for (NSString *ame494_b in @[ame475_repoBaseOfficial, ame475_repoBaseGhfast, ame475_repoBaseJsdelivr]) {
+        if (![ame494_chain containsObject:ame494_b]) [ame494_chain addObject:ame494_b];
+    }
+    return [ame494_chain copy];
+}
 
 - (void)ame475_fetchRemoteIndex {
     NSString *ame475_base = [NSUserDefaults.standardUserDefaults stringForKey:ame475_repoMirrorPrefKey];
     if (ame475_base.length == 0) ame475_base = ame475_repoBaseOfficial;
+    NSArray<NSString *> *ame494_chain = [self.class ame494_mirrorChainWithStickyBase:ame475_base];   // ★Task494 P2-13
     __weak typeof(self) wself = self;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSString *ame475_index = nil;
-        NSString *ame475_usedBase = ame475_base;
-        for (NSString *ame475_b in @[ame475_base, ame475_repoBaseOfficial, ame475_repoBaseGhfast, ame475_repoBaseJsdelivr]) {
+        NSString *ame475_usedBase = ame494_chain.firstObject ?: ame475_base;
+        for (NSString *ame475_b in ame494_chain) {
             if (ame475_b.length == 0) continue;
             NSURL *ame475_url = [NSURL URLWithString:[NSString stringWithFormat:@"%@index.json?cb=%lld",
                 ame475_b, (long long)([NSDate date].timeIntervalSince1970 * 1000.0)]];
@@ -394,31 +407,52 @@ static NSString * const ame475_repoMirrorPrefKey = @"ame475.renderer.repo.mirror
 
     NSString *ame475_base = [NSUserDefaults.standardUserDefaults stringForKey:ame475_repoMirrorPrefKey];
     if (ame475_base.length == 0) ame475_base = ame475_repoBaseOfficial;
+    // ★Task494（P2-13）：下载复用 index 拉取的多镜像回退链（原实现仅粘性
+    //   镜像单次尝试，单镜像抖动即安装失败；对比 index 拉取四路回退）。
+    NSArray<NSString *> *ame494_chain = [self.class ame494_mirrorChainWithStickyBase:ame475_base];
     __weak typeof(self) wself = self;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         NSString *ame475_tmpZip = [NSTemporaryDirectory()
             stringByAppendingPathComponent:
                 [NSString stringWithFormat:@"ame475-repo-%@.zip", [NSUUID UUID].UUIDString]];
-        // ★Task342 同款：下载 URL 加 cache-busting query（jsdelivr 文件级缓存
-        // 失效双保险）；sha256 内存直算（ame333 范式）。
-        NSURL *ame475_url = [NSURL URLWithString:[NSString stringWithFormat:@"%@%@?cb=%lld",
-            ame475_base, ame475_file, (long long)([NSDate date].timeIntervalSince1970 * 1000.0)]];
         AmePluginInstallResult ame475_code = AmePluginInstallErrDownload;
         NSString *ame475_installedId = nil;
-        if (ame475_url) {
+        // ★Task494（P2-13）：多镜像回退下载。ame494_mirrorUsed = 命中镜像
+        //   （链上 1-based 下标）；ame494_tried = 实际发起过请求的镜像数
+        //   （全败时的 tier 日志口径）。
+        __block NSUInteger ame494_mirrorUsed = 0;
+        __block NSUInteger ame494_tried = 0;
+        for (NSUInteger ame494_i = 0; ame494_i < ame494_chain.count; ame494_i++) {
+            NSString *ame475_b = ame494_chain[ame494_i];
+            // ★Task342 同款：下载 URL 加 cache-busting query（jsdelivr 文件级缓存
+            // 失效双保险）；sha256 内存直算（ame333 范式）。
+            NSURL *ame475_url = [NSURL URLWithString:[NSString stringWithFormat:@"%@%@?cb=%lld",
+                ame475_b, ame475_file, (long long)([NSDate date].timeIntervalSince1970 * 1000.0)]];
+            if (!ame475_url) continue;
+            ame494_tried++;
             NSData *ame475_data = [NSData dataWithContentsOfURL:ame475_url];
-            NSLog(@"[Ame475] renderer package download %@ via %@ -> %@B", pid, ame475_base, ame475_data ? @(ame475_data.length) : @"0");
-            NSString *ame475_gotSha = ame475_data.length ? [wself.class ame475_sha256OfData:ame475_data] : nil;
-            if (ame475_data.length && [ame475_gotSha isEqualToString:ame475_sha]) {
-                [ame475_data writeToFile:ame475_tmpZip options:NSDataWritingAtomic error:nil];
-                ame475_code = [PLRendererPluginService installRendererPluginFromZip:ame475_tmpZip
-                                                                             outId:&ame475_installedId];
-            } else if (!ame475_data.length) {
-                NSLog(@"[Ame475] renderer package download FAILED for %@ (empty body via %@)", pid, ame475_base);
-            } else {
-                NSLog(@"[Ame475] renderer package sha mismatch for %@ (got %@ want %@)", pid, ame475_gotSha, ame475_sha);
+            NSLog(@"[Ame475] renderer package download %@ via %@ -> %@B", pid, ame475_b, ame475_data ? @(ame475_data.length) : @"0");
+            if (!ame475_data.length) continue;   // 本镜像空包（网络不可达/404）→ 下一镜像
+            NSString *ame475_gotSha = [wself.class ame475_sha256OfData:ame475_data];
+            if (![ame475_gotSha isEqualToString:ame475_sha]) {
+                // sha 不符（CDN 缓存旧/仓库未同步）→ 换下一镜像再试
+                NSLog(@"[Ame475] renderer package sha mismatch for %@ via %@ (got %@ want %@)", pid, ame475_b, ame475_gotSha, ame475_sha);
                 ame475_code = AmePluginInstallErrShaMismatch;
+                continue;
             }
+            ame494_mirrorUsed = ame494_i + 1;
+            // ★Task494（P2-13）：tmp zip 落盘结果显式消费（原实现忽略写失败
+            //   → 后续 install 按 zip 读失败误报解压档）；失败即 disk 档。
+            if (![ame475_data writeToFile:ame475_tmpZip options:NSDataWritingAtomic error:nil]) {
+                ame475_code = AmePluginInstallErrMove;
+                break;
+            }
+            ame475_code = [PLRendererPluginService installRendererPluginFromZip:ame475_tmpZip
+                                                                         outId:&ame475_installedId];
+            // 镜像粘性记忆（成功的通道下次优先；与 index 拉取同款）
+            [NSUserDefaults.standardUserDefaults setObject:ame475_b
+                                                    forKey:ame475_repoMirrorPrefKey];
+            break;
         }
         [[NSFileManager defaultManager] removeItemAtPath:ame475_tmpZip error:nil];
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -428,18 +462,50 @@ static NSString * const ame475_repoMirrorPrefKey = @"ame475.renderer.repo.mirror
             [sself ame475_reloadInstalled];
             [sself.table reloadData];
             NSString *ame475_body = nil;
+            // ★Task494（P2-13）：错误分级文案——按失败阶段区分网络不可达 /
+            //   校验失败（manifest 结构族） / 解压失败 / 磁盘写入失败四档
+            //   （原实现 ErrBadSchema/ErrReadZip 等全被吞成「下载失败（网络
+            //   不可达）」）；键名 ame494.repo.download_failed.<tier>，
+            //   localize 中文 fallback 兜底（strings 未落地时仍可读）。
+            NSString *ame494_tier = nil;
             switch (ame475_code) {
                 case AmePluginInstallOK:
                     NSLog(@"[Ame475] renderer repo install ok: %@ (id=%@, auto-enabled on first install)",
                           pid, ame475_installedId);
                     ame475_body = localize(@"ame475.repo.install_ok", @"渲染器插件已安装并启用；在设置→渲染器选择该档位后启动游戏生效。");
                     break;
+                case AmePluginInstallErrReadZip:
+                    ame494_tier = @"zip";
+                    ame475_body = localize(@"ame494.repo.download_failed.zip", @"安装包解压失败，请重试；若持续出现请反馈该渲染器包损坏。");
+                    break;
+                case AmePluginInstallErrNoManifest:
+                case AmePluginInstallErrBadJSON:
+                case AmePluginInstallErrBadSchema:
+                case AmePluginInstallErrBadEntry:
+                case AmePluginInstallErrAPITooNew:
+                    ame494_tier = @"schema";
+                    ame475_body = localize(@"ame494.repo.download_failed.schema", @"安装包校验失败（manifest 结构非法），请反馈仓库该包损坏。");
+                    break;
+                case AmePluginInstallErrMove:
+                    ame494_tier = @"disk";
+                    ame475_body = localize(@"ame494.repo.download_failed.disk", @"磁盘写入失败，请检查存储空间后重试。");
+                    break;
                 case AmePluginInstallErrShaMismatch:
+                    // 全镜像 sha 均不符：既有独立提示键保形（校验档的细化分支）
+                    ame494_tier = @"sha";
                     ame475_body = localize(@"ame475.repo.sha_mismatch", @"下载内容校验失败（sha256 不符），请重试或切换镜像。");
                     break;
                 default:
-                    ame475_body = localize(@"ame475.repo.download_failed", @"下载失败（网络不可达），请检查网络或稍后重试。");
+                    // AmePluginInstallErrDownload：全镜像网络不可达
+                    ame494_tier = @"network";
+                    ame475_body = localize(@"ame494.repo.download_failed.network", @"下载失败（网络不可达，已尝试全部镜像），请检查网络或稍后重试。");
                     break;
+            }
+            if (ame475_code != AmePluginInstallOK) {
+                // ★Task494 P2-13：失败档位日志（network/sha 档 = 尝试镜像总数；
+                //   其余档 = 命中镜像下标）
+                NSLog(@"[Task494] P2-13: download failed tier=%@ mirror=%lu",
+                      ame494_tier, (unsigned long)(ame494_mirrorUsed > 0 ? ame494_mirrorUsed : ame494_tried));
             }
             [ZL2M3Dialog showTitle:(ame475_code == AmePluginInstallOK
                                         ? localize(@"ame317.common.ok", @"完成")

@@ -4414,7 +4414,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "Eén spelmap actief (de multi-mapindeling van instanties is buiten gebruik gesteld); alle spelgegevens staan nu onder Documents/minecraft";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "Notch & veilig gebied";
+"ame494.notch_safe_area.detail" = "Detecteert apparaten met notch automatisch en houdt zwevende menu's en spelbesturing binnen het veilige gebied. Schakel uit om de rand-tot-rand-indeling te herstellen.";
+"ame429.f.palette.bubblegum" = "Kauwgum";
+"ame494.repo.download_failed.network" = "Download mislukt (netwerk onbereikbaar). Controleer je verbinding en probeer het opnieuw.";
+"ame494.repo.download_failed.schema" = "Installatieverificatie mislukt: ongeldig plug-inpakketschema (ErrBadSchema).";
+"ame494.repo.download_failed.zip" = "Uitpakken mislukt: beschadigd plug-inpakket (ErrReadZip).";
+"ame494.repo.download_failed.disk" = "Schrijven mislukt: onvoldoende schijfruimte of toegang geweigerd.";

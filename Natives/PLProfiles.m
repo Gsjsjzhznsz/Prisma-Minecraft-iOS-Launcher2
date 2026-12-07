@@ -7,6 +7,7 @@
 
 #import "LauncherPreferences.h"
 #import "PLProfiles.h"
+#import "ZL2GamePath.h"          // ★Task494（P2-2 校验链同源）：ame353 绝对展开/祖先链命中经容器重托管收敛
 #import "utils.h"
 #import "ModLoaderIconHelper.h"   // ★Task428：AUTO 档 loader 标记判据（detectLoaderFromVersionId）
 #import <UIKit/UIKit.h>           // ★Task428：共享迁移确认流（UIAlertController；宿主 = 本模型类——页面间零直连纪律）
@@ -397,7 +398,11 @@ static void ame428_dosDateTime(NSDate *when, uint16_t *outTime, uint16_t *outDat
     NSString *ame353_gd = ame353_p[@"gameDir"];
     if ([ame353_gd isKindOfClass:[NSString class]] && ame353_gd.length > 0) {
         if ([ame353_gd isAbsolutePath]) {
-            ame353_start = ame353_gd;
+            // ★Task494（P2-2 校验链同源）：绝对路径先经容器重托管收敛——
+            //   旧容器 UUID 死路径不再原样展开成探测起点（与下发链
+            //   ZL2GamePath.gameDirForProfile ② 支同一 heal 来源；存在性
+            //   通过时 heal 原样返回，行为零漂移）。
+            ame353_start = [ZL2GamePath ame494_healLegacyGameDirPath:ame353_gd];
         } else {
             ame353_start = [NSString stringWithFormat:@"%@/minecraft/%@",
                 ame353_home, ame353_gd];
@@ -420,7 +425,10 @@ static void ame428_dosDateTime(NSDate *when, uint16_t *outTime, uint16_t *outDat
         BOOL ame353_isDir = NO;
         if ([ame353_fm fileExistsAtPath:ame353_jsonFor(ame353_cur) isDirectory:&ame353_isDir]
             && !ame353_isDir) {
-            return ame353_cur;
+            // ★Task494（P2-2）：祖先链命中根返回前过一次容器重托管收敛
+            //   （防历史死根经 ZL2Home launchGame 的 setenv POJAV_GAME_DIR
+            //   下发——ame353 命中值会被直接对齐成启动根）。
+            return [ZL2GamePath ame494_healLegacyGameDirPath:ame353_cur];
         }
         if ([ame353_cur isEqualToString:ame353_home]) break;
         NSString *ame353_parent = [ame353_cur stringByDeletingLastPathComponent];
@@ -433,7 +441,8 @@ static void ame428_dosDateTime(NSDate *when, uint16_t *outTime, uint16_t *outDat
         BOOL ame353_isDir = NO;
         if ([ame353_fm fileExistsAtPath:ame353_jsonFor(ame353_envRoot) isDirectory:&ame353_isDir]
             && !ame353_isDir) {
-            return ame353_envRoot;
+            // ★Task494（P2-2）：env 锚兜底命中同样过 heal（同源收敛）。
+            return [ZL2GamePath ame494_healLegacyGameDirPath:ame353_envRoot];
         }
     }
     return nil;
@@ -542,6 +551,13 @@ static void ame428_dosDateTime(NSDate *when, uint16_t *outTime, uint16_t *outDat
 //     保留档位，用户可手动重下修复，不自作主张删档）。
 // 扫描根 = ame428 同源（POJAV_GAME_DIR 优先 POJAV_HOME 兜底）；根为空整条
 // R2 跳过（漏判保形优先——早启动 env 未就绪时绝不误删）。每删一条 NSLog。
+// ★Task494（P2-9 孤儿档判定扩面）：R2 实体缺失判定原只认嵌套形态
+//   versions/<vid>/<vid>.json——平铺 versions/<vid>.json（Tools.java 候选
+//   链支持的扁平形态）与 AME_VERSION_ROOT 环境根下的实体都被漏看，
+//   真装好的版本被误判孤儿删档。扩面后三候选任一在场即保留：①嵌套
+//   versions/<vid>/<vid>.json；②平铺 versions/<vid>.json；③
+//   AME_VERSION_ROOT 非空时其下 <vid>/<vid>.json 与 <vid>.json。
+//   全缺才判孤儿（保守纪律不变，每条删档仍逐条 NSLog）。
 - (void)ame491_registryHygiene {
     NSDictionary *ame491_profiles = self.profileDict[@"profiles"];
     if (![ame491_profiles isKindOfClass:NSDictionary.class]) return;
@@ -585,9 +601,29 @@ static void ame428_dosDateTime(NSDate *when, uint16_t *outTime, uint16_t *outDat
             }
         }
         if (ame491_referencedElsewhere) continue;
-        NSString *ame491_json = [NSString stringWithFormat:@"%@/versions/%@/%@.json",
+        // ★Task494（P2-9 孤儿档判定扩面）：实体缺失判定改三候选任一在场即
+        //   保留——①嵌套 versions/<vid>/<vid>.json（Task491 原判定）；②平铺
+        //   versions/<vid>.json（Tools.java 候选链支持的扁平形态）；③
+        //   AME_VERSION_ROOT 非空时其下 <vid>/<vid>.json 与 <vid>.json。
+        //   全缺才判孤儿（漏判保形优先）。
+        const char *ame491_avr = getenv("AME_VERSION_ROOT");
+        NSString *ame491_avrRoot = (ame491_avr && *ame491_avr)
+            ? [NSString stringWithUTF8String:ame491_avr] : @"";
+        NSString *ame491_jsonNested = [NSString stringWithFormat:@"%@/versions/%@/%@.json",
             ame491_root, ame491_vid, ame491_vid];
-        if (![NSFileManager.defaultManager fileExistsAtPath:ame491_json]) {
+        NSString *ame491_jsonFlat = [NSString stringWithFormat:@"%@/versions/%@.json",
+            ame491_root, ame491_vid];
+        BOOL ame491_entityExists = [NSFileManager.defaultManager fileExistsAtPath:ame491_jsonNested]
+            || [NSFileManager.defaultManager fileExistsAtPath:ame491_jsonFlat];
+        if (!ame491_entityExists && ame491_avrRoot.length > 0) {
+            NSString *ame491_avrNested = [NSString stringWithFormat:@"%@/%@/%@.json",
+                ame491_avrRoot, ame491_vid, ame491_vid];
+            NSString *ame491_avrFlat = [NSString stringWithFormat:@"%@/%@.json",
+                ame491_avrRoot, ame491_vid];
+            ame491_entityExists = [NSFileManager.defaultManager fileExistsAtPath:ame491_avrNested]
+                || [NSFileManager.defaultManager fileExistsAtPath:ame491_avrFlat];
+        }
+        if (!ame491_entityExists) {
             [ame491_victims addObject:ame491_name];
             [ame491_reasons addObject:@"orphan-autoregistration"];
         }

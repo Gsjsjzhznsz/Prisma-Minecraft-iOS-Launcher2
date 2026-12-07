@@ -4454,7 +4454,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "단일 게임 디렉터리가 활성화되었습니다(instances 다중 디렉터리 레이아웃은 폐지됨). 모든 게임 데이터는 Documents/minecraft에 저장됩니다";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "노치 및 세이프 에어리어";
+"ame494.notch_safe_area.detail" = "노치 기기를 자동으로 인식하여 플로팅 메뉴와 게임 컨트롤이 세이프 에어리어 안에 유지되도록 합니다. 끄면 가장자리까지 확장된 레이아웃으로 복원됩니다.";
+"ame429.f.palette.bubblegum" = "버블검";
+"ame494.repo.download_failed.network" = "다운로드 실패(네트워크에 연결할 수 없음). 연결을 확인하고 다시 시도해 주세요.";
+"ame494.repo.download_failed.schema" = "설치 검증 실패: 플러그인 패키지 구조가 잘못되었습니다(ErrBadSchema).";
+"ame494.repo.download_failed.zip" = "압축 해제 실패: 플러그인 패키지가 손상되었습니다(ErrReadZip).";
+"ame494.repo.download_failed.disk" = "쓰기 실패: 디스크 공간이 부족하거나 권한이 거부되었습니다.";

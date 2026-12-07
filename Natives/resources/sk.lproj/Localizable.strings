@@ -4417,7 +4417,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "Aktívny jednotný adresár hry (viacadresárové rozloženie inštancií bolo zrušené); všetky herné údaje sú teraz v Documents/minecraft";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "Výrez a bezpečná oblasť";
+"ame494.notch_safe_area.detail" = "Automaticky rozpozná zariadenia s výrezom a udržiava plávajúce ponuky a herné ovládacie prvky v bezpečnej oblasti. Vypnite na obnovenie rozloženia od okraja po okraj.";
+"ame429.f.palette.bubblegum" = "Žuacia guma";
+"ame494.repo.download_failed.network" = "Sťahovanie sa nepodarilo (sieť je nedostupná). Skontrolujte pripojenie a skúste to znova.";
+"ame494.repo.download_failed.schema" = "Overenie inštalácie sa nepodarilo: neplatná štruktúra balíka rozšírenia (ErrBadSchema).";
+"ame494.repo.download_failed.zip" = "Rozbalenie sa nepodarilo: poškodený balík rozšírenia (ErrReadZip).";
+"ame494.repo.download_failed.disk" = "Zápis sa nepodaril: nedostatok miesta na disku alebo odmietnuté oprávnenie.";

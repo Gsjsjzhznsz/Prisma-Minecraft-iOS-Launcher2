@@ -41,6 +41,19 @@ typedef NS_ENUM(NSInteger, ZL2IsolationType) {
 + (void)applyIsolationForModPackVersion:(NSString *)vid;
 /// 历史隔离形态值判定（versions/<vid> / versions/<vid>/game ——惰性不读）
 + (BOOL)isIsolationFormGameDir:(NSString *)gameDir;
+/// ★Task494（P1 容器重托管·同源修复原语）：绝对路径且磁盘上不存在且含
+/// /Containers/Data/Application/ 段（大小写不敏感）= 旧容器 UUID 死路径 →
+/// 按 minecraft / Documents 段尾重托管到当前游戏根（gameHome）之下：
+///   含 minecraft 段 → 取最后一个 minecraft 段之后的尾巴整体重托管
+///     （尾段实例键/未知段原样保留；tail 空 = gameHome）；
+///   不含 minecraft 但含 Documents 段 → 取最后一个 Documents 段之后的尾巴，
+///     仅当首层命中已知内容目录白名单（minecraft/instances/versions 等）
+///     才重映射，否则保守落 gameHome；
+/// 存在性通过 / nil / 空 / 非绝对 / 非容器形态一律原样返回（幂等零副作用）；
+/// 每次实际重映射打 [Task494] container rehost 锚。下发链（gameDirForProfile
+/// ② 支）、校验链（PLProfiles ame353 绝对分支/祖先链命中）、注册表重写第五
+/// 判据（main.m）三处同源消费 = 校验与下发同一来源。
++ (NSString *)ame494_healLegacyGameDirPath:(NSString *)path;
 @end
 
 NS_ASSUME_NONNULL_END

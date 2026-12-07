@@ -458,11 +458,48 @@ jobs:
           curl -s -o /dev/null -w "purge jsdelivr index.json: HTTP %{http_code}\n" \
             "https://purge.jsdelivr.net/gh/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2@main/plugin-repo/index.json" || true
 
+  # ★ Task494（E 线 CI 验证链增强）：本地门禁电池接入 CI——
+  #   scripts/task432_gate_battery.sh 本地 85 门全量（含 task493）此前只在
+  #   本地跑 = CI 盲区（判例同族：门禁只在本地 = 静默漂移）。本 job 每轮
+  #   全量复跑：tee 落盘 build/gates-battery.log + upload-artifact
+  #   （if: always() = 失败也留取证）。电池设计为本地全绿（纯静态/自检门，
+  #   无模拟器/出包产物依赖），不改电池脚本直接跑全量；后续 task494 新门
+  #   由主控入册，本 job 不感知电池条目变化。build job 保持不动
+  #   （task191/task439 两步保留在出包链内）。
+  gates:
+    name: Gate battery (task432, local full sweep)
+    runs-on: macos-15
+    timeout-minutes: 45   # 电池为 python 静态自检门集合，本地实测分钟级；45 分钟兜底
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # set -o pipefail：电池非零退出经 tee 透传 = 步骤真红（无 pipefail 时
+      #   tee 吞退出码 = 假绿）；日志同时落 build/gates-battery.log 供上传。
+      - name: Run gate battery (tee to build/gates-battery.log)
+        run: |
+          mkdir -p build
+          set -o pipefail
+          bash scripts/task432_gate_battery.sh 2>&1 | tee build/gates-battery.log
+
+      - name: Upload gate battery log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gates-battery.log
+          path: build/gates-battery.log
+          if-no-files-found: ignore
+
   # ★ Task401：UI 冒烟预览（原演进分支线并入）——语法门禁 + 模拟器逐页
   #   截图（浅/深两态），主页右栏双封面流随主页一并截入；装机前先看图。
+  #   ★ Task494：preview/shell 腿泡泡糖化——harness 启动前注入
+  #   general.theme_mode=9（泡泡糖预设，AME_PREVIEW_THEME_MODE 可覆写，
+  #   0 = embermire 对照拍），腿毕还原键；syntax 腿头链缺失显式失败 +
+  #   scripts/syntax_leg_allowlist.txt 白名单放行（SKIP>0 打 WARN 收敛）。
   #   红线：不上传任何 release（仅 artifact，与 build job 同口径）。
   smoke:
-    name: UI Fluent smoke (syntax + preview + shell)
+    name: UI Fluent smoke (syntax + bubblegum preview + shell, Task494)
     runs-on: macos-15
     timeout-minutes: 50   # ★Task441 四腿扩容 25→40 + ★Task442 判例 N+29 拥塞兜底 40→50
 
@@ -477,7 +514,12 @@ jobs:
           xcrun simctl list runtimes available | head -8
           xcrun simctl list devices available | grep -m3 iPhone || true
 
-      - name: Run UI Fluent smoke
+      # ★Task494：泡泡糖预设注入在脚本内 ame494_theme_inject 落地
+      #   （defaults 写 general.theme_mode，log 锚 [Task494] preview palette
+      #   forced to bubblegum）；env 显式置 9 = 缺省值自文档化，对照拍改 0。
+      - name: Run UI Fluent smoke (bubblegum preview, Task494)
+        env:
+          AME_PREVIEW_THEME_MODE: "9"
         run: bash scripts/ui_fluent_smoke.sh all
 
       # ★Task441：第四腿 shell-smoke 的 UnzipKit pin 证据随产物落盘（可审计）

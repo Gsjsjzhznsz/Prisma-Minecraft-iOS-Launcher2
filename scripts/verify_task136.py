@@ -376,8 +376,9 @@ print("=" * 72)
 # Task136/137 的 13 页清单在 Task436/440 退役批次中删去 10 页（新闻/公告/下载历史
 # /服务器详情/旧版本页族等）；7.0-UI-3a 主题化批次把存留页底色从原生
 # systemBackgroundColor 接管为 AmeTheme bgPrimary 令牌（页面内注释自标
-# "Task136：主题化页面底色"）。存留三页重锚到令牌实现；退役十页随宿主 SKIP。
-page_files_alive = ["ResourceListViewController.m", "PLTaskProgressViewController.m",
+# "Task136：主题化页面底色"）。存留页重锚到令牌实现；退役页随宿主 SKIP。
+# Task494（7.2 判例）：资源列表 VC 死代码物理退役，同轮摘除本存活清单条目。
+page_files_alive = ["PLTaskProgressViewController.m",
                     "BackgroundSettingsViewController.m"]
 page_files_retired = ["AssetVersionViewController.m", "AnnouncementDetailViewController.m",
                       "MinecraftNewsViewController.m", "LauncherSplitViewController.m",
@@ -386,10 +387,10 @@ page_files_retired = ["AssetVersionViewController.m", "AnnouncementDetailViewCon
                       "AnnouncementListViewController.m", "ModVersionViewController.m"]
 sweep_ok = all("self.view.backgroundColor = [AmeTheme bgPrimary];" in read("Natives/" + f)
                for f in page_files_alive)
-check("J1  存留三页 view 底色 = AmeTheme bgPrimary 令牌（7.0-UI-3a 重锚，语义自适应不变）", sweep_ok)
+check("J1  存留两页 view 底色 = AmeTheme bgPrimary 令牌（7.0-UI-3a 重锚，语义自适应不变）", sweep_ok)
 skip("J1/J2-退役面  13 页清单中退役十页底色断言", "Natives/ModVersionViewController.m",
      "十页宿主已随 Task436/440 退役批次删除")
-check("J2  存留三页 nm_background 残留清零（退役后语义真空成立）",
+check("J2  存留两页 nm_background 残留清零（退役后语义真空成立）",
       all("[NMTheme nm_background]" not in read("Natives/" + f) for f in page_files_alive))
 skip("J3  LauncherSplitViewController 双入口均原生", "Natives/LauncherSplitViewController.m")
 check("J4  BackgroundSettings 底色处理同步主题化（tableView AmeTheme bgPrimary ×4，注释自标 Task136）",

@@ -4445,7 +4445,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "Aktywny pojedynczy katalog gry (wielokatalogowy układ instancji został wycofany); wszystkie dane gry znajdują się teraz w Documents/minecraft";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "Wcięcie i bezpieczny obszar";
+"ame494.notch_safe_area.detail" = "Automatycznie wykrywa urządzenia z wcięciem i utrzymuje menu wysuwane oraz elementy sterowania gry w bezpiecznym obszarze. Wyłącz, aby przywrócić układ od krawędzi do krawędzi.";
+"ame429.f.palette.bubblegum" = "Guma balonowa";
+"ame494.repo.download_failed.network" = "Pobieranie nie powiodło się (sieć niedostępna). Sprawdź połączenie i spróbuj ponownie.";
+"ame494.repo.download_failed.schema" = "Weryfikacja instalacji nie powiodła się: nieprawidłowa struktura pakietu wtyczki (ErrBadSchema).";
+"ame494.repo.download_failed.zip" = "Rozpakowywanie nie powiodło się: uszkodzony pakiet wtyczki (ErrReadZip).";
+"ame494.repo.download_failed.disk" = "Zapis nie powiódł się: za mało miejsca na dysku lub brak uprawnień.";

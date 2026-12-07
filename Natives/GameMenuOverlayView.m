@@ -12,6 +12,7 @@
 #import "utils.h"        // Task230：localize（齿轮标签文案）
 #import "NMToast.h"     // Task230：预留（未绑定提示等悬浮提示）
 #import "AmeTheme.h"            // ★ 7.0-UI-3f：Fluent 设计令牌（仅拖拽高亮蓝；悬浮件深色胶囊为游戏帧上功能性可读性处理，保留）
+#import "ScreenUtils.h"         // ★Task494：刘海屏安全区（hasNotch/safeAreaInsets/isLandscape/keyWindow）
 
 // 位置持久化的 pref key
 static NSString *const kPrefMenuButtonX = @"game.menu_button_x";
@@ -71,6 +72,13 @@ static const CGFloat kDragThreshold = 10.0;
 // 实例，静态即实例语义；readonly 属性 getter 读静态。
 static BOOL ame227_g_docked = NO;
 static BOOL ame227_g_dockedLeft = NO;
+
+// ★Task494（用户指令：自动识别刘海屏机型，为悬浮菜单预留安全区）：设置键。
+//   PLPreferences 已注册出厂默认 @YES（未注册键 Setter 静默丢弃——注册先行）。
+static NSString * const kAme494NotchSafeAreaPref = @"video.notch_safe_area";
+// ★Task494：设置页开关变更广播（ZL2SettingPages 渲染器页 post；同构
+//   BackgroundUIEffectChanged 字面量通知模式，无 .h 常量依赖）。
+static NSString * const kAme494NotchChangedNotification = @"Ame494NotchSafeAreaChanged";
 
 @implementation GameMenuOverlayView
 
@@ -137,6 +145,13 @@ static BOOL ame227_g_dockedLeft = NO;
                                              selector:@selector(ame232_floatingGlassStyleChanged)
                                                  name:@"BackgroundUIEffectChanged"
                                                object:nil];
+    // ★Task494：刘海安全区开关变更 → 按新开关重铺（restorePositions 重放
+    //   保存的百分比位 + dock 边缘/钳位边界随开关收紧/放开；用户自定义
+    //   位置不强改，仅越界进安全区的件被钳回）。
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(ame494_notchPrefChanged:)
+                                                 name:kAme494NotchChangedNotification
+                                               object:nil];
     // 使用纯 frame 布局（不用 auto layout），因为按钮位置通过 center 手动设置并持久化
     // 不设置 translatesAutoresizingMaskIntoConstraints = NO，保持默认 YES，避免无约束导致 frame 不确定
     // 确保按钮能响应触摸
@@ -185,10 +200,15 @@ static BOOL ame227_g_dockedLeft = NO;
     self.ame230_captionLabel.center = CGPointMake(self.menuButton.center.x,
                                                    CGRectGetMaxY(self.menuButton.frame) + 6 + ame230_sz.height / 2.0);
     // 钳在屏内（贴左/右边缘时标签不溢出）
+    // ★Task494：字幕钳位边界计入生效安全区（横屏左右/竖屏上下），刘海
+    //   朝左侧贴边时字幕不再压进刘海/灵动岛；关闭开关时 inset 全零 = 原样。
+    UIEdgeInsets ame494_sa = [self ame494_effectiveSafeAreaInsets];
     CGFloat ame230_halfW = ame230_sz.width / 2.0;
     self.ame230_captionLabel.center = CGPointMake(
-        MAX(ame230_halfW, MIN(self.bounds.size.width - ame230_halfW, self.ame230_captionLabel.center.x)),
-        MIN(self.bounds.size.height - ame230_sz.height / 2.0, self.ame230_captionLabel.center.y));
+        MAX(ame494_sa.left + ame230_halfW,
+            MIN(self.bounds.size.width - ame494_sa.right - ame230_halfW, self.ame230_captionLabel.center.x)),
+        MIN(self.bounds.size.height - ame494_sa.bottom - ame230_sz.height / 2.0,
+            self.ame230_captionLabel.center.y));
 }
 
 #pragma mark - Task232：悬浮栏玻璃（齿轮球/统计条/菜单标签）
@@ -335,6 +355,49 @@ static BOOL ame227_g_dockedLeft = NO;
 - (BOOL)isDocked { return ame227_g_docked; }
 - (BOOL)dockedLeft { return ame227_g_dockedLeft; }
 
+#pragma mark - ★Task494：刘海屏安全区（悬浮簇默认位/钳位边界）
+
+/// ★Task494（用户指令：自动识别刘海屏机型，设置安全区）：悬浮簇生效安全区。
+///   判定源 = keyWindow.safeAreaInsets（ScreenUtils 复用；无刘海机型 insets
+///   全零 = 返回零 inset，行为与旧版逐字节一致——自动识别的本体就是
+///   insets 本身，无需机型表）。开关 video.notch_safe_area（默认 YES，
+///   PLPreferences 已注册）关闭时恒零 inset = 恢复贴边布局。
+///   方向口径（用户 spec）：横屏按朝向取左右（刘海在侧边；对应方向 inset
+///   计入默认位与钳位，另一侧为零）、竖屏取上下。不碰游戏画面 frame、
+///   不改 control.control_safe_area 虚拟按键机制。
+- (UIEdgeInsets)ame494_effectiveSafeAreaInsets {
+    if (!getPrefBool(kAme494NotchSafeAreaPref)) return UIEdgeInsetsZero;   // 开关关闭 = 贴边原样
+    UIEdgeInsets ame494_raw = [ScreenUtils safeAreaInsets];   // keyWindow.safeAreaInsets（iOS<11 全零）
+    if (UIEdgeInsetsEqualToEdgeInsets(ame494_raw, UIEdgeInsetsZero)) return UIEdgeInsetsZero;   // 无刘海/无窗口
+    if ([ScreenUtils isLandscape]) {
+        // 横屏：刘海/灵动岛在左右侧边，按朝向取对应方向（布局全屏横铺时
+        // 上側 inset 恒 0，Home 条不影响悬浮件默认位，口径从用户 spec）
+        return UIEdgeInsetsMake(0.0, ame494_raw.left, 0.0, ame494_raw.right);
+    }
+    // 竖屏（含 iPad 自由窗竖形窗）：刘海上側 + Home 指示条下側
+    return UIEdgeInsetsMake(ame494_raw.top, 0.0, ame494_raw.bottom, 0.0);
+}
+
+/// ★Task494：生效面取证日志锚（每会话至多一次，防逐帧刷屏；insets 与
+///   当时开关值一并落盘，供装机对账 "insets 全零但 pref=1" = 无刘海机型）。
+- (void)ame494_logAppliedOnceIfNeeded:(UIEdgeInsets)ame494_sa {
+    static BOOL ame494_logged = NO;
+    if (ame494_logged) return;
+    ame494_logged = YES;
+    NSLog(@"[Task494] notch safe area applied insets=(t=%.1f,l=%.1f,b=%.1f,r=%.1f) (pref=%d)",
+          ame494_sa.top, ame494_sa.left, ame494_sa.bottom, ame494_sa.right,
+          getPrefBool(kAme494NotchSafeAreaPref) ? 1 : 0);
+}
+
+/// ★Task494：设置页开关变更收口——按新开关重铺：restorePositions 重放
+///   保存的百分比位（自定义位置不强改）+ dock 边缘/字幕钳位/屏幕钳位
+///   全链随新 inset 收紧（开启）或放开（关闭，零 inset = 旧版行为）。
+- (void)ame494_notchPrefChanged:(NSNotification *)note {
+    NSLog(@"[Task494] notch pref changed -> %@ (overlay relayout)",
+          [note.object isKindOfClass:[NSNumber class]] ? [note.object stringValue] : @"?");
+    [self restorePositions];   // 尾部自带 clampViewsToScreen
+}
+
 - (void)restorePositions {
     CGFloat bw = self.bounds.size.width;
     CGFloat bh = self.bounds.size.height;
@@ -396,8 +459,12 @@ static BOOL ame227_g_dockedLeft = NO;
     [self ame230_layoutCaption];
 
     // 统计标签默认位置：左上角
-    CGFloat defaultLabelX = 70;
-    CGFloat defaultLabelY = bh * 0.05 + 30;
+    // ★Task494：默认位计入生效安全区——横屏刘海朝左时旧默认 x=70 会撞
+    //   侧边刘海（insets.left ≈ 44-59pt），x += left；竖屏 y += top。
+    //   已保存的百分比位（savedLX/LY）不强改，本补丁只修默认位。
+    UIEdgeInsets ame494_sa = [self ame494_effectiveSafeAreaInsets];
+    CGFloat defaultLabelX = 70 + ame494_sa.left;
+    CGFloat defaultLabelY = bh * 0.05 + 30 + ame494_sa.top;
 
     NSNumber *savedLX = getPrefObject(kPrefStatsLabelX);
     NSNumber *savedLY = getPrefObject(kPrefStatsLabelY);
@@ -456,16 +523,21 @@ static BOOL ame227_g_dockedLeft = NO;
     if (bw <= 0 || bh <= 0) return;
 
     // 设置按钮限制在屏幕内
+    // ★Task494：钳位边界计入生效安全区（横屏左右/竖屏上下对应方向）；
+    //   首次生效时落一次取证日志锚。已保存自定义位不搬家，仅越界进
+    //   安全区（刘海/Home 条）的件被钳回——钳位语义与旧版同构。
+    UIEdgeInsets ame494_sa = [self ame494_effectiveSafeAreaInsets];
+    [self ame494_logAppliedOnceIfNeeded:ame494_sa];
     CGFloat btnHalf = kMenuButtonSize / 2;
-    CGFloat btnX = MAX(btnHalf, MIN(bw - btnHalf, self.menuButton.center.x));
-    CGFloat btnY = MAX(btnHalf, MIN(bh - btnHalf, self.menuButton.center.y));
+    CGFloat btnX = MAX(ame494_sa.left + btnHalf, MIN(bw - ame494_sa.right - btnHalf, self.menuButton.center.x));
+    CGFloat btnY = MAX(ame494_sa.top + btnHalf, MIN(bh - ame494_sa.bottom - btnHalf, self.menuButton.center.y));
     self.menuButton.center = CGPointMake(btnX, btnY);
 
     // 统计标签限制在屏幕内
     CGFloat labelHalfW = self.statsLabel.frame.size.width / 2;
     CGFloat labelHalfH = self.statsLabel.frame.size.height / 2;
-    CGFloat labelX = MAX(labelHalfW, MIN(bw - labelHalfW, self.statsLabel.center.x));
-    CGFloat labelY = MAX(labelHalfH, MIN(bh - labelHalfH, self.statsLabel.center.y));
+    CGFloat labelX = MAX(ame494_sa.left + labelHalfW, MIN(bw - ame494_sa.right - labelHalfW, self.statsLabel.center.x));
+    CGFloat labelY = MAX(ame494_sa.top + labelHalfH, MIN(bh - ame494_sa.bottom - labelHalfH, self.statsLabel.center.y));
     self.statsLabel.center = CGPointMake(labelX, labelY);
 }
 
@@ -490,10 +562,12 @@ static BOOL ame227_g_dockedLeft = NO;
         if (self.isDragging) {
             CGPoint newCenter = CGPointMake(self.dragStartCenter.x + translation.x,
                                             self.dragStartCenter.y + translation.y);
-            // 限制在屏幕内
+            // 限制在屏幕内（★Task494：拖拽实时钳位同口径计入生效安全区，
+            //   松手后 clampViewsToScreen 收口一致，不产生“拖得进、钳得回”抖动）
+            UIEdgeInsets ame494_sa = [self ame494_effectiveSafeAreaInsets];
             CGFloat half = kMenuButtonSize / 2;
-            newCenter.x = MAX(half, MIN(self.bounds.size.width - half, newCenter.x));
-            newCenter.y = MAX(half, MIN(self.bounds.size.height - half, newCenter.y));
+            newCenter.x = MAX(ame494_sa.left + half, MIN(self.bounds.size.width - ame494_sa.right - half, newCenter.x));
+            newCenter.y = MAX(ame494_sa.top + half, MIN(self.bounds.size.height - ame494_sa.bottom - half, newCenter.y));
             self.menuButton.center = newCenter;
             [self ame230_layoutCaption];
         }
@@ -561,9 +635,13 @@ static BOOL ame227_g_dockedLeft = NO;
     CGFloat ame227_cx;
     if (ame227_g_docked) {
         // 半嵌入：中心距边 1/3 把手宽（2/3 露出）
+        // ★Task494：dock 边缘计入生效安全区——横屏刘海朝左时左侧把手
+        //   不再半嵌进刘海（insets.left 推入屏内）；关闭开关时零 inset
+        //   = 原贴边位置逐字节一致。
+        UIEdgeInsets ame494_sa = [self ame494_effectiveSafeAreaInsets];
         ame227_cx = ame227_g_dockedLeft
-            ? (kAme227HandleWidth * 0.66)
-            : (self.bounds.size.width - kAme227HandleWidth * 0.66);
+            ? (ame494_sa.left + kAme227HandleWidth * 0.66)
+            : (self.bounds.size.width - ame494_sa.right - kAme227HandleWidth * 0.66);
     } else {
         ame227_cx = self.menuButton.center.x;
     }
@@ -668,8 +746,10 @@ static BOOL ame227_g_dockedLeft = NO;
                                         self.dragStartCenter.y + translation.y);
         CGFloat halfW = self.statsLabel.frame.size.width / 2;
         CGFloat halfH = self.statsLabel.frame.size.height / 2;
-        newCenter.x = MAX(halfW, MIN(self.bounds.size.width - halfW, newCenter.x));
-        newCenter.y = MAX(halfH, MIN(self.bounds.size.height - halfH, newCenter.y));
+        // ★Task494：拖拽实时钳位同口径计入生效安全区（与 clampViewsToScreen 收口一致）
+        UIEdgeInsets ame494_sa = [self ame494_effectiveSafeAreaInsets];
+        newCenter.x = MAX(ame494_sa.left + halfW, MIN(self.bounds.size.width - ame494_sa.right - halfW, newCenter.x));
+        newCenter.y = MAX(ame494_sa.top + halfH, MIN(self.bounds.size.height - ame494_sa.bottom - halfH, newCenter.y));
         self.statsLabel.center = newCenter;
     } else if (sender.state == UIGestureRecognizerStateEnded || sender.state == UIGestureRecognizerStateCancelled) {
         if (self.isDragging) {

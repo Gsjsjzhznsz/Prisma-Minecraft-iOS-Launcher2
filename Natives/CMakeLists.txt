@@ -661,9 +661,8 @@ add_executable(AngelAuraAmethyst
   # Version card cell（★Task440 注记：宿主 DownloadViewController 已于批次二退役，本 cell 暂无活消费、暂留编译清单登记——同轮退役候选，家法不静默删）
   VersionCardCell.m
 
-  # Resource management shared base classes (card cell + list VC, shared by the 6 resource managers)
+  # Resource management shared base class (card cell, shared by the 6 resource managers)
   ResourceCardTableViewCell.m
-  ResourceListViewController.m
 
   # Mod-related sources (ensure implementations are compiled and linked)
   MarqueeLabel.m

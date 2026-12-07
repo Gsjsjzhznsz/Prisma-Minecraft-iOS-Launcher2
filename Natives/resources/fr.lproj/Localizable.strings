@@ -4469,7 +4469,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "Répertoire de jeu unique activé (la disposition multi-dossiers des instances est retirée) ; toutes les données de jeu sont désormais sous Documents/minecraft";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "Encoche et zone sûre";
+"ame494.notch_safe_area.detail" = "Détecte automatiquement les appareils à encoche et maintient les menus flottants et les commandes de jeu dans la zone sûre. Désactivez pour restaurer la disposition bord à bord.";
+"ame429.f.palette.bubblegum" = "Chewing-gum";
+"ame494.repo.download_failed.network" = "Échec du téléchargement (réseau inaccessible). Vérifiez votre connexion et réessayez.";
+"ame494.repo.download_failed.schema" = "Échec de la vérification d'installation : schéma du paquet de plugin invalide (ErrBadSchema).";
+"ame494.repo.download_failed.zip" = "Échec de l'extraction : paquet de plugin corrompu (ErrReadZip).";
+"ame494.repo.download_failed.disk" = "Échec de l'écriture : espace disque insuffisant ou accès refusé.";

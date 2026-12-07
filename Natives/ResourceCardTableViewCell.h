@@ -56,7 +56,7 @@ NS_ASSUME_NONNULL_BEGIN
 #pragma mark - 批量选择（勾选）模式视觉
 
 /// 开启后 cell 勾选时显示 1.5pt accent 边框 + accent 0.08 染色；
-/// 由 ResourceListViewController setSelectMode: 触发 UITableView 编辑模式时会自动同步。
+/// 由资源页宿主 setSelectMode: 触发 UITableView 编辑模式时会自动同步。
 - (void)setSelectionModeEnabled:(BOOL)enabled;
 
 /// 手动设置选中态（内部走 setSelected:，仅在选择模式开启时显示选中视觉）

@@ -144,8 +144,14 @@ def check_source(text, fails, prefix=""):
     for name in APPLIED_ENVS:
         if f'unsetenv("{name}")' not in text:
             fails.append(f"{prefix}S4 unsetenv 缺失: {name}")
-    if 'unsetenv("MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS")' not in text:
-        fails.append(f"{prefix}S4 unsetenv 缺失: MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS")
+    # ★Task494 P2-5 换锚：MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS 是 MoltenVK
+    #   底座全局旋钮（zink26/Mithril/MG 都消费；mclo.gs/IgDIMHE zink26 SIGBUS
+    #   轮证据链），渲染器切换块不再连带清除——init_loadDefaultEnv 每轮按偏好
+    #   重设（Task468 setenv 原样在场），此处改判「切换块必须无 unset」。
+    if 'unsetenv("MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS")' in text:
+        fails.append(f"{prefix}S4 换锚后仍残留 MVK 旋钮 unset（P2-5 收窄要求删除）")
+    if '★Task494 P2-5' not in text:
+        fails.append(f"{prefix}S4 P2-5 收窄注释锚缺失")
     # S5 既有口径零回归
     if 'config[@"enableExtDirectStateAccess"] = @0;' not in text:
         fails.append(f"{prefix}S5 Task158 DSA=@0 回归")
@@ -255,7 +261,7 @@ def main():
 
     # S 代际锚（轻校验；完整执法在 task439_buildtag_anchor.py）
     tag = BUILD_TAG.read_text(encoding="utf-8", errors="replace")
-    if 'ame415_buildTag = @"Task493 · ' not in tag:
+    if 'ame415_buildTag = @"Task494 · ' not in tag:
         fails.append("S BuildTag 未进代 Task488")
 
     if fails:

@@ -45,7 +45,15 @@ static atomic_uint _pojavFpsCounter = 0;
 
 // 阶段13：首帧渲染检测标志（参照 FCL 的 game_ready 回调）
 // pojavSwapBuffers() 首次调用时置为 YES 并发送通知，SurfaceViewController 据此移除启动遮罩
-static BOOL s_firstFrameRendered = NO;
+// ★Task494（P3-d）：改 _Atomic BOOL（C11，本 TU 已链 stdatomic.h——同文件
+//   _pojavFpsCounter 即 atomic_uint 判例）。病历：原 static BOOL 非原子，
+//   三处写者（pojavIncrementFpsCounter 的 displayLink 线程 /
+//   pojavNotifyFirstFrameIfPending 的 Metal nextDrawable 线程 /
+//   pojavSwapBuffers 的 GL 渲染线程，原写形 `s_firstFrameRendered = YES;`）
+//   对同一 BOOL 做 check-then-set，数据竞态 = 遮罩移除通知重发/首帧门控
+//   （Task 39 present 门控）漏判面。改为 atomic_load/atomic_store 显式
+//   原子操作，通知/日志/一次性去重语义不变。
+static _Atomic BOOL s_firstFrameRendered = NO;
 
 unsigned int pojavGetAndResetFps() {
     return atomic_exchange(&_pojavFpsCounter, 0);
@@ -60,9 +68,9 @@ unsigned int pojavGetAndResetFps() {
 void pojavIncrementFpsCounter() {
     atomic_fetch_add(&_pojavFpsCounter, 1);
 
-    // 首帧渲染检测（与 pojavSwapBuffers 中的逻辑一致）
-    if (!s_firstFrameRendered) {
-        s_firstFrameRendered = YES;
+    // 首帧渲染检测（与 pojavSwapBuffers 中的逻辑一致）★Task494 P3-d 原子化
+    if (!atomic_load(&s_firstFrameRendered)) {
+        atomic_store(&s_firstFrameRendered, YES);
         dispatch_async(dispatch_get_main_queue(), ^{
             [[NSNotificationCenter defaultCenter] postNotificationName:@"PojavFirstFrameRendered" object:nil];
             NSLog(@"[egl_bridge] First frame rendered (Vulkan displayLink path), game is ready");
@@ -82,8 +90,8 @@ void pojavIncrementFpsCounter() {
 /// 首帧（= Mojang 画面首帧）即发通知揭遮罩；GL 会话 pojavSwapBuffers 先到
 /// 先占，行为不变。
 void pojavNotifyFirstFrameIfPending() {
-    if (!s_firstFrameRendered) {
-        s_firstFrameRendered = YES;
+    if (!atomic_load(&s_firstFrameRendered)) {   // ★Task494 P3-d 原子化
+        atomic_store(&s_firstFrameRendered, YES);
         dispatch_async(dispatch_get_main_queue(), ^{
             [[NSNotificationCenter defaultCenter] postNotificationName:@"PojavFirstFrameRendered" object:nil];
             NSLog(@"[egl_bridge] Task478 first frame rendered (Metal surface nextDrawable path), game is ready");
@@ -883,7 +891,7 @@ void pojavSwapBuffers() {
     // Task 39：首帧呈现门控 —— 在 shaderc 编译风暴静止前，不进行首次
     // eglSwapBuffers/遮罩移除（被门控的帧直接丢弃，遮罩仍在上屏，MC 渲染
     // 线程继续跑）。详见 ame_eb_first_present_gate_allows 的取证注释。
-    if (!s_firstFrameRendered && !ame_eb_first_present_gate_allows()) {
+    if (!atomic_load(&s_firstFrameRendered) && !ame_eb_first_present_gate_allows()) {   // ★Task494 P3-d
         return;
     }
 
@@ -894,8 +902,8 @@ void pojavSwapBuffers() {
     // 首次调用 pojavSwapBuffers 表示游戏已渲染第一帧，发送通知移除启动遮罩
     // Task 32 澄清：此处在 eglSwapBuffers 之前触发，只能证明"首次 swap 尝试"，
     // 真实上屏确认看 gl_bridge.m 的 "[RenderDiag] first eglSwapBuffers OK"。
-    if (!s_firstFrameRendered) {
-        s_firstFrameRendered = YES;
+    if (!atomic_load(&s_firstFrameRendered)) {   // ★Task494 P3-d 原子化
+        atomic_store(&s_firstFrameRendered, YES);
         dispatch_async(dispatch_get_main_queue(), ^{
             [[NSNotificationCenter defaultCenter] postNotificationName:@"PojavFirstFrameRendered" object:nil];
             NSLog(@"[egl_bridge] First swap attempted, removing launch overlay (present confirmation: [RenderDiag] first eglSwapBuffers OK)");

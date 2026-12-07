@@ -4703,3 +4703,12 @@
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "Notch & safe area";
+"ame494.notch_safe_area.detail" = "Auto-detect notch devices and keep floating menus and controls inside the safe area. Turn off to restore edge-to-edge layout.";
+"ame429.f.palette.bubblegum" = "Bubblegum";
+"ame494.repo.download_failed.network" = "Download failed (network unreachable). Check your connection and try again.";
+"ame494.repo.download_failed.schema" = "Install verification failed: invalid plugin package schema (ErrBadSchema).";
+"ame494.repo.download_failed.zip" = "Extraction failed: corrupted plugin package (ErrReadZip).";
+"ame494.repo.download_failed.disk" = "Write failed: not enough disk space or permission denied.";

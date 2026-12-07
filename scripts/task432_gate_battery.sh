@@ -56,6 +56,7 @@
 #     重打随日期，dylib 本体字节零动 = Task487 补丁代））
 #   Task490 轮 = 81 门（+task490 通道收敛门 + selftest 反向门——用户钦定
 #   Task493 轮 = 85 门（task484 门换代 task493：重制版报告收敛轮 D 线十三门新锚 + B11 ame493 两键全表面 + D12 包名 prisma2 全形；+task492 幽灵门补登记两行）
+#   Task494 轮 = 87 门（+task494 容器重托管同源/PDF 余项清偿/安全区·分辨率·泡泡糖/CI 电池入 CI 门 + selftest 反向门；task484 A4 换锚 4 参 fold 保形补齐）
 #     「内置只有 MobileGL，插件只有 MobileGlues」：双仓收敛 mobileglues 单
 #     条目 + mobilegl 包双仓退役 + 三代历史包 id 退役集（列表过滤 + 解析链
 #     回落 auto 同一二进制）+ 管理面保形 + dev26xxxx 版本体系留档）
@@ -278,6 +279,13 @@ run_py task491_self scripts/task491_selfcheck.py --selftest
 #   上轮门体在库未登记，本轮补入（zink26 上架双条目面 + D1 代际负锚 Task491）
 run_py task492     scripts/task492_selfcheck.py
 run_py task492_self scripts/task492_selfcheck.py --selftest
+
+# ★Task494 PDF 余项清偿 + 线上四连修复（死容器 gameDir 重托管同源 mclo.gs/IgDIMHE
+#   hs_err 实锚 / zink26 SIGBUS 定谳 / P1-4/P2-3/4/5/7/10 + P2-11/13 + P3-a~e /
+#   刘海屏安全区 + 分辨率即时调节 + 泡泡糖预设 / i18n 全表 / ResourceList 退役 /
+#   CI gates job + 语法腿白名单 + PPT 泡泡糖页）
+run_py task494     scripts/task494_selfcheck.py
+run_py task494_self scripts/task494_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"

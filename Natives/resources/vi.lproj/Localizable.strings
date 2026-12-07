@@ -4456,7 +4456,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "Đã bật thư mục game thống nhất (bố cục nhiều thư mục của instances đã bị loại bỏ); toàn bộ dữ liệu game hiện nằm trong Documents/minecraft";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "Tai thỏ và vùng an toàn";
+"ame494.notch_safe_area.detail" = "Tự động nhận diện thiết bị có tai thỏ và giữ menu nổi cùng điều khiển game trong vùng an toàn. Tắt để khôi phục bố cục tràn viền.";
+"ame429.f.palette.bubblegum" = "Kẹo cao su";
+"ame494.repo.download_failed.network" = "Tải xuống thất bại (mạng không thể truy cập). Kiểm tra kết nối và thử lại sau.";
+"ame494.repo.download_failed.schema" = "Xác minh cài đặt thất bại: cấu trúc gói plugin không hợp lệ (ErrBadSchema).";
+"ame494.repo.download_failed.zip" = "Giải nén thất bại: gói plugin bị hỏng (ErrReadZip).";
+"ame494.repo.download_failed.disk" = "Ghi thất bại: không đủ dung lượng ổ đĩa hoặc quyền bị từ chối.";

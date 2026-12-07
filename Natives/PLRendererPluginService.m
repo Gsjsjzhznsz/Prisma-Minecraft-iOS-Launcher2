@@ -33,6 +33,13 @@ static NSString * const kPL429BundleBuiltinDir     = @"builtin-renderers";
 static NSString * const kPL429DeviceABI            = @"arm64";
 static NSString * const kPL429DriverMobileGlues    = @"mobileglues";
 
+// ★Task494（P3-b）：覆盖安装在途哨兵（同进程并发扫描的残根清扫竞态
+//   宽限面）——备份窗（旧 destDir 已移入 .ame429-old-*、新档未落定）
+//   内 availableRenderers 恰好触发清扫时跳过本轮（安装终点必失效重扫，
+//   残根由下一轮扫收尾），防误删唯一旧版副本。进程死哨兵自然复位
+//   （static 初始化 = NO），重启后首轮扫描照常清扫。
+static BOOL pl494_installInFlight = NO;
+
 // ★Task490 渲染器通道收敛（用户钦定「内置只有 MobileGL，插件只有
 // MobileGlues」）：三代历史 MobileGL 插件包 id 退役集。这三代包内容
 // 均为 MobileGL 本体（演示代/错名代/纠名代——末代 mobilegl-dev 与内置
@@ -87,6 +94,10 @@ static NSSet<NSString *> *kPL490RetiredRendererIds(void) {
 //   消除 use-before-declaration 告警面，实现体位置保持不动。
 + (nullable NSDictionary *)pl429_trimmed:(id)raw;
 + (void)pl429_bootstrapBuiltinRendererPackages;
+// ★Task494（P3-b）：同 id 重装备份残根清扫（扫描面附带；实现体在
+//   availableRenderers 之后，前置声明消除 use-before-declaration 告警面）
++ (void)pl494_sweepStaleBackupResidues:(NSArray<NSString *> *)residueNames
+                                  root:(NSString *)root;
 @end
 
 @implementation PLRendererPluginService
@@ -175,7 +186,18 @@ static NSSet<NSString *> *kPL490RetiredRendererIds(void) {
         }
         if (![abi containsObject:s]) [abi addObject:s];
     }
-    NSString *dylib = [self pl429_trimmed:dict[kPL429ManifestDylib]];
+    // ★Task494（P3-a）：dylib 字段强校验 NSString 类型。病历：原实现用
+    //   pl429_trimmed（非 NSString 静默返 nil）放宽放行——manifest 的 dylib
+    //   若是 NSNumber/NSNull 等非串对象（手写/第三方工具生成的 manifest）
+    //   会被当缺省放行，内置包引导（本文件 bootstrap）消费原始 manifest
+    //   的 dylib 字段时 `.length` 必崩 unrecognized selector。非 NSString
+    //   判 ErrBadSchema 同款失败（缺省/空串仍可选，语义不变）。
+    id dylibRaw = dict[kPL429ManifestDylib];
+    if (dylibRaw != nil && ![dylibRaw isKindOfClass:[NSString class]]) {
+        if (errCode) *errCode = fail;
+        return nil;
+    }
+    NSString *dylib = [self pl429_trimmed:dylibRaw];
     if (dylib != nil) {
         // dylib 必须是纯文件名（禁路径段/禁 .. ——白名单拼接的前提）
         if (dylib.length > 128 || [dylib hasPrefix:@"/"] ||
@@ -281,7 +303,14 @@ static NSSet<NSString *> *kPL490RetiredRendererIds(void) {
     NSString *root = [self rendererPluginsRootDir];
     NSArray<NSString *> *dirs = [NSFileManager.defaultManager
         contentsOfDirectoryAtPath:root error:nil];
+    // ★Task494（P3-b）：同 id 重装备份残根收集（.ame429-old-<UUID> 点前缀
+    //   = 本扫描面与管理页双双不可见，进程死在覆盖安装链上则永久滞留）。
+    NSMutableArray<NSString *> *ame494_residues = [NSMutableArray array];
     for (NSString *name in dirs) {
+        if ([name hasPrefix:@".ame429-old-"]) {
+            [ame494_residues addObject:name];   // ★Task494 P3-b
+            continue;
+        }
         if ([name hasPrefix:@"."]) continue;   // 隐藏/临时/隔离目录
         NSString *dir = [root stringByAppendingPathComponent:name];
         BOOL isDir = NO;
@@ -289,6 +318,8 @@ static NSSet<NSString *> *kPL490RetiredRendererIds(void) {
         PLRendererPluginEntry *e = [self pl429_entryAtDir:dir pluginId:name];
         if (e) [out addObject:e];
     }
+    // ★Task494（P3-b）：残根清扫（保守策略，见实现注释）
+    [self pl494_sweepStaleBackupResidues:ame494_residues root:root];
     [out sortUsingComparator:^NSComparisonResult(PLRendererPluginEntry *a, PLRendererPluginEntry *b) {
         return [a.pluginId compare:b.pluginId];
     }];
@@ -296,6 +327,81 @@ static NSSet<NSString *> *kPL490RetiredRendererIds(void) {
         svc.scanCache = [out copy];
     }
     return [out copy];
+}
+
+// ★Task494（P3-b）：同 id 重装备份残根清扫（扫描面附带，保守策略）。
+// 病历：installRendererPluginFromZip ⑤落位先把旧 destDir 移入
+//   .ame429-old-<UUID> 备份、装好后再删除——若进程死在「已移入备份」与
+//   「删除备份」之间，残根永久滞留（点前缀 = 扫描面/管理页双双不可见），
+//   每次覆盖安装中断逐份累积。策略（保守）：
+//   · 幼龄残根（mtime < 60s）不动：并发扫描恰逢在途安装的备份窗时，
+//     防误删唯一旧版副本（本轮新增的竞态宽限面）；
+//   · 残根 manifest 可解析出 id 且同 id 当前安装完好（目录存在 +
+//     pl429_entryAtDir 校验通过）→ 已完成的旧版备份，删除；
+//   · 其余（id 不可解析 / 该 id 当前未装完好）→ 每桶保留最近一份、
+//     删更旧的——进程死在装回链上的唯一副本不丢（保守）。
++ (void)pl494_sweepStaleBackupResidues:(NSArray<NSString *> *)residueNames
+                                  root:(NSString *)root {
+    if (residueNames.count == 0) return;
+    // ★Task494（P3-b）：在途安装哨兵开启时整体跳过本轮清扫（备份窗竞态
+    //   宽限；安装终点必失效重扫，残根由下一轮收尾）
+    @synchronized([PLRendererPluginService class]) {
+        if (pl494_installInFlight) return;
+    }
+    NSFileManager *fm = [NSFileManager defaultManager];
+    static const NSTimeInterval kPl494ResidueGraceSeconds = 60;
+    NSDate *now = [NSDate date];
+    // 桶：key = 插件 id（残根 manifest 可解析时）或 @""（id 未知桶）
+    NSMutableDictionary<NSString *, NSMutableArray<NSDictionary *> *> *buckets =
+        [NSMutableDictionary dictionary];
+    for (NSString *name in residueNames) {
+        NSString *path = [root stringByAppendingPathComponent:name];
+        NSDictionary *attrs = [fm attributesOfItemAtPath:path error:nil];
+        NSDate *mtime = ([attrs[NSFileModificationDate] isKindOfClass:[NSDate class]]
+            ? attrs[NSFileModificationDate] : attrs[NSFileCreationDate]);
+        if ([mtime isKindOfClass:[NSDate class]] &&
+            [now timeIntervalSinceDate:mtime] < kPl494ResidueGraceSeconds) {
+            continue;   // 幼龄残根不动（在途安装竞态宽限）
+        }
+        // id 判定：残根内 manifest.json 过 validate 取 id（解析失败 = 未知桶）
+        NSString *pid = nil;
+        NSData *mf = [NSData dataWithContentsOfFile:
+            [path stringByAppendingPathComponent:@"manifest.json"]];
+        id json = mf ? [NSJSONSerialization JSONObjectWithData:mf options:0 error:nil] : nil;
+        if ([json isKindOfClass:[NSDictionary class]]) {
+            AmePluginInstallResult code = AmePluginInstallOK;
+            NSDictionary *m = [self pl429_validateRendererManifest:json errCode:&code];
+            if (m) pid = m[@"id"];
+        }
+        if (pid.length > 0) {
+            NSString *destDir = [root stringByAppendingPathComponent:pid];
+            BOOL installedWell = [fm fileExistsAtPath:destDir] &&
+                ([self pl429_entryAtDir:destDir pluginId:pid] != nil);
+            if (installedWell) {
+                if ([fm removeItemAtPath:path error:nil]) {
+                    NSLog(@"[Task494] P3-b: stale backup residue removed %@", name);
+                }
+                continue;
+            }
+        }
+        NSString *bucketKey = (pid.length > 0 ? pid : @"");
+        NSMutableArray<NSDictionary *> *bucket = buckets[bucketKey];
+        if (!bucket) { bucket = [NSMutableArray array]; buckets[bucketKey] = bucket; }
+        [bucket addObject:@{@"name": name,
+                            @"mtime": ([mtime isKindOfClass:[NSDate class]] ? mtime : [NSDate distantPast])}];
+    }
+    for (NSMutableArray<NSDictionary *> *bucket in buckets.allValues) {
+        if (bucket.count <= 1) continue;   // 单份残根保留（保守）
+        [bucket sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+            return [b[@"mtime"] compare:a[@"mtime"]];   // 新→旧
+        }];
+        for (NSUInteger i = 1; i < bucket.count; i++) {
+            NSString *name = bucket[i][@"name"];
+            if ([fm removeItemAtPath:[root stringByAppendingPathComponent:name] error:nil]) {
+                NSLog(@"[Task494] P3-b: stale backup residue removed %@", name);
+            }
+        }
+    }
 }
 
 + (nullable PLRendererPluginEntry *)entryForRendererKey:(NSString *)key {
@@ -458,17 +564,21 @@ static NSSet<NSString *> *kPL490RetiredRendererIds(void) {
     NSString *rootDir = [self rendererPluginsRootDir];
     NSString *backup = [rootDir stringByAppendingPathComponent:
         [NSString stringWithFormat:@".ame429-old-%@", [NSUUID UUID].UUIDString]];
+    // ★Task494（P3-b）：置在途哨兵（备份窗起）——并发扫描不清扫残根
+    @synchronized([PLRendererPluginService class]) { pl494_installInFlight = YES; }
     if ([fm fileExistsAtPath:destDir]) {
         [fm moveItemAtPath:destDir toPath:backup error:nil];
     }
     BOOL moved = [fm moveItemAtPath:stagedDir toPath:destDir error:nil];
     if (!moved) {
         if ([fm fileExistsAtPath:backup]) [fm moveItemAtPath:backup toPath:destDir error:nil];
+        @synchronized([PLRendererPluginService class]) { pl494_installInFlight = NO; }
         [fm removeItemAtPath:tmpRoot error:nil];
         return AmePluginInstallErrMove;
     }
     [fm removeItemAtPath:backup error:nil];
     [fm removeItemAtPath:tmpRoot error:nil];
+    @synchronized([PLRendererPluginService class]) { pl494_installInFlight = NO; }
 
     // ⑥ 登记清单 + 首装默认启用（渲染器档只新增列表项，不劫持用户当前
     //    选中值——默认启用与 JS 插件安装语义一致且无越权面）
@@ -488,6 +598,33 @@ static NSSet<NSString *> *kPL490RetiredRendererIds(void) {
 
 + (BOOL)uninstallRendererPlugin:(NSString *)pluginId {
     if (pluginId.length == 0 || [pluginId isEqualToString:@"renderer"]) return NO;
+    // ★Task494（P3-e）：入口 id 字符集校验——与 install/manifest 处的字符集
+    //   定义同款（pl429_validateRendererManifest / AmePluginManager 两处一致：
+    //   [a-z0-9._-]，首字符 [a-z0-9]，长 3-64；指令给的 [a-z0-9-] 少 `._`
+    //   两个合法字符，照本仓惯例收全）。原实现只挡空值与保留名 renderer，
+    //   拼接路径 [root/<pluginId>] 对外输入零防面——异形 id（路径段/越界
+    //   串/超长串）直接进删目录链。不过则 NO + 日志。
+    if (pluginId.length < 3 || pluginId.length > 64) {
+        NSLog(@"[Task494] P3-e: uninstall rejected -- plugin id length out of range (%@)", pluginId);
+        return NO;
+    }
+    NSCharacterSet *ame494_idChars = [NSCharacterSet characterSetWithCharactersInString:
+        @"abcdefghijklmnopqrstuvwxyz0123456789._-"];
+    unichar ame494_c0 = [pluginId characterAtIndex:0];
+    BOOL ame494_idOK = [[NSCharacterSet characterSetWithCharactersInString:
+        @"abcdefghijklmnopqrstuvwxyz0123456789"] characterIsMember:ame494_c0];
+    if (ame494_idOK) {
+        for (NSUInteger i = 0; i < pluginId.length; i++) {
+            if (![ame494_idChars characterIsMember:[pluginId characterAtIndex:i]]) {
+                ame494_idOK = NO;
+                break;
+            }
+        }
+    }
+    if (!ame494_idOK) {
+        NSLog(@"[Task494] P3-e: uninstall rejected -- invalid plugin id '%@' (charset [a-z0-9._-], first char [a-z0-9])", pluginId);
+        return NO;
+    }
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *dir = [[self rendererPluginsRootDir] stringByAppendingPathComponent:pluginId];
     BOOL ok = YES;
@@ -588,7 +725,12 @@ static NSSet<NSString *> *kPL490RetiredRendererIds(void) {
         }
         // 包内 dylib 随拷（bundle 件自带库时落位；无库 = Frameworks 回退）
         if (srcDir) {
+            // ★Task494（P3-a）：消费前 isKindOfClass 防御——上方 validate 已
+            //   强校验，但本链写盘/拷贝消费的是原始 manifest 字段（规范化
+            //   字典未回写），存量 bundle 内置包仍可能带非串 dylib 字段，
+            //   防 unrecognized selector 崩溃（validate 对新装包拒收）。
             NSString *pl429_bundleDylib = manifest[kPL429ManifestDylib];
+            if (![pl429_bundleDylib isKindOfClass:[NSString class]]) pl429_bundleDylib = nil;
             if (pl429_bundleDylib.length > 0) {
                 NSString *srcDylib = [srcDir stringByAppendingPathComponent:pl429_bundleDylib];
                 if ([fm fileExistsAtPath:srcDylib]) {

@@ -1,0 +1,29 @@
+# scripts/syntax_leg_allowlist.txt —— ★Task494 语法腿「头链缺失」白名单
+#
+# 语义（ui_fluent_smoke.sh syntax 腿）：迁移面 .m（引用 AmeTheme.h / Fluent*/
+#   ZL2Theme.h 的 TU）逐个 xcrun clang -fsyntax-only；命中
+#   "fatal error: '...' file not found"（迁移面外头链缺失）时——
+#   · basename 在本册 → 记 SKIP（不算失败）：这些 TU 的真实编译错误由出包
+#     job（development.yml build 的 gmake dsym package 全量编译）覆盖；
+#   · basename 不在册 → 与真实语法错误同款失败路径（##[error] [syntax] 直出）。
+#
+# 格式：一行一个 basename（仅文件名，不含路径）；`#` 起为注释（行内 # 后
+#   同样剥离）；空白行忽略。
+# (empty: add basenames that legitimately lack migration-surface headers)
+#   ↑ 上行为空册占位模板（当前已有推演条目，保留作格式备忘）。
+#
+# 如何补册（腿尾 SKIP>0 时 WARN 同屏提示）：缺头文件若属迁移面外（头链由
+#   出包 job 全量编译覆盖），把其 basename 追加到本册；可补齐头链/补 -I 的
+#   优先修编译面，勿扩册（收敛方向 = 本册条目逐轮清零）。
+#
+# 初始条目来源：按当前代码静态推演（沙盒无法 xcrun 实测；每条附证据行），
+#   即"现 SKIP 分支会放行"的候选集。推演口径 = 过滤集 TU 的引号 include
+#   逐一静态可达性判定（Natives 根 / TU 同目录 / smoke -I 三路径均不可达）。
+#   若实测某条其实编译通过，条目留在册无害（白名单仅在命中缺失分支时被
+#   查询）。TODO(Task494 后续轮)：AFNetworking 头链与 config.h 生成面收敛
+#   后逐步清册。
+AppDelegate.m                        # AFNetworking.h 全仓无实锚（clean checkout 无此头；AppDelegate.m:6）
+LauncherPreferences.m                # config.h = CMake configure_file 生成件（Natives/CMakeLists.txt:12），clean checkout 缺席（LauncherPreferences.m:1）
+PLPrefTableViewController.m          # DBNumberedSlider.h 实锚在 external/DBNumberedSlider/Classes/，smoke -I 未含该路径（:5）
+CustomControlsViewController.m       # DBNumberedSlider.h 同上（:3）
+LauncherPrefManageJREViewController.m  # NSFileManager+NRFileManager.h 实锚在 external/NRFileManager/，smoke -I 未含（:6）

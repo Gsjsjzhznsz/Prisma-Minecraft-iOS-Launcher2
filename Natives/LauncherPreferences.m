@@ -590,6 +590,12 @@ static NSArray<NSDictionary *> *rendererCandidates(void) {
 + (BOOL)isRetiredRendererPluginId:(NSString *)pluginId;
 @end
 
+// ★Task494（P2-11）：插件 id 命中查询影子协议（零链接依赖，Task490 同款
+//   软链判例——本 TU 不 import 服务头，类查找 nil 时判定整体跳过）
+@protocol Ame494RendererPluginIdShadow <NSObject>
++ (BOOL)isRendererPluginId:(NSString *)key;
+@end
+
 NSString *ame_effective_renderer(void) {
     // Task 142：读前迁移（幂等，进程内哨兵）——把旧版直写的家族键
     // 分层入位（video.renderer/profile → "mg"，家族键 → 后端键）。
@@ -737,7 +743,27 @@ NSString *ame_effective_renderer(void) {
         // 调用）。layerClass 与 JavaLauncher 均以本函数为单一事实源，
         // 回落后两端一致（Task124 的同源纪律）。
         NSString *ame138_physical = @(ame_physical_renderer_dylib(renderer.UTF8String));
-        if ([ame138_physical hasSuffix:@".dylib"] && !rendererLibraryExists(ame138_physical)) {
+        // ★Task494（P2-11）：插件键先查渲染器插件注册表（现有查询 API
+        //   isRendererPluginId:——命中 = 键是已安装插件 id）。病历：插件 id
+        //   字符集（pl429_validateRendererManifest 白名单 [a-z0-9._-]）允许
+        //   纯小写 `.dylib` 后缀形态 id，此类 id 在下方守卫判定下
+        //   ame138_physical 同样以 `.dylib` 结尾且 Frameworks 必无同名文件
+        //   → 必然回落 auto，插件档位死。命中插件 → 跳过后缀守卫（插件
+        //   完整性由插件扫描自身守卫——pl429_entryAtDir 校验 manifest/ABI/
+        //   dylib 白名单，缺库条目由启动链回 auto）；未命中 → 保持原
+        //   .dylib 后缀守卫逐字不变。
+        BOOL ame494_pluginKeyHit = NO;
+        {
+            id<Ame494RendererPluginIdShadow> ame494_svc =
+                (id<Ame494RendererPluginIdShadow>)NSClassFromString(@"PLRendererPluginService");
+            if (ame494_svc &&
+                [ame494_svc respondsToSelector:@selector(isRendererPluginId:)] &&
+                [ame494_svc isRendererPluginId:renderer]) {
+                ame494_pluginKeyHit = YES;
+            }
+        }
+        if (!ame494_pluginKeyHit &&
+            [ame138_physical hasSuffix:@".dylib"] && !rendererLibraryExists(ame138_physical)) {
             static BOOL ame138_warned = NO;
             NSLog(@"[Prisma] Task138: renderer %@ selected but %@ is missing from the app "
                   @"bundle -- falling back to auto (ANGLE). Install the dylib into Frameworks "

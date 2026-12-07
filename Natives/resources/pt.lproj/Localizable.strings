@@ -4417,7 +4417,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "Diretório de jogo único ativo (o layout de múltiplos diretórios das instâncias foi retirado); todos os dados do jogo ficam agora em Documents/minecraft";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "Notch e área segura";
+"ame494.notch_safe_area.detail" = "Deteta automaticamente dispositivos com notch e mantém os menus flutuantes e os controlos do jogo dentro da área segura. Desative para restaurar a disposição de borda a borda.";
+"ame429.f.palette.bubblegum" = "Pastilha elástica";
+"ame494.repo.download_failed.network" = "Falha na transferência (rede inacessível). Verifique a ligação e tente novamente.";
+"ame494.repo.download_failed.schema" = "Falha na verificação da instalação: esquema do pacote de plugin inválido (ErrBadSchema).";
+"ame494.repo.download_failed.zip" = "Falha na extração: pacote de plugin danificado (ErrReadZip).";
+"ame494.repo.download_failed.disk" = "Falha na escrita: espaço em disco insuficiente ou permissão recusada.";

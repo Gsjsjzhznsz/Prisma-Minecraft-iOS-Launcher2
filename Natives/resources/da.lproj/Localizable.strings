@@ -4404,7 +4404,17 @@
 "ame477.setpg.renderer.badge_plugin" = "Plugin";
 "ame477.setpg.renderer.badge_builtin" = "Built-in";
 "ame477.repo.uninstall" = "Uninstall";
+"ame483.gamedir.single_root_hint" = "Én spilmappe aktiv (instansernes flermappe-layout er udfaset); alle spildata ligger nu under Documents/minecraft";
 
 /* Task493（P0-1）：OSMesa 插件装载失败回落 MobileGL 一次性提示（新键全表落地纪律） */
 "ame493.osmesa.fallback.title" = "Renderer fell back automatically";
 "ame493.osmesa.fallback.body" = "The Zink plugin failed to load; this launch automatically fell back to the built-in MobileGL renderer.";
+
+/* Task494：刘海屏安全区 + 仓库下载失败细分提示 + 泡泡糖色板（新键全表落地纪律） */
+"ame494.notch_safe_area.title" = "Notch og sikkert område";
+"ame494.notch_safe_area.detail" = "Genkender enheder med notch automatisk og holder flydende menuer og spilkontroller inden for det sikre område. Slå fra for at gendanne kant-til-kant-layoutet.";
+"ame429.f.palette.bubblegum" = "Tyggegummi";
+"ame494.repo.download_failed.network" = "Download mislykkedes (netværket kan ikke nås). Kontroller din forbindelse og prøv igen.";
+"ame494.repo.download_failed.schema" = "Installationsverificering mislykkedes: ugyldigt skema til plugin-pakken (ErrBadSchema).";
+"ame494.repo.download_failed.zip" = "Udpakning mislykkedes: beskadiget plugin-pakke (ErrReadZip).";
+"ame494.repo.download_failed.disk" = "Skrivning mislykkedes: ikke nok diskplads eller tilladelse nægtet.";

@@ -6,6 +6,17 @@
 #import <sys/utsname.h>
 #import <UIKit/UIKit.h>
 
+// ★Task494（P3-c）：渲染器插件条目影子协议（仅取 dylib 名判 zink 前缀；
+//   与 JavaLauncher Ame429RendererServiceShadow / LauncherPreferences
+//   Ame490 影子协议同款软链判例——NSClassFromString 类查找 nil 时整块
+//   跳过 = 零链接依赖，本 TU 未进构建或服务退役时零崩溃）。
+@protocol Ame494ZinkPluginEntryShadow <NSObject>
+- (nullable NSString *)dylibFile;
+@end
+@protocol Ame494ZinkServiceShadow <NSObject>
++ (nullable id<Ame494ZinkPluginEntryShadow>)entryForRendererKey:(NSString *)key;
+@end
+
 NSString *const ZinkPrefSection = @"zink";
 static AppleGPUGeneration _cachedGPUGeneration = AppleGPUGenerationUnknown;
 
@@ -260,8 +271,34 @@ static AppleGPUGeneration _cachedGPUGeneration = AppleGPUGenerationUnknown;
 }
 
 + (BOOL)isZinkRenderSelected {
-    NSString *renderer = [PLProfiles resolveKeyForCurrentProfile:@"renderer"];
-    return [renderer hasPrefix:@"libOSMesa"];
+    // ★Task494（P3-c）：死代码复活。原实现读 profile 裸键
+    //   （[PLProfiles resolveKeyForCurrentProfile:@"renderer"]）判 libOSMesa
+    //   前缀——渲染器层存的是逻辑键（zink/mg/auto/插件 id），裸键恒不带
+    //   libOSMesa 前缀 = 恒 NO 死代码。改读真实生效渲染器
+    //   ame_effective_renderer()（LauncherPreferences.h 可见符号，本文件已
+    //   import；与 JavaLauncher AMETHYST_RENDERER 解析同源单一事实源）：
+    //   ① 键本身带 libOSMesa 前缀（直写 dylib 名形态）；
+    //   ② 插件键（如 zink26）：经注册表条目判其 dylib 命名
+    //      （zink26 → libOSMesa26.dylib，同前缀判据）。
+    //   全仓消费面核查：isZinkRenderSelected 仅 ZinkConfig.h 声明 + 本实现
+    //   （2026-12 检索零调用方）——按修好版保留（头文件契约在位，防后续
+    //   消费方踩回死语义）。
+    NSString *renderer = ame_effective_renderer();
+    if (![renderer isKindOfClass:NSString.class] || renderer.length == 0) return NO;
+    if ([renderer hasPrefix:@"libOSMesa"]) return YES;
+    id<Ame494ZinkServiceShadow> ame494_svc =
+        (id<Ame494ZinkServiceShadow>)NSClassFromString(@"PLRendererPluginService");
+    if (ame494_svc &&
+        [ame494_svc respondsToSelector:@selector(entryForRendererKey:)]) {
+        id<Ame494ZinkPluginEntryShadow> ame494_entry =
+            [ame494_svc entryForRendererKey:renderer];
+        NSString *ame494_dylib = ame494_entry.dylibFile;
+        if ([ame494_dylib isKindOfClass:NSString.class] &&
+            [ame494_dylib hasPrefix:@"libOSMesa"]) {
+            return YES;
+        }
+    }
+    return NO;
 }
 
 #pragma mark - Environment Setup

@@ -167,6 +167,17 @@ NSString *const PREF_MOD_MIRROR = @"general.mod_mirror";
             @"disable_game_vsync": @YES,
             @"performance_hud": @NO,
             @"fullscreen_airplay": @YES,
+            // ★Task494（用户指令：自动识别刘海屏机型，为悬浮菜单预留安全区）：
+            //   布尔开关注册必须先行——本类 setObject: 只写【已存在键】
+            //   （Task142/143/230 同族病历：未注册键 Setter 静默丢弃，
+            //   "Setter could not find preference"），默认 @YES = 刘海机型
+            //   升级装机即刻获得安全区布局（悬浮条默认位/钳位/dock 边缘
+            //   计入 window.safeAreaInsets 对应方向；关闭 = 恢复贴边布局）。
+            //   消费点 = GameMenuOverlayView ame494_effectiveSafeAreaInsets
+            //   （ZL2SettingPages 渲染器页开关行经 Ame494NotchSafeAreaChanged
+            //   通知广播，悬浮层重铺收口）。不改 control.control_safe_area
+            //   虚拟按键机制，不裁游戏画面 frame。
+            @"notch_safe_area": @YES,
             @"silence_other_audio": @NO,
             @"silence_with_switch": @NO,
             @"fix_simple_voice_chat_mod": @NO,

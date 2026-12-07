@@ -21,6 +21,16 @@
 # 范围红线：本脚本只做"前端迁移面"的快速验证（AmeTheme 令牌层 + Fluent 组件库 +
 #   已迁移 VC 的语法与可运行性）；完整出包仍走 gmake package（development.yml）。
 # 红线：仅测试验证，不产生任何 release。
+# ★Task494 E 线三件：
+#   ① syntax 腿收集口径扩为 find Natives 全树（排除 external/ThirdParty/
+#      terracotta/Preview 四子树，原 grep 过滤器逐字不动）+ 头链缺失 SKIP→
+#      显式失败（仅 scripts/syntax_leg_allowlist.txt 在册 basename 放行，
+#      腿尾 SKIP>0 打 WARN 提示收敛 + 补白名单说明）。
+#   ② preview/shell 腿每次 harness 启动前注入泡泡糖主题预设 general.
+#      theme_mode（env 开关 AME_PREVIEW_THEME_MODE 缺省 9 = 泡泡糖，设 0 回
+#      embermire 对照拍），腿毕删除键还原，避免污染后续腿。
+#   ③ 本地门禁电池接入 CI：development.yml 新增 gates job 跑
+#      task432_gate_battery.sh 全量（电池脚本零改动）。
 #
 # 依赖：macOS + Xcode（含 iPhone 模拟器 runtime）。非 macOS 直接退出（CI 走 macos-15）。
 
@@ -31,6 +41,14 @@ NATIVES="$ROOT/Natives"
 OUT="$ROOT/build/ame-preview"
 MODE="${1:-all}"
 FAIL=0
+# ★Task494 预览主题预设开关：AME_PREVIEW_THEME_MODE —— preview/shell 腿每次
+#   启动 harness 前写入模拟器 defaults 的 general.theme_mode 值（缺省 9 =
+#   泡泡糖预设，ZL2DynamicPalette mode 9 种子 0xE06C9F 由 Theme 侧供给；设为
+#   0 可回 embermire 对照拍）。非法值（非非负整数）回落 9；注入/还原实现见
+#   ame494_theme_inject / ame494_theme_restore。
+AME494_THEME_MODE="${AME_PREVIEW_THEME_MODE:-9}"
+# ★Task494 语法腿白名单路径：头链缺失显式失败后的放行面（一行一个 basename）
+AME494_ALLOWLIST="$ROOT/scripts/syntax_leg_allowlist.txt"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
   echo "✗ ui_fluent_smoke.sh 仅支持 macOS（需要 Xcode / iOS 模拟器）"
@@ -56,8 +74,52 @@ ame418_orient_landscape() {
 }
 
 # ─────────────────────────────────────────────────────────────
+# ★Task494 helpers（语法腿白名单匹配 / 泡泡糖预设注入 / 还原）
+#   存储后端结论（读 Natives/PLPreferences.m 实锚）：真 app 偏好实体 =
+#   PLPreferences 自管 plist（$POJAV_HOME/launcher_preferences_v2.plist，
+#   嵌套 section 字典，initWithAutomaticMigrator / saveGlobalPref），非
+#   NSUserDefaults standard。但预览/冒烟 harness 的偏好读侧是
+#   Preview/AmeFluentPreviewMain.m 的 getPrefObject/getPrefInt 桩 —— 读
+#   NSUserDefaults standardUserDefaults（键 = 全点号字符串
+#   "general.theme_mode"，ZL2DynamicPalette.m 消费），故注入面 = `simctl
+#   spawn <device> defaults write <harness-bundle-id> general.theme_mode
+#   -int <mode>` 与桩读侧同构对齐（真 app 的 POJAV_HOME plist 注入对
+#   harness 无效，不采用）。
+# ─────────────────────────────────────────────────────────────
+# 白名单匹配：一行一个 basename；行内 `#` 起为注释；空白行忽略。
+#   文件缺席 = 空册（不在册 → 全部显式失败，逼出收敛动作）。
+ame494_allowlist_has() {
+  local ame494_base="$1"
+  [[ -f "$AME494_ALLOWLIST" ]] || return 1
+  sed -e 's/#.*$//' "$AME494_ALLOWLIST" 2>/dev/null \
+    | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' \
+    | grep -Fxq -- "$ame494_base"
+}
+# 注入：须在 simctl boot + install 之后、首次 launch 之前调用（install 后
+#   harness 容器在位）；一次注入覆盖本腿全部 launch（偏好持久于容器）。
+#   先打 log 锚再写值（[Task494] 取证锚，CI 日志可 grep）。
+ame494_theme_inject() {
+  local ame494_device="$1" ame494_bundle="$2"
+  if ! [[ "${AME494_THEME_MODE:-9}" =~ ^[0-9]+$ ]]; then
+    echo "  [Task494] ⚠ AME_PREVIEW_THEME_MODE 非法值 '$AME494_THEME_MODE'，回落 9"
+    AME494_THEME_MODE="9"
+  fi
+  echo "[Task494] preview palette forced to bubblegum (mode=${AME494_THEME_MODE})"
+  xcrun simctl spawn "$ame494_device" defaults write "$ame494_bundle" general.theme_mode -int "$AME494_THEME_MODE" >/dev/null 2>&1 || true
+}
+# 还原：腿毕删除注入键（读侧缺键回落 mode 0 默认），避免污染后续腿/后续
+#   run。失败 early-return 路径不还原（下一腿/下一轮注入即覆盖，幂等无害）。
+ame494_theme_restore() {
+  local ame494_device="$1" ame494_bundle="$2"
+  xcrun simctl spawn "$ame494_device" defaults delete "$ame494_bundle" general.theme_mode >/dev/null 2>&1 || true
+  echo "[Task494] preview palette key deleted (general.theme_mode reset)"
+}
+
+# ─────────────────────────────────────────────────────────────
 # syntax 模式：迁移面语法门禁
-#   入选口径 = Natives/ 根目录 .m 且引用了 AmeTheme.h 或 Fluent* 组件
+#   入选口径 = Natives 全树 .m（★Task494 扩口径：find 递归，排除 external/
+#   ThirdParty/terracotta/Preview 四子树——外部依赖/三方源码/terracotta 桥/
+#   预览桩区均非迁移面）且引用了 AmeTheme.h 或 Fluent* 组件
 #   （即 7.0-UI 全部迁移成果）；7.0-UI-8 起加入 ZL2Theme.h 面（ZL2 对标系
 #   页面全部引用 ZL2Theme 令牌层，不入口径则 3000+ 行新代码零门禁）；
 #   游戏域/外部依赖文件不在迁移面，不拖入。
@@ -65,9 +127,18 @@ ame418_orient_landscape() {
 syntax_mode() {
   echo "== UI Fluent 语法门禁（-fsyntax-only，迁移面）=="
   local files=()
+  # ★Task494：收集口径 Natives/*.m → find Natives -name '*.m'（子目录 TU
+  #   入门：AI/ authenticator/ installer/ 等今后落地 UI 面文件自动纳管）；
+  #   四子树排除面见上注；命中判定仍走原 grep 过滤器（逐字不动）。
+  #   sort 保序（原 ls 口径字母序，find 不保序；报告行序稳定可比）。
   while IFS= read -r f; do
     files+=("$f")
-  done < <(ls "$NATIVES"/*.m 2>/dev/null | while IFS= read -r f; do
+  done < <(find "$NATIVES" -name '*.m' \
+      -not -path "$NATIVES/external/*" \
+      -not -path "$NATIVES/ThirdParty/*" \
+      -not -path "$NATIVES/terracotta/*" \
+      -not -path "$NATIVES/Preview/*" \
+      2>/dev/null | sort | while IFS= read -r f; do
     if grep -lq -e '"AmeTheme\.h"' -e '"Fluent[A-Z]' -e '"ZL2Theme\.h"' "$f" 2>/dev/null; then echo "$f"; fi
   # ★Task340：AMEFluentTheme 面退役（用户澄清 Fluent 重设计只落 fluent-ui 插件，
   #   不落启动器代码；启动器主页回归 ZL2Theme 令牌）
@@ -80,7 +151,7 @@ syntax_mode() {
     return
   fi
 
-  local bad=0
+  local bad=0 ame494_skip=0
   for f in "${files[@]}"; do
     local base log
     base="$(basename "$f")"
@@ -89,10 +160,22 @@ syntax_mode() {
       echo "  ✓ $base"
       rm -f "$log"
     elif grep -q "fatal error: '.*' file not found" "$log" 2>/dev/null; then
-      # 迁移面外的头链缺失（如游戏域 C 头）——记 SKIP 不算失败：
-      # 本门禁只管 AmeTheme/Fluent/ZL2 迁移面自身的编译错误
-      echo "  ⚠ SKIP ${base}（迁移面外头依赖，正式构建覆盖）"
-      rm -f "$log"
+      # ★Task494：头链缺失 SKIP→显式失败 + 白名单放行。原分支无条件记 SKIP
+      #   不算失败 = 报告判定盲区（"迁移面外的头链缺失（如游戏域 C 头）——
+      #   记 SKIP 不算失败"）；新口径：basename 在 scripts/syntax_leg_
+      #   allowlist.txt 在册才记 SKIP（迁移面外、出包 job 全量编译覆盖），
+      #   不在册 = 与下方真实错误同款失败路径（##[error] [syntax] 直出）。
+      if ame494_allowlist_has "$base"; then
+        echo "  ⚠ SKIP ${base}（头链缺失在白名单，出包 job 全量编译覆盖）"
+        rm -f "$log"
+        ame494_skip=$((ame494_skip + 1))
+      else
+        echo "  ✗ ${base}（头链缺失且未入白名单 scripts/syntax_leg_allowlist.txt）"
+        cat "$log" || true
+        sed 's/^/##[error] [syntax] /' "$log" || true
+        bad=$((bad + 1))
+        FAIL=1
+      fi
     else
       echo "  ✗ $base"
       cat "$log" || true
@@ -103,7 +186,12 @@ syntax_mode() {
       FAIL=1
     fi
   done
-  echo "== 语法门禁结果: $(( ${#files[@]} - bad )) 通过 / ${bad} 失败 =="
+  echo "== 语法门禁结果: $(( ${#files[@]} - bad - ame494_skip )) 通过 / ${ame494_skip} SKIP(白名单) / ${bad} 失败 =="
+  # ★Task494：SKIP>0 打 WARN 提示收敛，同屏输出「如何补白名单」说明
+  if [[ "$ame494_skip" -gt 0 ]]; then
+    echo "##[warning] [Task494] syntax 腿 SKIP=${ame494_skip}（白名单放行，非零即 WARN 提示收敛）"
+    echo "[Task494] 如何补白名单：缺头文件若属迁移面外（头链由出包 job gmake package 全量编译覆盖），把其 basename 追加到 scripts/syntax_leg_allowlist.txt（一行一个，# 为注释）；可补齐头链/加 -I 的优先修编译面，勿扩册。"
+  fi
 }
 
 # ─────────────────────────────────────────────────────────────
@@ -385,6 +473,11 @@ PLIST
   xcrun simctl bootstatus "$device" -b >/dev/null 2>&1 || true
   xcrun simctl install "$device" "$app" || { echo "✗ 安装失败"; FAIL=1; return; }
 
+  # ★Task494：harness 启动前注入泡泡糖预设（install 后容器在位；defaults
+  #   写 general.theme_mode 与 harness getPrefInt 桩读侧同构；一次注入覆盖
+  #   本腿全部 launch，腿毕 ame494_theme_restore 还原）
+  ame494_theme_inject "$device" com.prisma-devs.ame-fluent-preview
+
   # ── 逐页截图（7.0-UI-9-e；7.0-UI-10-c 去组件页收敛五页）：每页冷启动
   #    （-zl2page 预选顶栏镜像页）→ 浅色截 → 深色截 → 还原浅色；
   #    5 页 × 2 态共 10 张，命名 ame-zl2-<page>-<mode>.png。harness 恒横屏
@@ -558,6 +651,8 @@ PLIST
   grep -aE "Ame417|ZL2SkinPreview|Ame404" "$OUT/ame417-diag.log" | tail -20 || true
 
   xcrun simctl terminate "$device" com.prisma-devs.ame-fluent-preview >/dev/null 2>&1 || true
+  # ★Task494：腿毕还原（删注入键，避免污染后续腿/后续 run）
+  ame494_theme_restore "$device" com.prisma-devs.ame-fluent-preview
   echo "== 预览冒烟完成（bare 六页浅/深 12 张 + fui nav 镜像 2 张 + 展开态 1 张 + 真壳 1 张 = 16 张截图即视觉验收）=="
 
   # ── ★Task417 iPad 仿真腿：真机用户是 iPad（IMG_0611/0612 = 1180×820pt
@@ -610,6 +705,9 @@ PLIST
     xcrun simctl boot "$ipad_udid" 2>/dev/null || true
     xcrun simctl bootstatus "$ipad_udid" -b >/dev/null 2>&1 || true
     xcrun simctl install "$ipad_udid" "$app" || { echo "✗ iPad 安装失败（iPad 腿跳过，不阻塞）"; xcrun simctl delete "$ipad_udid" 2>/dev/null || true; return; }
+    # ★Task494：iPad 腿同样注入（另一设备另一容器，须单独写入；截图随
+    #   泡泡糖预设出图）
+    ame494_theme_inject "$ipad_udid" com.prisma-devs.ame-fluent-preview
     local ip
     for ip in "real-collapsed:home -zl2shell real" \
               "real-expanded:home -zl2shell real -zl2pane expanded" \
@@ -631,6 +729,8 @@ PLIST
       kill "$ame418_ptypid" 2>/dev/null || true
       wait "$ame418_ptypid" 2>/dev/null || true
     done
+    # ★Task494：iPad 腿毕还原（删注入键；现造设备随后 delete，预置设备保持洁净）
+    ame494_theme_restore "$ipad_udid" com.prisma-devs.ame-fluent-preview
     xcrun simctl ui "$ipad_udid" appearance light >/dev/null 2>&1 || true
     xcrun simctl terminate "$ipad_udid" com.prisma-devs.ame-fluent-preview >/dev/null 2>&1 || true
     xcrun simctl shutdown "$ipad_udid" >/dev/null 2>&1 || true
@@ -846,6 +946,10 @@ PLIST
   xcrun simctl boot "$device" 2>/dev/null || true
   xcrun simctl bootstatus "$device" -b >/dev/null 2>&1 || true
   xcrun simctl install "$device" "$app" || { echo "✗ shell 腿安装失败"; FAIL=1; return; }
+  # ★Task494：shell 腿 harness 启动前注入泡泡糖预设（AmeShellSmoke 是独立
+  #   bundle-id = 独立容器，须单独写；桩读侧 NSUserDefaults 同构，真壳
+  #   ZL2DynamicPalette overlay 随 mode 生效）
+  ame494_theme_inject "$device" com.prisma-devs.ame-shell-smoke
   echo "  shell 腿模拟器 UDID: ${device}（真壳 -zl2shell real -ame441Smoke）"
 
   # ★Task441-r10 两段式取证（判例 N+27：--console-pty 后台捕获对启动即亡进程
@@ -909,6 +1013,8 @@ PLIST
   fi
   echo "  ✓ 第四腿 ALL PASS：$(grep -c 'ame441-smoke] ok' "$OUT/console-shell-smoke.log" 2>/dev/null || echo 0) 步标记"
   xcrun simctl terminate "$device" com.prisma-devs.ame-shell-smoke >/dev/null 2>&1 || true
+  # ★Task494：腿毕还原（删注入键，避免污染后续腿/后续 run）
+  ame494_theme_restore "$device" com.prisma-devs.ame-shell-smoke
 }
 
 case "$MODE" in
