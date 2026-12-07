@@ -10,8 +10,10 @@
 import re
 import sys
 
-SHOWCASE = '/home/z/my-project/repo-prisma2/website/public/showcase.html'
-SCROLLY = '/home/z/my-project/repo-prisma2/website/public/scrolly.html'
+from pathlib import Path
+BASE = str(Path(__file__).resolve().parent.parent)
+SHOWCASE = f'{BASE}/website/public/showcase.html'
+SCROLLY = f'{BASE}/website/public/scrolly.html'
 
 # ---------------------------------------------------------------- overlays --
 OVERLAY_ISLAND = (

@@ -18,7 +18,11 @@ import re
 import sys
 from html.parser import HTMLParser
 
-BASE = '/home/z/my-project/repo-prisma2'
+# ★Task495 集成轮修复：BASE 从脚本自身位置解析（原硬编码沙盒绝对路径，
+#   CI checkout 树 /Users/runner/work/... 下 FileNotFoundError → 电池 task495d
+#   与 task495d_self 双 rc=1 的真红根因；与 task495a/b/c 的 ROOT 家法对齐）
+from pathlib import Path
+BASE = str(Path(__file__).resolve().parent.parent)
 SHOWCASE = f'{BASE}/website/public/showcase.html'
 SCROLLY = f'{BASE}/website/public/scrolly.html'
 DOCS = f'{BASE}/website/public/docs'
