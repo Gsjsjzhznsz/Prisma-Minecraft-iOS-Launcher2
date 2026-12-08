@@ -5601,6 +5601,24 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
         NSLog(@"[JavaLauncher] Task263: showdown_agent.jar not found in libs, path fix unavailable (Cobblemon modpacks may hang at showdown init)");
     }
 
+    // ★Task500-A（PW2Cduc 病历）：Iris/renderpearl GpuTexture glId 桥 agent。
+    //   NeoForge 26.3 整合包 Initializing game 崩溃：Iris mixin
+    //   texture.MixinAbstractTexture 注入的 AbstractTexture.getTexture 钩子
+    //   调用 GpuTexture.iris$getGlId()，而该方法本应由 Iris 自己的 GpuTexture
+    //   mixin 注入（本环境该 mixin 链断裂缺席）→ NoSuchMethodError。
+    //   premain transformer 在 GpuTexture 首次 define 前补 public int
+    //   iris$getGlId()（反射查 GL id，缺失回落 0，绝不抛），Iris 的调用点
+    //   恒可解析；mod jar 与游戏 jar 磁盘零改动。非 26.x 会话该类永不加载
+    //   = 零匹配 no-op（Task251 patchsvc 无条件注入先例同款）。jar 随 libs/
+    //   进 -cp（Task341/465 判例：织入代码引用 agent 类必须 jar 在 -cp）。
+    if ([[NSFileManager defaultManager] fileExistsAtPath:
+            [librariesPath stringByAppendingPathComponent:@"irisbridge_agent.jar"]]) {
+        PUSH_MARGV_FORMAT(@"-javaagent:%@/irisbridge_agent.jar", librariesPath);
+        NSLog(@"[JavaLauncher] Task500-A: irisbridge agent enabled (GpuTexture glId bridge armed)");
+    } else {
+        NSLog(@"[JavaLauncher] Task500-A: irisbridge_agent.jar not found in libs, Iris GpuTexture bridge unavailable (Iris shader modpacks may crash at Initializing game)");
+    }
+
     // ★Task429（§11.2 刀口②）：插件 -javaagent 注入（"顺便修改"主通道）。
     //   聚合侧已收编存在性校验过的绝对路径（插件目录相对路径 + java.inject
     //   权限双闸 fail-closed）；此处按既有 agent 判例推送（jar 由 JVM 自加载

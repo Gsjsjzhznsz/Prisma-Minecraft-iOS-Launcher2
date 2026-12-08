@@ -645,6 +645,13 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
 // 右侧筛选面板（7.0-UI-16：ZL2 SearchAssetsScreen 右栏真机对齐——
 // 搜索名称 / 游戏版本 / 导入整合包 / 目标平台 / 排序方式）
 @property (nonatomic, strong) UIView *filterPanel;
+// ★Task500-B：右栏筛选面板竖向滚动宿主（矮视口 / macOS 可调窗口下面板内容
+//   高于视口时原约束链 filterPanel.top=safe+8 + panelStack 四钉（panelStack 高度
+//   下限）与 filterPanel.bottom≤view.bottom 冲突 → required 断链 = 筛选项
+//   被剪且不可达。改后面板在 _panelScroll 内滚动：内容短 = hug@996 恰包内容；
+//   内容长 = bottom-fill@995 让视口充满、内容内部滚动，required 链恒可满足）
+@property (nonatomic, strong) UIScrollView *panelScroll;
+@property (nonatomic, strong) UIView *panelContent;
 @property (nonatomic, strong) NSLayoutConstraint *panelWidthConstraint;   // 宽态 300
 @property (nonatomic, strong) NSLayoutConstraint *tableToPanelConstraint; // 列表随面板收窄
 @property (nonatomic, strong) ZL2M3SearchBar *nameSearchBar;
@@ -956,10 +963,22 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
     // ① 右侧筛选面板（ZL2 SearchAssetsScreen 右栏真机对齐：搜索名称 /
     //    游戏版本 / 导入整合包 / 目标平台 / 排序方式；仅搜索域——★Task436 A2
     //    收藏页改用顶部筛选行 ame436_favFilterBar，不再「整体隐藏」缺筛选）
+    //    ★Task500-B：宿主迁入 _panelScroll（面板自身可竖向滚动，语义见属性区注记）
+    _panelScroll = [[UIScrollView alloc] init];
+    _panelScroll.backgroundColor = [UIColor clearColor];
+    _panelScroll.alwaysBounceVertical = YES;
+    _panelScroll.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
+    _panelScroll.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:_panelScroll];
+
+    _panelContent = [[UIView alloc] init];
+    _panelContent.translatesAutoresizingMaskIntoConstraints = NO;
+    [_panelScroll addSubview:_panelContent];
+
     _filterPanel = [[UIView alloc] init];
     _filterPanel.backgroundColor = [UIColor clearColor];
     _filterPanel.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:_filterPanel];
+    [_panelContent addSubview:_filterPanel];
 
     UIStackView *panelStack = [[UIStackView alloc] init];
     panelStack.axis = UILayoutConstraintAxisVertical;
@@ -1176,7 +1195,10 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
     [self.view addSubview:_loadingIndicator];
 
     // ⑥ 约束：列表列（左）+ 筛选面板（右 300pt，窄屏/收藏页整体让位）
-    _panelWidthConstraint = [_filterPanel.widthAnchor constraintEqualToConstant:300];
+    //    ★Task500-B：300pt 宽约束迁到 _panelScroll（面板列宽）；面板列加
+    //    hug@996（视口够高恰包内容）+ bottom-fill@995（挤不下时视口充满、
+    //    面板内容内部滚动），required 链矮窗恒可满足
+    _panelWidthConstraint = [_panelScroll.widthAnchor constraintEqualToConstant:300];
     _tableToPanelConstraint = [_tableView.trailingAnchor constraintEqualToAnchor:_filterPanel.leadingAnchor constant:-4];
     _panelWidthConstraint.active = NO;
     _tableToPanelConstraint.active = NO;
@@ -1187,15 +1209,32 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
     tableTrailingFallback.priority = 500;
 
     UILayoutGuide *panelLG = _filterPanel.layoutMarginsGuide;
+    UILayoutGuide *ame500_panelContentLG = _panelScroll.contentLayoutGuide;
+    UILayoutGuide *ame500_panelFrameLG = _panelScroll.frameLayoutGuide;
+    NSLayoutConstraint *ame500_panelHug = [_panelScroll.heightAnchor
+        constraintEqualToAnchor:_panelContent.heightAnchor];
+    ame500_panelHug.priority = 996;   // hug：视口够高 = 面板列恰包全部筛选项
+    NSLayoutConstraint *ame500_panelFill = [_panelScroll.bottomAnchor
+        constraintEqualToAnchor:self.view.bottomAnchor];
+    ame500_panelFill.priority = 995;  // 挤不下：视口充满，面板内容内部滚动
     [NSLayoutConstraint activateConstraints:@[
-        [_filterPanel.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
-        [_filterPanel.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-8],
-        [_filterPanel.bottomAnchor constraintLessThanOrEqualToAnchor:self.view.bottomAnchor],
+        [_panelScroll.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
+        [_panelScroll.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-8],
+
+        [_panelContent.topAnchor constraintEqualToAnchor:ame500_panelContentLG.topAnchor],
+        [_panelContent.bottomAnchor constraintEqualToAnchor:ame500_panelContentLG.bottomAnchor],
+        [_panelContent.leadingAnchor constraintEqualToAnchor:ame500_panelContentLG.leadingAnchor],
+        [_panelContent.widthAnchor constraintEqualToAnchor:ame500_panelFrameLG.widthAnchor],
+
+        [_filterPanel.topAnchor constraintEqualToAnchor:_panelContent.topAnchor],
+        [_filterPanel.leadingAnchor constraintEqualToAnchor:_panelContent.leadingAnchor],
+        [_filterPanel.trailingAnchor constraintEqualToAnchor:_panelContent.trailingAnchor],
+        [_filterPanel.bottomAnchor constraintEqualToAnchor:_panelContent.bottomAnchor],
 
         [panelStack.topAnchor constraintEqualToAnchor:_filterPanel.topAnchor constant:4],
         [panelStack.leadingAnchor constraintEqualToAnchor:_filterPanel.leadingAnchor constant:6],
         [_filterPanel.trailingAnchor constraintEqualToAnchor:panelStack.trailingAnchor constant:6],
-        [panelStack.bottomAnchor constraintLessThanOrEqualToAnchor:_filterPanel.bottomAnchor constant:-4],
+        [panelStack.bottomAnchor constraintEqualToAnchor:_filterPanel.bottomAnchor constant:-4],
 
         [_paginationBar.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
         [_paginationBar.centerXAnchor constraintEqualToAnchor:_tableView.centerXAnchor],
@@ -1211,6 +1250,9 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
         _tableToPanelConstraint,
         tableTrailingFallback,
         [_tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+
+        ame500_panelHug,
+        ame500_panelFill,
 
         [_emptyContainer.centerXAnchor constraintEqualToAnchor:_tableView.centerXAnchor],
         [_emptyContainer.centerYAnchor constraintEqualToAnchor:_tableView.centerYAnchor],
@@ -1419,6 +1461,10 @@ static UIColor *ZL2AssetSourceBadgeColor(NSInteger apiSource) {
 - (void)ame_setFilterPanelVisible:(BOOL)visible {
     if (self.filterPanel.hidden != !visible) {
         self.filterPanel.hidden = !visible;
+    }
+    // ★Task500-B：滚动宿主随面板同步显隐（面板隐藏时面板列不残留命中面）
+    if (self.panelScroll.hidden != !visible) {
+        self.panelScroll.hidden = !visible;
     }
     if (self.panelWidthConstraint.isActive != visible) {
         self.panelWidthConstraint.active = visible;

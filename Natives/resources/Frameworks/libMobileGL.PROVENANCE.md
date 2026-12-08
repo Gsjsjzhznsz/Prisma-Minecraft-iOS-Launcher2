@@ -214,3 +214,37 @@
   (vid=…, seeded=N)` + `[JavaLauncher] Task499: gameDir = … (isolated-shadow
   vid=… root=…)`；非隔离版本保持 `[JavaLauncher] Task484: gameDir = …
   (flat-single-root vid=…)`（行为零漂移）。
+
+## Task500 · 2026-12-08 —— Iris/renderpearl GpuTexture glId 桥 agent + 全局越界自愈网（MobileGL 本体零动轮）
+
+- 本轮 libMobileGL.dylib 内置代零动：内置保持 **dev261207**
+  `5d3081fae448eff9…` / 18786176 B（Task498 代延续）；插件仓回滚通道
+  `mobilegl2611-dev261101.zip`（11 月代 `9eafd764c0becd0c…`）双仓字节零动；
+  MoltenVK/libc++ 伴侣对零动；glslang swizzle 判空守卫 marker（源码级 rev4）
+  随 12 月代在场不受扰动。
+- 本轮改动面（渲染器分发面零关）：
+  ① PW2Cduc 崩溃根修（NeoForge 26.3.0.51-beta 整合包 Initializing game
+  `NoSuchMethodError: GpuTexture.iris$getGlId()`，Iris mixin 链在 iOS JVM +
+  MobileGL 底座环境断裂）——新建 irisbridge_agent（Task263 ShowdownAgent
+  模板：premain ClassFileTransformer + ASM 9.7 relocated 内嵌
+  com/prisma/shaded + COMPUTE_MAXS 直连体无帧），在 GpuTexture 首次 define
+  前补 `public int iris$getGlId()` 桥（反射查 GL id，缺失回落 0 绝不抛，
+  接口形态按 default method 注入，幂等跳过已存在方法）；jar 随 libs/ 进
+  -cp（Task341/465 判例）+ JavaLauncher.m showdown 块后注册；
+  ② UI 全局越界自愈网（用户钦定「全局只要有 UI 超出边界都可以上下滑动」）
+  ——UIKit+hook.m viewDidLayoutSubviews 交换点：ZL2 页族越界 >24pt 两轮
+  确认且无高覆盖滚动容器（≥70% 页高）→ 自动包竖向 UIScrollView（root 级
+  约束快照重建：root/guide → contentLayoutGuide、child → content，幂等
+  一次性）；已自滚页只落 sighting 取证日志；ZL2VersionListPage 顶部滚动区
+  （hug@996 + 列表 ≥120pt 软下限 @997）与 ZL2AssetSearchViewController
+  面板滚动（hug@996 + bottom-fill@995）两页结构手术（PW2Cduc 截图
+  IMG_0856 病历）。
+- 门禁: task500_selfcheck（A irisbridge 六门 + B UI 四门 + C 代际四门 +
+  selftest 反向门）；BuildTag 代际清扫 33 文件 → Task500 · 2026-12-08；
+  task498_selfcheck D1 PROVENANCE 代条目换代（本条目）。
+- 装机锚点: Iris 整合包会话日志 `[JavaLauncher] Task500-A: irisbridge agent
+  enabled (GpuTexture glId bridge armed)` + `[Task500-A] irisbridge-agent
+  armed (...)`（+ 命中行 `[Task500-A] iris bridge: injected iris$getGlId() ->
+  com.mojang.renderpearl.api.textures.GpuTexture`）——Initializing game
+  NoSuchMethodError 崩溃消失；启动器日志 `[Task500-B] global overflow
+  self-heal net installed (...)`；矮窗口越界页自动滚动或 sighting 日志在场。

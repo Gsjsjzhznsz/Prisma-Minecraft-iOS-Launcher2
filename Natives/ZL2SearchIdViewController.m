@@ -119,6 +119,19 @@ static UIImage *ZL2SIDSystemImage(NSString *name, NSString *fallback) {
 //   实施范围收敛在"防溢出"目标内：仅对需修页把内容包进竖向 UIScrollView
 //   （或自适应压缩布局），不重写页面骨架、不改 MD3 风格与导航结构。
 //
+// ★Task500-B 第三轮（PW2Cduc 截图病历：macOS 可调矮窗口两页内容不可达）
+//   · ZL2VersionListPage（下载详情页）    【需修→已修】——顶部滚动区
+//     _topScroll（头卡+筛选面板宿主，hug@996 恰包内容/矮窗内部滚动）+
+//     列表钉底永不消失（≥120pt 软下限 @997 让位）
+//   · ZL2AssetSearchViewController        【需修→已修】——右栏筛选面板
+//     _panelScroll（hug@996 + bottom-fill@995，矮窗面板内部滚动）+
+//     面板隐藏同步宿主显隐
+//   · 全局兜底网                          【新增】——UIKit+hook.m
+//     UIViewController(Ame500OverflowNet) viewDidLayoutSubviews 交换点：
+//     ZL2 页族"越界>24pt 两轮确认 + 无高覆盖滚动容器"→ 自动包竖向滚动
+//     （幂等一次性）；已自滚页只落 sighting 取证日志（官方台账）。逐页
+//     手术（本轮两页 + Task495/496 历轮）仍是首选，自愈网只兜残网。
+//
 // ★Task496-B 第二轮深度审计（更严口径：逐页走"最长内容路径"——全展开分组
 //   +键盘弹出 / 长描述 / 长摘要 / 长版本名 / 长房间列表 / 面包屑+长列表，
 //   最小可视高 ~320pt iPhone SE 横屏 / iPad 分屏窄高）——结论清单（页面/结论/

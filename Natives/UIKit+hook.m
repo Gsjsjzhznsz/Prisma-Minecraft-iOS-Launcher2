@@ -95,6 +95,25 @@ void init_hookUIKitConstructor(void) {
         }
     }
 
+    // ★ Task500-B（用户钦定："全局只要有 UI 超出边界都可以上下滑动"）：
+    //   全局越界自愈网 —— viewDidLayoutSubviews 交换点（Task237 present /
+    //   Task275 dismiss 同址判例）：ZL2 页面族在「内容超出可视高度 + 无高
+    //   覆盖滚动容器」时自动包一层竖向 UIScrollView（幂等一次性）；已自滚
+    //   页面只落 sighting 取证日志不触碰。实现与本文件尾部
+    //   UIViewController(Ame500OverflowNet) 分类配对。
+    {
+        Method ame500_orig = class_getInstanceMethod([UIViewController class],
+                                                      @selector(viewDidLayoutSubviews));
+        Method ame500_hook = class_getInstanceMethod([UIViewController class],
+                                                      @selector(ame500_hook_viewDidLayoutSubviews));
+        if (ame500_orig != NULL && ame500_hook != NULL) {
+            method_exchangeImplementations(ame500_orig, ame500_hook);
+            NSLog(@"[Task500-B] global overflow self-heal net installed (ZL2 pages: static-page vertical wrap fallback + partial-scroll sighting log)");
+        } else {
+            NSLog(@"[Task500-B] overflow self-heal net SKIPPED (base selector missing -- unexpected)");
+        }
+    }
+
     // Add this line to swizzle the _imageWithSize: method
     swizzleUIImageMethod(NSSelectorFromString(@"_imageWithSize:"), @selector(hook_imageWithSize:));
 
@@ -300,3 +319,207 @@ UIViewController* currentVC() {
 // UIViewController(Ame236GlassPresent) 两个魔改分类已随本轮“悬浮菜单
 // 彻底重写”整体退役（玻璃化改由 Natives/AmeFloatingMenu.m 的全自定义
 // 液态玻璃悬浮菜单整体接管，原生弹窗在玻璃风格下永不上屏）。
+
+#pragma mark - ★Task500-B：全局越界自愈网（vertical wrap fallback）
+
+// 用户钦定："我们能不能全局只要有UI超出边界都可以上下滑动"。
+// 设计（与 Task495/496 逐页手术互补的最后一道兜底网）：
+//   - 触发口径：ZL2 页面族 + view.window 在场 + 直接子视图几何相对
+//     self.view.bounds 竖向越界 > 24pt（连续两轮布局确认，防转场/瞬时态
+//     误判）+ 页面内不存在「高覆盖滚动容器」（≥70% 页高，即页面自身
+//     没有承载滚动的手段）。
+//   - 动作：把直接子视图整体迁入新建 UIScrollView 的 content 并按快照
+//     重建 root 级约束（root/根 guide → contentLayoutGuide，child →
+//     content，child-child 保持原属性/关系/倍率/常量）；幂等（associated
+//     object 一次性标记，包过不再碰）；滚动宿主钉 safeArea 四边。
+//   - 已自滚页面（含列表/网格/骨架 scrollView 族）只落一次 sighting 取证
+//     日志（"哪页还在越界"的官方台账），结构手术留给逐页轮次。
+//   - 门控代价：未触发页每轮布局仅付 isViewLoaded/window/缓存类查/直接
+//     子视图 frame 求和（O(直接子视图数)）；递归滚动容器扫描只在越界时
+//     才发生。SurfaceViewController/系统 VC 等非 ZL2 类零触碰。
+static void *kAme500WrappedKey = &kAme500WrappedKey;
+static void *kAme500ArmedKey = &kAme500ArmedKey;
+static NSMutableSet<NSString *> *ame500_sightedClasses = nil;
+static NSMutableDictionary<Class *, NSNumber *> *ame500_classEligibility = nil;
+
+static BOOL ame500_classEligible(UIViewController *vc) {
+    Class cls = [vc class];
+    NSNumber *cached = ame500_classEligibility[cls];
+    if (cached != nil) return cached.boolValue;
+    BOOL eligible = NO;
+    // 仅自家 ZL2 页面族；页面自身就是滚动容器（UITable/Collection 直挂）
+    // 的一律不算（自滚语义已存在）
+    NSString *name = NSStringFromClass(cls);
+    if ([name hasPrefix:@"ZL2"] && ![vc.view isKindOfClass:[UIScrollView class]]) {
+        eligible = YES;
+    }
+    if (ame500_classEligibility == nil) ame500_classEligibility = [NSMutableDictionary dictionary];
+    ame500_classEligibility[cls] = @(eligible);
+    return eligible;
+}
+
+static BOOL ame500_hasTallDescendantScroll(UIView *root) {
+    CGFloat threshold = root.bounds.size.height * 0.7;
+    if (threshold <= 0) return NO;
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithArray:root.subviews];
+    while (queue.count > 0) {
+        UIView *v = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+        if ([v isKindOfClass:[UIScrollView class]]
+                && v.frame.size.height > 0
+                && v.frame.size.height >= threshold) {
+            return YES;
+        }
+        [queue addObjectsFromArray:v.subviews];
+    }
+    return NO;
+}
+
+// root 级约束迁移映射（见 ame500_wrapIntoVerticalScroll 内联实现）：
+// root 边缘 / 根 guide（safeArea、pageGuide 等）/ nil → contentLayoutGuide
+//（sv 钉 safeArea，contentLG 与 safeArea 原点重合，safeArea 语义保形；
+// pageGuide 的 ≤1120 收敛在自愈形态放宽为全宽——兜底网只服务越界页，
+// 可达性优先）；迁移 child 与其它在册视图一律保持原 item（child-child
+// 同视图对原样保形）；toItem nil（常量尺寸约束）保持 nil + notAnAttribute。
+
+static void ame500_wrapIntoVerticalScroll(UIViewController *vc, CGFloat overflow) {
+    UIView *root = vc.view;
+    NSArray<UIView *> *children = [root.subviews copy];
+    if (children.count == 0) return;
+
+    // 快照 root 直接持有的、涉及任一迁移子视图的约束（child-child /
+    // child-root / child-guide / child-深代子孙——凡端点含迁移 child 一律
+    // 捕获：子视图迁移后原约束被 UIKit 解除，深代对端随所在子树同迁，
+    // 重建后仍共享 content 祖先 = 合法）；child 子树内部约束随子树整体
+    // 迁移零变动
+    NSMutableArray<NSLayoutConstraint *> *snapshot = [NSMutableArray array];
+    for (NSLayoutConstraint *c in root.constraints) {
+        id f = c.firstItem, s = c.secondItem;
+        BOOL fMoved = (f && [children containsObject:f] && ![f isKindOfClass:[UILayoutGuide class]]);
+        BOOL sMoved = (s && [children containsObject:s] && ![s isKindOfClass:[UILayoutGuide class]]);
+        if (fMoved || sMoved) [snapshot addObject:c];
+    }
+
+    UIScrollView *sv = [[UIScrollView alloc] initWithFrame:root.bounds];
+    sv.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    sv.backgroundColor = [UIColor clearColor];
+    sv.alwaysBounceVertical = YES;
+    sv.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
+    sv.translatesAutoresizingMaskIntoConstraints = NO;
+    UIView *content = [[UIView alloc] init];
+    content.translatesAutoresizingMaskIntoConstraints = NO;
+    [root addSubview:sv];
+    [sv addSubview:content];
+
+    for (UIView *ch in children) {
+        [content addSubview:ch];   // 原涉及 child 的 root 级约束随迁移自动解除
+    }
+
+    UILayoutGuide *clg = sv.contentLayoutGuide;
+    UILayoutGuide *flg = sv.frameLayoutGuide;
+    for (NSLayoutConstraint *c in snapshot) {
+        // 端点映射：root 边缘 / 根 guide（safeArea、pageGuide 等）/ nil →
+        // contentLayoutGuide（sv 钉 safeArea，contentLG 与 safeArea 原点重合，
+        // safeArea 语义保形；pageGuide 的 ≤1120 收敛在自愈形态放宽为全宽）；
+        // 迁移 child 与其它在册视图一律保持原 item（child-child 同视图对
+        // 原样保形；对端深代子孙随子树同迁仍在 content 子树内 = 合法）。
+        // toItem == nil（常量尺寸约束）必须保持 nil + notAnAttribute，
+        // 否则 constraintWithItem 抛 NSInvalidArgumentException。
+        id f = c.firstItem, s = c.secondItem;
+        BOOL fOuter = (f == nil) || (f == root) || [f isKindOfClass:[UILayoutGuide class]];
+        BOOL sOuter = (s == nil) || (s == root) || [s isKindOfClass:[UILayoutGuide class]];
+        id nf = fOuter ? (id)clg : f;
+        id ns = sOuter ? (id)clg : s;
+        NSLayoutConstraint *nc;
+        if (c.secondItem == nil || c.secondAttribute == NSLayoutAttributeNotAnAttribute) {
+            nc = [NSLayoutConstraint constraintWithItem:nf
+                                             attribute:c.firstAttribute
+                                             relatedBy:c.relation
+                                                toItem:nil
+                                             attribute:NSLayoutAttributeNotAnAttribute
+                                             multiplier:c.multiplier
+                                               constant:c.constant];
+        } else {
+            nc = [NSLayoutConstraint constraintWithItem:nf
+                                             attribute:c.firstAttribute
+                                             relatedBy:c.relation
+                                                toItem:ns
+                                             attribute:c.secondAttribute
+                                             multiplier:c.multiplier
+                                               constant:c.constant];
+        }
+        nc.priority = c.priority;
+        nc.active = YES;
+    }
+    [NSLayoutConstraint activateConstraints:@[
+        [sv.topAnchor constraintEqualToAnchor:root.safeAreaLayoutGuide.topAnchor],
+        [sv.leadingAnchor constraintEqualToAnchor:root.safeAreaLayoutGuide.leadingAnchor],
+        [sv.trailingAnchor constraintEqualToAnchor:root.safeAreaLayoutGuide.trailingAnchor],
+        [sv.bottomAnchor constraintEqualToAnchor:root.safeAreaLayoutGuide.bottomAnchor],
+        [content.topAnchor constraintEqualToAnchor:clg.topAnchor],
+        [content.bottomAnchor constraintEqualToAnchor:clg.bottomAnchor],
+        [content.leadingAnchor constraintEqualToAnchor:clg.leadingAnchor],
+        [content.widthAnchor constraintEqualToAnchor:flg.widthAnchor],
+    ]];
+    objc_setAssociatedObject(vc, &kAme500WrappedKey, sv, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    NSLog(@"[Task500-B] overflow self-heal: %@ wrapped into vertical scroll (children=%lu constraints=%lu overflow=%.0fpt)",
+          NSStringFromClass([vc class]), (unsigned long)children.count,
+          (unsigned long)snapshot.count, overflow);
+}
+
+static void ame500_layoutCheck(UIViewController *vc) {
+    if (!vc.isViewLoaded) return;
+    UIView *root = vc.view;
+    if (root.window == nil) return;
+    CGFloat h = root.bounds.size.height, w = root.bounds.size.width;
+    if (h <= 0 || w <= 0 || root.subviews.count == 0) return;
+    if (objc_getAssociatedObject(vc, &kAme500WrappedKey) != nil) return;
+    if (!ame500_classEligible(vc)) return;
+
+    CGFloat overflow = 0;
+    for (UIView *sub in root.subviews) {
+        CGFloat below = (sub.frame.origin.y + sub.frame.size.height) - h;
+        CGFloat above = -sub.frame.origin.y;
+        if (below > overflow) overflow = below;
+        if (above > overflow) overflow = above;
+    }
+    if (overflow <= 24) {
+        objc_setAssociatedObject(vc, &kAme500ArmedKey, @0, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
+    }
+    // 连续两轮越界才动手（首轮可能是转场/键盘等瞬时布局态）
+    NSInteger armed = [objc_getAssociatedObject(vc, &kAme500ArmedKey) integerValue];
+    if (armed < 1) {
+        objc_setAssociatedObject(vc, &kAme500ArmedKey, @(armed + 1), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
+    }
+    if (ame500_hasTallDescendantScroll(root)) {
+        if (ame500_sightedClasses == nil) ame500_sightedClasses = [NSMutableSet set];
+        NSString *name = NSStringFromClass([vc class]);
+        if (![ame500_sightedClasses containsObject:name]) {
+            [ame500_sightedClasses addObject:name];
+            NSLog(@"[Task500-B] overflow sighted (partial-scroll page, net skipped): %@ overflow=%.0fpt -- page owns a tall scroll container; structural fix needed if content unreachable",
+                  name, overflow);
+        }
+        return;
+    }
+    ame500_wrapIntoVerticalScroll(vc, overflow);
+}
+
+@interface UIViewController (Ame500OverflowNet)
+- (void)ame500_hook_viewDidLayoutSubviews;
+@end
+
+@implementation UIViewController (Ame500OverflowNet)
+
+- (void)ame500_hook_viewDidLayoutSubviews {
+    // method_exchangeImplementations 交换后此处调用同名 selector = 原实现
+    [self ame500_hook_viewDidLayoutSubviews];
+    @try {
+        ame500_layoutCheck(self);
+    } @catch (NSException *ignored) {
+        // 自愈网绝不反噬页面：任何异常吞掉，下一轮布局自然重试
+    }
+}
+
+@end

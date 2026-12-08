@@ -398,6 +398,15 @@ static NSArray<NSDictionary *> *ZL2VListSortOptionItems(void) {
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSString *> *resolvedIDs;
 
 // 视图件
+// ★Task500-B：头部卡 + 筛选面板包进竖向滚动区（PW2Cduc 截图 IMG_0856 病历：
+//   原约束链 headerCard.top=safe+8 → filterPanel → tableView.bottom=view.bottom
+//   全 required，窗口高度不足（macOS 可调窗口 / 矮视口）时 Auto Layout 断链，
+//   版本列表被顶出视口且整页无滚动 = 内容不可达）。改后：头部+筛选在
+//   _topScroll 内滚动，列表钉底永不消失；视口够高时滚动区恰包内容（hug@996），
+//   挤不下时列表按 120pt 软下限让位（@997），全 required 链任何视口恒可满足。
+@property (nonatomic, strong) UIScrollView *topScroll;
+@property (nonatomic, strong) UIView *topContent;
+
 @property (nonatomic, strong) UIView *headerCard;
 @property (nonatomic, strong) UIImageView *headerIconView;
 @property (nonatomic, strong) UILabel *headerTitleLabel;
@@ -542,13 +551,27 @@ static NSArray<NSDictionary *> *ZL2VListSortOptionItems(void) {
 - (void)ame_buildViews {
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
 
+    // ★Task500-B：0) 顶部滚动区（头部卡 + 筛选面板的宿主）——IMG_0856 病历
+    //   结构修复，语义见属性区注记。视口够高 = 恰包内容（hug@996）不出现
+    //   多余滚动；矮视口 = 头部/筛选内部滚动，列表按软下限让位永不消失。
+    _topScroll = [[UIScrollView alloc] init];
+    _topScroll.backgroundColor = [UIColor clearColor];
+    _topScroll.alwaysBounceVertical = YES;
+    _topScroll.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
+    _topScroll.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:_topScroll];
+
+    _topContent = [[UIView alloc] init];
+    _topContent.translatesAutoresizingMaskIntoConstraints = NO;
+    [_topScroll addSubview:_topContent];
+
     // ① 详情头卡（旧页 AssetDetailHeaderView 字段面 ZL2 卡片化；收藏胶囊挂右上）
     _headerCard = [[UIView alloc] init];
     _headerCard.backgroundColor = [ZL2Theme surfaceContainer];
     _headerCard.layer.cornerRadius = [ZL2Theme radiusL];
     _headerCard.layer.masksToBounds = YES;
     _headerCard.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:_headerCard];
+    [_topContent addSubview:_headerCard];
 
     _headerIconView = [[UIImageView alloc] init];
     _headerIconView.contentMode = UIViewContentModeScaleAspectFit;
@@ -670,7 +693,7 @@ static NSArray<NSDictionary *> *ZL2VListSortOptionItems(void) {
     _filterPanel.layer.cornerRadius = [ZL2Theme radiusL];
     _filterPanel.layer.masksToBounds = YES;
     _filterPanel.translatesAutoresizingMaskIntoConstraints = NO;
-    [self.view addSubview:_filterPanel];
+    [_topContent addSubview:_filterPanel];
 
     _filterMainStack = [[UIStackView alloc] init];
     _filterMainStack.axis = UILayoutConstraintAxisVertical;
@@ -678,6 +701,8 @@ static NSArray<NSDictionary *> *ZL2VListSortOptionItems(void) {
     _filterMainStack.alignment = UIStackViewAlignmentFill;
     _filterMainStack.translatesAutoresizingMaskIntoConstraints = NO;
     [_filterPanel addSubview:_filterMainStack];
+    // ★Task500-B：筛选面板宿主由 self.view 迁入 _topContent（与头卡同滚动区）
+    //   —— 原 `[self.view addSubview:_filterPanel]` 摘除。
 
     if (self.domainType == ZL2VersionListDomainMod || self.domainType == ZL2VersionListDomainShader) {
         _sourceRow = [self ame_filterRowWithCaption:localize(@"i18n_str_462", nil)
@@ -743,11 +768,29 @@ static NSArray<NSDictionary *> *ZL2VListSortOptionItems(void) {
     _emptyLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [_emptyContainer addSubview:_emptyLabel];
 
-    // ⑥ 约束链：详情头 → 筛选面板 → 列表（纵排，全宽）
+    // ⑥ 约束链：★Task500-B 顶部滚动区（头卡→筛选面板）→ 列表钉底
+    //   （全宽纵排；可视高度充足时滚动区恰包内容，不足时滚动区内部滚动）
+    UILayoutGuide *ame500_topContentLG = _topScroll.contentLayoutGuide;
+    UILayoutGuide *ame500_topFrameLG = _topScroll.frameLayoutGuide;
+    NSLayoutConstraint *ame500_topHug = [_topScroll.heightAnchor
+        constraintEqualToAnchor:_topContent.heightAnchor];
+    ame500_topHug.priority = 996;   // hug：视口尽量包住头部+筛选全部内容
+    NSLayoutConstraint *ame500_tableMin = [_tableView.heightAnchor
+        constraintGreaterThanOrEqualToConstant:120];
+    ame500_tableMin.priority = 997; // 挤不下时列表 ≥120pt 软下限先保住，滚动区让位
     [NSLayoutConstraint activateConstraints:@[
-        [_headerCard.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
-        [_headerCard.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:12],
-        [_headerCard.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-12],
+        [_topScroll.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
+        [_topScroll.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [_topScroll.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+
+        [_topContent.topAnchor constraintEqualToAnchor:ame500_topContentLG.topAnchor],
+        [_topContent.bottomAnchor constraintEqualToAnchor:ame500_topContentLG.bottomAnchor],
+        [_topContent.leadingAnchor constraintEqualToAnchor:ame500_topContentLG.leadingAnchor],
+        [_topContent.widthAnchor constraintEqualToAnchor:ame500_topFrameLG.widthAnchor],
+
+        [_headerCard.topAnchor constraintEqualToAnchor:_topContent.topAnchor],
+        [_headerCard.leadingAnchor constraintEqualToAnchor:_topContent.leadingAnchor constant:12],
+        [_headerCard.trailingAnchor constraintEqualToAnchor:_topContent.trailingAnchor constant:-12],
 
         [_headerIconView.leadingAnchor constraintEqualToAnchor:_headerCard.leadingAnchor constant:12],
         [_headerIconView.topAnchor constraintEqualToAnchor:_headerCard.topAnchor constant:12],
@@ -791,18 +834,21 @@ static NSArray<NSDictionary *> *ZL2VListSortOptionItems(void) {
         [_favoriteLabel.centerYAnchor constraintEqualToAnchor:_favoriteCapsule.centerYAnchor],
 
         [_filterPanel.topAnchor constraintEqualToAnchor:_headerCard.bottomAnchor constant:8],
-        [_filterPanel.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:12],
-        [_filterPanel.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-12],
+        [_filterPanel.leadingAnchor constraintEqualToAnchor:_topContent.leadingAnchor constant:12],
+        [_filterPanel.trailingAnchor constraintEqualToAnchor:_topContent.trailingAnchor constant:-12],
+        [_filterPanel.bottomAnchor constraintEqualToAnchor:_topContent.bottomAnchor],
 
         [_filterMainStack.topAnchor constraintEqualToAnchor:_filterPanel.topAnchor constant:8],
         [_filterMainStack.leadingAnchor constraintEqualToAnchor:_filterPanel.leadingAnchor constant:10],
         [_filterMainStack.trailingAnchor constraintEqualToAnchor:_filterPanel.trailingAnchor constant:-10],
         [_filterMainStack.bottomAnchor constraintEqualToAnchor:_filterPanel.bottomAnchor constant:-8],
 
-        [_tableView.topAnchor constraintEqualToAnchor:_filterPanel.bottomAnchor constant:6],
+        [_tableView.topAnchor constraintEqualToAnchor:_topScroll.bottomAnchor constant:6],
         [_tableView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [_tableView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [_tableView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        ame500_topHug,
+        ame500_tableMin,
 
         [_loadingIndicator.centerXAnchor constraintEqualToAnchor:_tableView.centerXAnchor],
         [_loadingIndicator.centerYAnchor constraintEqualToAnchor:_tableView.centerYAnchor],

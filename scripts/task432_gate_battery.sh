@@ -59,6 +59,7 @@
 #   Task494 轮 = 87 门（+task494 容器重托管同源/PDF 余项清偿/安全区·分辨率·泡泡糖/CI 电池入 CI 门 + selftest 反向门；task484 A4 换锚 4 参 fold 保形补齐）
 #   Task495 轮 = 95 门（+task495a/b/c/d 四线四自检 + selftest 反向门——渲染器 dlopen 根治/后端两档/安全区严格权威/分辨率真值/滚动收口/旧容器数据物理迁移/网页文档/PPT 泡泡糖刘海）
 #   Task496 轮 = 101 门（+task496a/b/c 三线三自检 + selftest 反向门——MobileGL dev261101 升级/隔离开关持久化/界面滚动二轮收口）
+#   Task500 轮 = 105 门（+task500 irisbridge 六门/B UI 四门/C 代际四门 + selftest 反向门——Iris GpuTexture glId 桥 + 全局越界自愈网 + 两页滚动结构手术；MobileGL 本体零动轮）
 #     「内置只有 MobileGL，插件只有 MobileGlues」：双仓收敛 mobileglues 单
 #     条目 + mobilegl 包双仓退役 + 三代历史包 id 退役集（列表过滤 + 解析链
 #     回落 auto 同一二进制）+ 管理面保形 + dev26xxxx 版本体系留档）
@@ -316,6 +317,13 @@ run_py task496c_self scripts/task496c_selfcheck.py --selftest
 #   mobilegl2612 条目退役摘除防复活；电池 101→103）
 run_py task498     scripts/task498_selfcheck.py
 run_py task498_self scripts/task498_selfcheck.py --selftest
+
+# ★Task500 Iris/renderpearl GpuTexture glId 桥 agent（PW2Cduc 病历：Iris mixin
+#   调用 iris$getGlId 缺席 → Initializing game NoSuchMethodError）+ UI 全局
+#   越界自愈网（用户钦定「全局只要有 UI 超出边界都可以上下滑动」）+ 两页结构
+#   手术（IMG_0856 下载详情页矮窗不可达）；MobileGL 本体零动轮；电池 103→105
+run_py task500     scripts/task500_selfcheck.py
+run_py task500_self scripts/task500_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"
