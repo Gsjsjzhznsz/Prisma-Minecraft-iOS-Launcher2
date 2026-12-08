@@ -283,3 +283,30 @@
   日志 `[Task500-B] global overflow self-heal net installed (ZL2/PL pages:
   per-child overflow wrap fallback + covered-scroll probe, Task501-B)` +
   病理页 `[Task501-B] covered-scroll sighted: <页类名> ...` 取证行。
+
+## Task502 · 2026-12-09
+
+- 本轮性质: **零动轮**（MobileGL/MobileGlues 渲染器分发面零触碰）——UI 病理
+  修复轮（版本详情页头卡自高 hug@996 + 自愈网饿死探针 log-only）。
+- 内置 MobileGL 指纹留档: 12 月版 dev261207
+  `5d3081fae448eff9…` / 18786176 B（Task497 CI 源码构建产物，Task498 对调
+  转正，Task499/500/501 代延续）；插件仓回滚通道 `mobilegl2611-dev261101.zip`
+  （11 月代 `9eafd764c0becd0c…`）双仓字节零动；MoltenVK/libc++ 伴侣对零动。
+- 本轮改动面（渲染器分发面零关）:
+  ① IMG_0854 / mclo.gs/Zp77dRj 病历——ZL2VersionDetailViewController 头卡
+  （top/leading/trailing 三面钉 + 内容仅一条 ≤ 下限不等式，自高悬空任引擎解）
+  iPad 实测被整屏拉满，左轨/内容容器（双端 required 夹缝）被压成 ~0pt 全灭；
+  整页不出界 = Task500-B 越界口径 + Task501-B 遮挡口径双盲区，Zp77dRj 全文
+  零 sighting 行。修复 = 头卡等式 hug@996（required ≤ 保留兜底）。
+  ② 自愈网扩口径（Task502-B 饿死探针，log-only）——胖块（≥85% 页高、非滚动、
+  完整在界内）+ 可见饿死兄弟（<24pt 滚动容器或带子视图；发丝线/纯占位豁免）
+  → starved-stack sighting 一次取证，hug 结构修复留逐页手术。
+- 门禁: task502_selfcheck（A 页面手术三门 + B 探针五门 + C 代际四门 + selftest
+  反向门三探针）；BuildTag 代际清扫 35 文件 → Task502 · 2026-12-09（FILES_TAG
+  新增 task501_selfcheck.py 前代门靶值顺延）；电池 107 → 109。
+- 装机锚点: 启动器日志 `[Task500-B] global overflow self-heal net installed
+  (ZL2/PL pages: per-child overflow wrap fallback + covered-scroll probe,
+  Task501-B + starved-stack probe, Task502-B)`；版本详情页头卡恢复单行卡形态
+  （图标/完成钮回归卡内中线，左轨 9 项与子页可达）；若他页仍有「胖块占满屏
+  幕挤死兄弟」形态，日志必现 `[Task502-B] starved-stack sighted: <页类名> ...`
+  取证行 = 下轮 hug 手术靶点。

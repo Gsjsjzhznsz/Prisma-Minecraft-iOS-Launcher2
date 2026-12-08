@@ -119,6 +119,17 @@ static UIImage *ZL2SIDSystemImage(NSString *name, NSString *fallback) {
 //   实施范围收敛在"防溢出"目标内：仅对需修页把内容包进竖向 UIScrollView
 //   （或自适应压缩布局），不重写页面骨架、不改 MD3 风格与导航结构。
 //
+// ★Task502-B 第四轮（IMG_0854 / mclo.gs/Zp77dRj 病历：版本详情页头卡整屏
+//   拉满、左轨被压灭、iconBg/完成钮落屏幕中线）
+//   · ZL2VersionDetailViewController       【需修→已修】——头卡原约束集只有
+//     top/leading/trailing 三面钉 + 内容 ≤ 下限不等式（自高悬空任引擎解），
+//     iPad 实测整屏拉满且不出界 = 越界/遮挡双口径零感知；等式 hug@996 钉
+//     头卡 = 文本栈高+24（Task500 滚动区 hug 家法），required ≤ 保留兜底
+//   · 全局兜底网                          【扩口径】——UIKit+hook.m 饿死探针
+//     （log-only）：胖块（≥85% 页高非滚动在界内）+ 可见饿死兄弟（<24pt 滚动
+//     容器或带子视图）→ starved-stack sighting 一次取证；wrap 不解饿死，
+//     hug 结构修复留逐页手术（本页即首轮手术对象）
+//
 // ★Task500-B 第三轮（PW2Cduc 截图病历：macOS 可调矮窗口两页内容不可达）
 //   · ZL2VersionListPage（下载详情页）    【需修→已修】——顶部滚动区
 //     _topScroll（头卡+筛选面板宿主，hug@996 恰包内容/矮窗内部滚动）+

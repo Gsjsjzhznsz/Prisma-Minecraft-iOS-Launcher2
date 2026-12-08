@@ -396,6 +396,20 @@ static UIImage *ZL2V13SystemImage(NSString *name, NSString *fallback) {
         [doneButton.trailingAnchor constraintEqualToAnchor:_headerCard.trailingAnchor constant:-6],
         [doneButton.centerYAnchor constraintEqualToAnchor:_headerCard.centerYAnchor],
     ]];
+
+    // ★Task502-A：头卡自高 hug@996（IMG_0854 / mclo.gs/Zp77dRj 病历实锚）——
+    //   原约束集对头卡只有 top/leading/trailing 三面钉 + 上方 textStack.bottom
+    //   ≤ card.bottom-12 一条 required 不等式（纯下限），自高完全悬空任引擎
+    //   解：iPad 实测被整屏拉满（iconBg/doneButton centerY 随之落到屏幕中线），
+    //   轨列/内容容器（top 钉头卡底 + bottom 钉安全区底，双端 required）被压
+    //   成 ~0pt 全灭——左轨 9 项与全部子页不可达，且整页不出界 = 自愈网
+    //   Task500/501-B 双口径（越界/遮挡）零感知零日志。等式 hug@996（Task500
+    //   滚动区 hug 家法同款优先级）钉头卡 = 文本栈高 + 上下 12pt；required ≤
+    //   原样保留兜底（等式恒蕴含不等式，零冲突面）。
+    NSLayoutConstraint *ame502_hug = [_headerCard.bottomAnchor
+        constraintEqualToAnchor:textStack.bottomAnchor constant:12];
+    ame502_hug.priority = 996;
+    ame502_hug.active = YES;
 }
 
 - (void)ameV13_refreshHeader {

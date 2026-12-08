@@ -116,7 +116,7 @@ void init_hookUIKitConstructor(void) {
                                                       @selector(ame500_hook_viewDidLayoutSubviews));
         if (ame500_orig != NULL && ame500_hook != NULL) {
             method_exchangeImplementations(ame500_orig, ame500_hook);
-            NSLog(@"[Task500-B] global overflow self-heal net installed (ZL2/PL pages: per-child overflow wrap fallback + covered-scroll probe, Task501-B)");
+            NSLog(@"[Task500-B] global overflow self-heal net installed (ZL2/PL pages: per-child overflow wrap fallback + covered-scroll probe, Task501-B + starved-stack probe, Task502-B)");
         } else {
             NSLog(@"[Task500-B] overflow self-heal net SKIPPED (base selector missing -- unexpected)");
         }
@@ -345,6 +345,13 @@ UIViewController* currentVC() {
 //     兄弟子树遮盖 ≥60% = 「上板块挡住下板块」病历形态 → covered-scroll
 //     sighting（页类名 + 双方几何 + 遮盖率）一次取证；wrap 不解遮挡
 //     （重叠约束迁入 content 依旧重叠），结构修复留逐页轮次。
+//   - 饿死探针（log-only，★Task502-B）：「胖块不出界、兄弟被挤死」形态——
+//     头卡类视图无自高约束时引擎把它拉满整屏（仍在 bounds 内 = 越界口径
+//     零感知），钉在胖块底+安全区底之间的兄弟被压成 ~0pt。胖块（≥85% 页
+//     高、自身非滚动、完整在界内）+ 可见饿死兄弟（<24pt 的滚动容器或带
+//     子视图容器；发丝线/纯占位豁免）→ starved-stack sighting 一次取证，
+//     结构修复留逐页 hug 手术（通用动作无法替任意视图定 hug 边界，同
+//     遮挡探针口径）。
 //   - 已自滚页面（全部越界块自滚）落一次 sighting 取证日志（逐块类名 +
 //     frame + 自滚判定 = "哪页哪块不可达"的官方台账）。
 //   - 门控代价：未触发页每轮布局仅付 isViewLoaded/window/缓存类查/直接
@@ -352,8 +359,10 @@ UIViewController* currentVC() {
 //     才发生。系统 VC 等非 ZL2/PL 类零触碰。
 static void *kAme500WrappedKey = &kAme500WrappedKey;
 static void *kAme500ArmedKey = &kAme500ArmedKey;
+static void *kAme502ArmedKey = &kAme502ArmedKey;   // ★Task502-B 饿死探针独立轮次计数（首布局跳过防转场瞬时帧）
 static NSMutableSet<NSString *> *ame500_sightedClasses = nil;
 static NSMutableSet<NSString *> *ame500_coverSighted = nil;
+static NSMutableSet<NSString *> *ame500_starveSighted = nil;   // ★Task502-B 饿死探针台账（每页类一次）
 // ★Task500-r1：Class 作键不能挂轻量泛型（CI smoke 语法腿实锤：
 //   "type argument '__unsafe_unretained Class *' is neither an Objective-C
 //   object nor a block type"）——退回裸容器，键值纪律由注释与本门执法。
@@ -541,6 +550,50 @@ static void ame500_coverProbe(UIViewController *vc, UIView *root) {
     }
 }
 
+// ★Task502-B ③饿死探针（log-only）：「胖块不出界、兄弟被挤死」形态。
+// IMG_0854 / mclo.gs/Zp77dRj 病历实锚：ZL2VersionDetailViewController 头卡
+//（top/leading/trailing 钉死 + 内容仅一条 ≤ 下限不等式，自高悬空）被引擎整
+// 屏拉满——仍在 bounds 内，越界口径（Task500-B）与遮挡口径（Task501-B：
+// 滚动容器 ≥120pt 才认）双双零感知，左轨滚动区被压成 ~0pt 全灭且零日志。
+// 判据：胖块 ≥85% 页高、自身非滚动容器、完整在界内（越界形态归 Task500-B
+// 管辖）；饿死兄弟 <24pt 且（是滚动容器 或 带子视图）——发丝分隔线/纯占位
+// UIView 豁免。只落 starved-stack sighting 取证（页类名 + 双方几何），wrap
+// 不解饿死（迁移不改胖块自高），hug 结构修复留逐页手术；每页类一次，独立
+// 轮次计数跳过首布局瞬时态。
+static void ame500_starveProbe(UIViewController *vc, UIView *root) {
+    NSString *pageName = NSStringFromClass([vc class]);
+    if (ame500_starveSighted != nil && [ame500_starveSighted containsObject:pageName]) return;
+    CGFloat h = root.bounds.size.height;
+    if (h <= 0) return;
+    UIView *fat = nil;
+    for (UIView *sub in root.subviews) {
+        if (sub.hidden || sub.alpha <= 0.01) continue;
+        if ([sub isKindOfClass:[UIScrollView class]]) continue;   // 满屏自滚块合法形态
+        if (sub.frame.size.height < h * 0.85) continue;
+        if (sub.frame.origin.y < -24
+                || sub.frame.origin.y + sub.frame.size.height > h + 24) continue;  // 越界归 Task500-B
+        fat = sub;
+        break;
+    }
+    if (fat == nil) return;
+    UIView *starved = nil;
+    for (UIView *sub in root.subviews) {
+        if (sub == fat || sub.hidden || sub.alpha <= 0.01) continue;
+        if (sub.frame.size.height >= 24.0) continue;
+        if (![sub isKindOfClass:[UIScrollView class]] && sub.subviews.count == 0) continue;
+        starved = sub;
+        break;
+    }
+    if (starved == nil) return;
+    if (ame500_starveSighted == nil) ame500_starveSighted = [NSMutableSet set];
+    [ame500_starveSighted addObject:pageName];
+    NSLog(@"[Task502-B] starved-stack sighted: %@ fat=%@=(y=%.0f h=%.0f %.0f%%page) starved=%@=(h=%.0f subs=%lu) -- big block fills page in-bounds, sibling crushed; per-page hug surgery needed",
+          pageName, NSStringFromClass([fat class]), fat.frame.origin.y, fat.frame.size.height,
+          fat.frame.size.height / h * 100.0,
+          NSStringFromClass([starved class]), starved.frame.size.height,
+          (unsigned long)starved.subviews.count);
+}
+
 static void ame500_layoutCheck(UIViewController *vc) {
     if (!vc.isViewLoaded) return;
     UIView *root = vc.view;
@@ -552,6 +605,12 @@ static void ame500_layoutCheck(UIViewController *vc) {
 
     // ★Task501-B ②遮挡探针（log-only，覆盖「上板块挡住下板块」零越界形态）
     ame500_coverProbe(vc, root);
+
+    // ★Task502-B ③饿死探针（log-only）：胖块不出界+兄弟被挤死形态；独立轮次
+    // 计数跳过首布局（转场/瞬时零帧不取证）
+    NSInteger armed502 = [objc_getAssociatedObject(vc, &kAme502ArmedKey) integerValue];
+    objc_setAssociatedObject(vc, &kAme502ArmedKey, @(armed502 + 1), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (armed502 >= 1) ame500_starveProbe(vc, root);
 
     // ★Task501-B ①逐越界子视图判定（原整页一刀切口径退役）
     NSMutableArray<UIView *> *overflowing = [NSMutableArray array];

@@ -120,10 +120,10 @@ def gate_b(vlp, ase, hook, audit):
 
 def gate_c(tag, prov, scripts_text_map, battery):
     ok = True
-    ok &= check("C1 BuildTag = Task501 · 2026-12-09（旧代残留清零）",
-                "Task501 · 2026-12-09" in tag and "Task499 · 2026-12-08" not in tag)
+    ok &= check("C1 BuildTag = Task502 · 2026-12-09（旧代残留清零）",
+                "Task502 · 2026-12-09" in tag and "Task499 · 2026-12-08" not in tag)
     ok &= check("C2 PROVENANCE Task500 代条目在场（零动轮声明 + dev261207 指纹）+ Task499 历史留档",
-                "## Task501 · 2026-12-09" in prov
+                "## Task502 · 2026-12-09" in prov
                 and "## Task499 · 2026-12-08" in prov
                 and "dev261207" in prov.split("## Task500")[1]
                 and "5d3081fae448eff9" in prov.split("## Task500")[1])
@@ -177,7 +177,7 @@ def selftest():
     check("S-B1 hug 优先级变异 → 锚漂移可检", probe2)
 
     tag = rd(TAG)
-    bad_tag = tag.replace("Task501 · 2026-12-09", "Task499 · 2026-12-08")
+    bad_tag = tag.replace("Task502 · 2026-12-09", "Task499 · 2026-12-08")
     probe3 = "Task499 · 2026-12-08" in bad_tag
     check("S-C1 BuildTag 翻旧代 → C1 红", probe3)
 

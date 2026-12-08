@@ -333,6 +333,13 @@ run_py task500_self scripts/task500_selfcheck.py --selftest
 run_py task501     scripts/task501_selfcheck.py
 run_py task501_self scripts/task501_selfcheck.py --selftest
 
+# ★Task502 版本详情页头卡自高 hug@996（IMG_0854/Zp77dRj 病历：头卡自高悬空
+#   被引擎整屏拉满、左轨被压灭，Task499-C 只修宽度未修高度；整页不出界 =
+#   越界/遮挡双口径零感知）+ 自愈网饿死探针 log-only（胖块不出界+兄弟被挤
+#   死形态取证）；MobileGL 本体零动轮；电池 107→109
+run_py task502     scripts/task502_selfcheck.py
+run_py task502_self scripts/task502_selfcheck.py --selftest
+
 echo
 echo "════════ 电池总裁决 ════════"
 fails=0
