@@ -104,7 +104,18 @@ def produced(t):
 _intro = subprocess.run(["git", "-C", REPO, "log", "--format=%H", "-S",
                          "ame365_v5DefaultSystemPrompt", "--", "Natives/AI/AiSettings.m"],
                         capture_output=True, text=True, check=True).stdout.split()
-_base = (_intro[-1] + "^") if _intro else "HEAD"
+# ★Task498-r2 浅克隆稳健化：v5 基线 = 首个引入提交的父提交（历史完整时严格
+#   逐字节对账，原口径保形）；浅克隆边界外不可解析时，按引入提交从老到新
+#   取首个父提交可解析者（存档期任一引入父提交的 defaultSystemPrompt 段
+#   仍为 v5 语义）；全部不可解析（CI depth=1 口径）回落 HEAD。cat-file 探测零开销。
+_base = None
+for _c in reversed(_intro):
+    if subprocess.run(["git", "-C", REPO, "cat-file", "-t", _c + "^"],
+                      capture_output=True, text=True).returncode == 0:
+        _base = _c + "^"
+        break
+if _base is None:
+    _base = "HEAD"
 head_v5 = subprocess.run(["git", "-C", REPO, "show", f"{_base}:Natives/AI/AiSettings.m"],
                          capture_output=True, text=True, check=True).stdout.replace("\r\n", "\n")
 h5 = head_v5[head_v5.index("+ (NSString *)defaultSystemPrompt {"):head_v5.index("/// ★ Task364：v4 默认提示词全文")]
