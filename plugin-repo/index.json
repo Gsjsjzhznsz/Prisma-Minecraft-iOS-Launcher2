@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repo": "Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2",
-  "updated": "2026-12-07",
+  "updated": "2026-12-08",
   "plugins": [
     {
       "id": "element-drag",
@@ -91,6 +91,17 @@
       "file": "plugins/zink26-26.3.1.zip",
       "size": 3573037,
       "sha256": "7768656ed7dce75568a8a7daac3a424ee731897430079395a9556b945c7bb72d",
+      "official": true
+    },
+    {
+      "id": "mobilegl2612",
+      "name": "MobileGL（12 月最新版 dev261207）",
+      "version": "dev261207",
+      "author": "Prisma",
+      "summary": "MobileGL 渲染器插件包（上游 12 月最新快照 dev261207 = MobileGL-Dev/MobileGL@7a046099，2026-12-07）：iOS arm64 源码 CI 构建，Task487 血统 glslang swizzle 判空守卫随源码进构建（Task485/487 病历自带免疫）；后端 DirectVulkan/DirectGLES 两档可选。与内置 MobileGL dev261101 并存，按装载序插件件优先，不替换、不内置。安装后在设置→渲染器选择该档位。",
+      "file": "plugins/mobilegl2612-dev261207.zip",
+      "size": 5807822,
+      "sha256": "48ad8e85d43299520e59cfc1d6f50c975c180aa58645783c28d073d5f426c29f",
       "official": true
     }
   ]
