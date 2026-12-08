@@ -25,10 +25,12 @@
   S8  日志锚行（[JavaLauncher] Task468: MobileGL perf knobs applied）在场；
   S9  偏好归一化读取器 ame468_pref_string 定义于首个调用点之前（编译序防线，
       本轮 r0 复盘：初版 helper 定义在 init_loadDefaultEnv 之后即隐式声明雷）。
-  S10 升代产物代际锚（★Task496 换代）：libMobileGL.dylib 尺寸 16507104 + sha256
-      9eafd764…（Task496 补丁代 dev261101 + Task487 守卫重放 0x536AC4）前缀 + GIT@45ed759 在场 + 旧代 GIT@8df5508 双消 +
+  S10 升代产物代际锚（★Task498 换代）：libMobileGL.dylib 尺寸 18786176 + sha256
+      5d3081fa…（Task498 内置代 dev261207 = Task497 CI 源码构建转正 + 守卫随源码，
+      marker 执法）前缀 + GIT@7a04609 在场 + 旧代 GIT@45ed759/GIT@8df5508 双消 +
       libMoltenVK.dylib 14769224/sha 3378bf8d… 前缀 + 出处档案互证；
-      ★Task490 载体收敛 = 指纹执法对象唯一化为 vendored 内置件。
+      ★Task490 载体收敛 = 指纹执法对象唯一化为 vendored 内置件（11 月代原字节
+      转插件仓 mobilegl2611 回滚通道留档）。
 
 --selftest 反向门：合成负样本验证本门真的会咬人（缺 setenv 的假源 / 二进制
   不存在的变量名 / 默认值被改的假源，三者都必须 FAIL 才算门活着）。
@@ -46,6 +48,11 @@ BUILD_TAG = ROOT / "Natives" / "BuildTag.h"
 
 # 被 Task468 应用的 MOBILEGL_* 变量（setenv 全集；MAGMA_* 仅 Vulkan 档，
 # 但 strings 反锚不做档位区分——二进制层面全量在场即可）
+# ★Task498 换代重排（12 月上游构建 GIT@7a04609 变量面）：fork@8df5508 专有
+#   四旋钮（MAGMA_DISABLE_SUBGROUP / MAGMA_VMA_BLOCK_SIZE_MB /
+#   LARGE_BUFFER_ADOPT_MB / ANGLE_BACKEND）随 fork 构建退役，移出反锚
+#   （启动器 setenv 接线留档 no-op，12 月上游构建忽略未知变量；另见
+#   ESPRYT_USE_ANGLE = 上游 ANGLE 后端开关新形态，交后续轮按需接线）。
 APPLIED_ENVS = [
     "MOBILEGL_MAGMA_FRAMESINFLIGHT",
     "MOBILEGL_ASYNC_SHADER_COMPILE",
@@ -55,33 +62,33 @@ APPLIED_ENVS = [
     "MOBILEGL_DISABLE_TEXTURE_VIEW",
     "MOBILEGL_ENABLE_SPIRV_VALIDATION",
     "MOBILEGL_DISABLE_LARGE_BUFFER_ADOPTION",
-    "MOBILEGL_MAGMA_DISABLE_SUBGROUP",
     "MOBILEGL_MAGMA_MULTIDRAW_MODE",
     "MOBILEGL_ASYNC_SHADER_COMPILE_THREADS",
     "MOBILEGL_ASYNC_OPTIMISTIC_SHADER_STATUS",
-    "MOBILEGL_MAGMA_VMA_BLOCK_SIZE_MB",
-    "MOBILEGL_LARGE_BUFFER_ADOPT_MB",
-    "MOBILEGL_ANGLE_BACKEND",
     "MOBILEGL_MAGMA_R11G11B10F_FALLBACK",
 ]
 
-# Task469 幽灵清单翻转：VMA/ADOPT/ANGLE 三名已在 Witch fork GIT@8df5508 dylib
-# strings 实证在场并转正接线（见 APPLIED_ENVS）。本清单改为看守「上游 MobileGL
-# main 26.11 线的更名/新增变量」——fork@8df5508 构建（2026-10-16）不含它们，
-# 下轮若做 MobileGL main 源码构建升代才可解禁；防再犯判例同 Task439 幽灵门。
+# ★Task498 退役旋钮留档（fork@8df5508 专有，dev261207 上游构建 strings 不含；
+#   仅作历史判例记录，不参与反锚执法）：
+#   MOBILEGL_MAGMA_DISABLE_SUBGROUP / MOBILEGL_MAGMA_VMA_BLOCK_SIZE_MB /
+#   MOBILEGL_LARGE_BUFFER_ADOPT_MB / MOBILEGL_ANGLE_BACKEND
+
+# 幽灵清单（★Task498 换代重排）：看守「12 月上游构建仍不支持的上游变量」——
+#   Task469 代四名已在 dev261101 入件（FRAMES_IN_FLIGHT / SUBGROUP_EMULATION /
+#   ITRP_FIX / MAGMA_EXTRA_SWAPCHAIN_IMAGES），12 月 dev261207 延续在场 =
+#   全部解禁（启动器暂不 setenv 接线，交后续轮按需接线，Task496 判例同族）；
+#   SERVER_FRAME_STATS / ESPRYT_YUV_DRIVER_CONVERSION 两名仍不在件，继续看守。
 GHOST_ENVS = [
-    "MOBILEGL_FRAMES_IN_FLIGHT",
-    "MOBILEGL_SUBGROUP_EMULATION",
-    "MOBILEGL_ITRP_FIX",
-    # ★Task496 解禁（判例注记「下轮若做 MobileGL main 源码构建升代才可解禁」
-    #   兑现）：MOBILEGL_MAGMA_MAX_DRAWS_PER_COMMAND_BUFFER /
-    #   MOBILEGL_MAGMA_DESCRIPTOR_TRIM_FRAMES 两名已在 dev261101（GIT@45ed759）
-    #   dylib strings 实证在场——上游 main 26.11 线新增变量随升代入件。
-    #   解禁 = 移出 GHOST（启动器暂不 setenv 接线，交后续轮按需接线）。
-    "MOBILEGL_MAGMA_EXTRA_SWAPCHAIN_IMAGES",
     "MOBILEGL_SERVER_FRAME_STATS",
     "MOBILEGL_ESPRYT_YUV_DRIVER_CONVERSION",
 ]
+
+# Task469 幽灵清单翻转 → ★Task498 换代重排（历史判例留档）：VMA/ADOPT/ANGLE
+# 三名曾为 Witch fork 专有旋钮（8df5508 构建接线）；12 月上游构建（7a046099）
+# 不含它们 = 旋钮面随 fork 构建退役（见 APPLIED_ENVS 上方退役留档注记）。
+# 本清单改为看守「12 月上游构建仍不支持的变量」；上游 main 26.11/26.12 线
+# 新增变量随升代逐步解禁（FRAMES_IN_FLIGHT / SUBGROUP_EMULATION / ITRP_FIX /
+# MAGMA_EXTRA_SWAPCHAIN_IMAGES 四名 ★Task498 解禁）；防再犯判例同 Task439 幽灵门。
 
 # Task463 折叠面四元组（零污染面）
 FOLDING_SURFACE = [
@@ -190,8 +197,8 @@ def main():
 
     # S2 二进制反锚（★Task490 载体收敛：MobileGL 唯一渠道 = vendored 内置件
     #   Natives/resources/Frameworks/libMobileGL.dylib——Task475 在线插件包
-    #   载体随 Task490 双仓退役一并退役，反锚回拢实体本体；同一 GIT@8df5508
-    #   + Task487 补丁代构建）
+    #   载体随 Task490 双仓退役一并退役，反锚回拢实体本体；★Task498 内置代 =
+    #   dev261207（GIT@7a04609）+ fork 专有四旋钮退役重排）
     strs = None
     if not DYLIB_MG.is_file():
         fails.append("S2 vendored libMobileGL.dylib 缺失（Task479 回植/Task490 唯一渠道）")
@@ -214,14 +221,16 @@ def main():
     import hashlib as _hashlib
     if DYLIB_MG.is_file():
         _sz = DYLIB_MG.stat().st_size
-        if _sz != 16507104:
-            fails.append(f"S10 vendored dylib 尺寸漂移 {_sz} != 16507104（Task496 dev261101）")
+        if _sz != 18786176:
+            fails.append(f"S10 vendored dylib 尺寸漂移 {_sz} != 18786176（Task498 dev261207）")
         _sha = _hashlib.sha256(DYLIB_MG.read_bytes()).hexdigest()
-        if not _sha.startswith("9eafd764c0becd0c"):
-            fails.append(f"S10 vendored dylib sha256 漂移 {_sha[:16]}…（非 Task496 补丁代 dev261101）")
+        if not _sha.startswith("5d3081fae448eff9"):
+            fails.append(f"S10 vendored dylib sha256 漂移 {_sha[:16]}…（非 Task498 内置代 dev261207）")
         _blob = "\n".join(dylib_strings(DYLIB_MG) or [])
-        if "GIT@45ed759" not in _blob:
-            fails.append("S10 vendored dylib 无 GIT@45ed759 标记（未换装 Task496 dev261101？）")
+        if "GIT@7a04609" not in _blob:
+            fails.append("S10 vendored dylib 无 GIT@7a04609 标记（未换装 Task498 dev261207？）")
+        if "GIT@45ed759" in _blob:
+            fails.append("S10 旧代标记残留（GIT@45ed759，11 月代应仅在插件仓 mobilegl2611 载体）")
         if "GIT@8df5508" in _blob:
             fails.append("S10 旧代标记残留（GIT@8df5508）")
     else:
@@ -230,8 +239,8 @@ def main():
     #   判例反悔——现代 MC 开箱基线；Task469 升代 Witch fork 8df5508 语义）
     if not DYLIB_MG.exists():
         fails.append("S10 vendored libMobileGL.dylib 应在场（Task479 回植）")
-    elif DYLIB_MG.stat().st_size != 16507104:
-        fails.append(f"S10 vendored 尺寸漂移 {DYLIB_MG.stat().st_size} != 16507104")
+    elif DYLIB_MG.stat().st_size != 18786176:
+        fails.append(f"S10 vendored 尺寸漂移 {DYLIB_MG.stat().st_size} != 18786176")
     _prov = ROOT / "Natives" / "resources" / "Frameworks" / "libMobileGL.PROVENANCE.md"
     if not _prov.exists():
         fails.append("S10 vendored PROVENANCE 应在场（Task479 回植）")
@@ -264,7 +273,7 @@ def main():
 
     # S 代际锚（轻校验；完整执法在 task439_buildtag_anchor.py）
     tag = BUILD_TAG.read_text(encoding="utf-8", errors="replace")
-    if 'ame415_buildTag = @"Task496 · ' not in tag:
+    if 'ame415_buildTag = @"Task498 · ' not in tag:
         fails.append("S BuildTag 未进代 Task488")
 
     if fails:
@@ -287,9 +296,11 @@ def selftest():
     check_source(bad1, f1, prefix="n1/")
     assert any("S1 setenv 缺失: MOBILEGL_MAGMA_FRAMESINFLIGHT" in x for x in f1), "n1 未咬人"
 
-    # 负样本 1b：幽灵变量实调用注入 → S2 必须红
+    # 负样本 1b：幽灵变量实调用注入 → S2 必须红（★Task498 换代：注入名换成
+    #   现行看守名 SERVER_FRAME_STATS——旧注入名 FRAMES_IN_FLIGHT 已随 12 月
+    #   构建入件解禁，不再属于幽灵清单）
     bad1b = good.replace('setenv("MOBILEGL_MAGMA_FRAMESINFLIGHT", ame468_framesBuf, 1);',
-                         'setenv("MOBILEGL_MAGMA_FRAMESINFLIGHT", ame468_framesBuf, 1);\n                setenv("MOBILEGL_FRAMES_IN_FLIGHT", "3", 1);')
+                         'setenv("MOBILEGL_MAGMA_FRAMESINFLIGHT", ame468_framesBuf, 1);\n                setenv("MOBILEGL_SERVER_FRAME_STATS", "1", 1);')
     f1b = []
     check_source(bad1b, f1b, prefix="n1b/")
     assert any("S2 幽灵变量实调用引入" in x for x in f1b), "n1b 未咬人"

@@ -311,6 +311,12 @@ run_py task496b_self scripts/task496b_selfcheck.py --selftest
 run_py task496c     scripts/task496c_selfcheck.py
 run_py task496c_self scripts/task496c_selfcheck.py --selftest
 
+# ★Task498 MobileGL 渠道对调（内置 ← 12 月最新 dev261207 = Task497 CI 源码构建
+#   转正；11 月版 dev261101 原字节 → 双仓插件包 mobilegl2611 回滚通道；
+#   mobilegl2612 条目退役摘除防复活；电池 101→103）
+run_py task498     scripts/task498_selfcheck.py
+run_py task498_self scripts/task498_selfcheck.py --selftest
+
 echo
 echo "════════ 电池总裁决 ════════"
 fails=0

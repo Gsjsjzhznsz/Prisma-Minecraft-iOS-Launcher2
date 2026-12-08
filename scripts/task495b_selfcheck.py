@@ -45,7 +45,7 @@
        MD3 骨架不动）
     C2 审计锚注释（主页面滚动容器结论清单，自检脚本断言其存在）
   D 线（卫生）：
-    D1 libMobileGL.dylib 代际哨兵（★Task496 换代后前 8 位 = 9eafd764；本轮未触碰）
+    D1 libMobileGL.dylib 代际哨兵（★Task498 换代后前 8 位 = 5d3081fa；本轮未触碰）
     D2 zh-Hans/en Localizable.strings 迷你解析（引号/分号/键值配对）
     D3 触面文件括号平衡奇偶哨兵
     D4 不越界：renderer-repo/ 与 BuildTag.h 零改动
@@ -265,8 +265,8 @@ def main():
     print('══ D 线：卫生门 ══')
     dylib = ROOT / 'Natives/resources/Frameworks/libMobileGL.dylib'
     dhash = hashlib.sha256(dylib.read_bytes()).hexdigest() if dylib.exists() else ''
-    check('D1 libMobileGL.dylib 代际哨兵（Task496 dev261101 = 9eafd764）',
-          dhash.startswith('9eafd764'),
+    check('D1 libMobileGL.dylib 代际哨兵（Task498 dev261207 = 5d3081fa）',
+          dhash.startswith('5d3081fa'),
           f'actual={dhash[:16]}')
     for tbl, lang in [('Natives/resources/zh-Hans.lproj/Localizable.strings', 'zh-Hans'),
                       ('Natives/resources/en.lproj/Localizable.strings', 'en')]:

@@ -16,11 +16,12 @@ convertSwizzle 调用点对 getRight()->getAsAggregate() 零判空；首次 Make
 （0x52c8bc mov x19,x1 → cbz x0,+0x104 到 0x52c9c0 干净 epilogue），空选择子
 软降级为编译/链接失败而非进程段错误；vendored 与 1.0.1 插件包同落补丁。
 
-A 线（补丁产物面）：
-  A1 vendored dylib sha256 = 9eafd764… + 尺寸 16507104（★Task496 换代 dev261101，
-      Task487 守卫按新布局重放 0x536AC4，size-preserving）
-  A2 崩点指令字对账（0x52c8bc = B4000820 cbz x0 在场 + 旧 AA0103F3 消 +
-     0x52c8c0 原路径 F9400008 ldr x8,[x0] 原样 = 非空路径行为不变）
+A 线（产物面）：
+  A1 vendored dylib sha256 = 5d3081fa… + 尺寸 18786176（★Task498 换代 dev261207，
+      Task497 CI 源码构建转正内置；11 月代 9eafd764…/16507104 转插件仓
+      mobilegl2611 回滚通道留档）
+  A2 守卫代际锚（★Task498：dev261207 源码级守卫 marker 在场 + GIT@7a04609
+     在场 + 11 月代 GIT@45ed759 消 = 源码级守卫代免二进制补丁）
   A3 插件包 1.0.1 双仓在场 + 包内 dylib sha 对账 + 旧 1.0.0 退役
   A4 双 index 登记 1.0.1 + size/sha 与 zip 实测一致
   A5 插件包 manifest 版本字段 1.0.1 + Task487 语义描述
@@ -35,7 +36,7 @@ B 线（守卫代际归属源码面）：
 C 线（指纹重锚 + 代际）：
   C1 ame468 S10 指纹重锚（★Task496 换代 9eafd764… + PROVENANCE 双代互证）
   C2 PROVENANCE Task487 代条目（sha + 崩点 0x52c8c0 + 补丁语义链）
-  C3 BuildTag = Task496 · 2026-12-08
+  C3 BuildTag = Task498 · 2026-12-08
   C4 括号平衡（JavaLauncher.m）
 用法: python3 scripts/task487_selfcheck.py [--selftest]
 """
@@ -47,10 +48,10 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NEW_SHA = "9eafd764c0becd0c43896222b9cc9861b5969c93b83945b41ca3d86565678c1c"   # ★Task496 换代：dev261101 构建 + Task487 守卫按新布局重放
+NEW_SHA = "5d3081fae448eff9750fd69c57dcc1a90edc19b23d35ccd05b33d26ea9cd505f"   # ★Task498 换代：dev261207 CI 源码构建转正内置 + 守卫随源码进构建
 ZIP_SIZE = 4827370
-PATCH_OFF = 0x536AC4
-NEW_WORD = 0xB4000C21   # cbz x1, #0x536c48（★Task496 重放：null node 早退）
+PATCH_OFF = 0x536AC4     # ★Task496 二进制重放布局留档（11 月代插件载体校验，task498_selfcheck 引用）
+NEW_WORD = 0xB4000C21   # cbz x1, #0x536c48（★Task496 重放：null node 早退；11 月代载体同款）
 OLD_WORD = 0x9101C3FD   # add x29, sp, #0x70（FP 装载——全函数零 [x29] 引用，牺牲安全）
 NEXT_WORD = 0xAA0203F3  # mov x19, x2（swizzle 向量锚，非空路径原样；实测编码）
 
@@ -80,16 +81,16 @@ def main():
     dylib = ROOT / 'Natives/resources/Frameworks/libMobileGL.dylib'
     dy_sha = hashlib.sha256(dylib.read_bytes()).hexdigest() if dylib.is_file() else ''
     check('A1 vendored dylib = 补丁代 sha + 尺寸',
-          dy_sha == NEW_SHA and dylib.stat().st_size == 16507104,
+          dy_sha == NEW_SHA and dylib.stat().st_size == 18786176,
           f'sha={dy_sha[:16]}… size={dylib.stat().st_size if dylib.is_file() else "?"}')
-    words_ok = False
-    if dylib.is_file() and dylib.stat().st_size == 16507104:
+    guard_ok = False
+    if dylib.is_file() and dylib.stat().st_size == 18786176:
         blob = dylib.read_bytes()
-        w_new, = struct.unpack_from('<I', blob, PATCH_OFF)
-        w_next, = struct.unpack_from('<I', blob, PATCH_OFF + 4)
-        words_ok = (w_new == NEW_WORD and w_next == NEXT_WORD)
-    check('A2 崩点指令字对账（★Task496 重放：cbz x1 在场 + 旧 FP 装载消 + 非空路径原样）',
-          words_ok, '补丁字漂移或非空路径被动')
+        guard_ok = (b"prisma-glslang-swizzle-nullguard-rev4" in blob
+                    and b"GIT@7a04609" in blob
+                    and b"GIT@45ed759" not in blob)
+    check('A2 守卫代际锚（★Task498：dev261207 源码级守卫 marker 在场 + GIT@7a04609 在场 + 11 月代标记消）',
+          guard_ok, 'marker/GIT 代际漂移')
     # ★Task490 通道收敛（用户钦定「内置只有 MobileGL，插件只有 MobileGlues」）：
     #   mobilegl-dev 插件包双仓退役 = 补丁代指纹唯一载体为 vendored 本体（A1/A2）。
     #   A3 翻转向：插件包双仓退役 + 历史各代退役保形（防复活）。
@@ -104,7 +105,7 @@ def main():
     for sub in ('renderer-repo', 'plugin-repo'):
         d = json.loads((ROOT / sub / 'index.json').read_text())
         ids = [r['id'] for r in d['renderers']]
-        if ids != ['mobileglues', 'zink26']:
+        if ids != ['mobileglues', 'zink26', 'mobilegl2611']:
             idx_ok = False
             continue
         r = d['renderers'][0]
@@ -113,7 +114,7 @@ def main():
         if not (r['version'] == '2.0.22' and r['file'] == 'plugins/mobileglues-2.0.22.zip'
                 and r['sha256'] == sha and r['size'] == zp.stat().st_size):
             idx_ok = False
-    check('A4 双 index renderers = [mobileglues, zink26] 双条目 + 指纹实测一致（Task492 上架演进）',
+    check('A4 双 index renderers = [mobileglues, zink26, mobilegl2611] 三条目 + 指纹实测一致（Task492/498 上架演进）',
           idx_ok, 'index 未收敛或指纹脱节')
     man_ok = ('Task487' in prov and 'convertSwizzle' in prov
               and '0x52c8c0' in prov)
@@ -152,20 +153,21 @@ def main():
 
     print('══ C 线：指纹重锚 + 代际 ══')
     check('C1 ame468 S10 指纹重锚（新 sha + vendored 载体唯一化 + 旧载体清零；Task490 收敛）',
-          '9eafd764c0becd0c' in ame468
+          '5d3081fae448eff9' in ame468
           and '"Natives" / "resources" / "Frameworks" / "libMobileGL.dylib"' in ame468
           and 'mobilegl-dev-dev261205.zip' not in ame468
           and 'mobileglues-dev-1.0.1.zip' not in ame468
           and 'fd907f655061aaa9' not in ame468,
           'ame468 指纹未重锚或退役载体残留')
-    check('C2 PROVENANCE Task487/Task496 双代条目（历史段留档 + 新段在场）',
+    check('C2 PROVENANCE Task487/Task496/Task498 三代条目（历史段留档 + 新段在场）',
           '2849008007723cfb' in prov and '0x52c8c0' in prov
           and 'convertSwizzle' in prov and 'cbz x0' in prov.replace('cbz x0,+0x104', 'cbz x0')
           and '9eafd764c0becd0c' in prov and '0x536AC4' in prov
-          and 'dev261101' in prov,
-          'PROVENANCE 双代条目缺失')
-    check('C3 BuildTag 代际 = Task496 · 2026-12-08',
-          'Task496 · 2026-12-08' in tag and 'Task487 · 2026-12-05' not in tag,
+          and 'dev261101' in prov
+          and '5d3081fae448eff9' in prov and 'dev261207' in prov,
+          'PROVENANCE 代际条目缺失')
+    check('C3 BuildTag 代际 = Task498 · 2026-12-08',
+          'Task498 · 2026-12-08' in tag and 'Task487 · 2026-12-05' not in tag,
           'BuildTag 未进代')
     check('C4 括号平衡（JavaLauncher.m）',
           jl.count('{') == jl.count('}'),

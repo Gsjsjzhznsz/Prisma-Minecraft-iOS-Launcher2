@@ -23,10 +23,10 @@ A 线（裸调清雷 + 根自纠）：
   A4 根自纠块 + relocated 装机日志锚
   A5 ForgeProcessorExecutor 同族一卫 + 裸调清零
 B 线（vendored MobileGL 回植）：
-  B1 vendored dylib 16507104B（Task496 dev261101 = 45ed759 + 守卫重放）在场 + PROVENANCE 在场
+  B1 vendored dylib 18786176B（Task498 dev261207 = 7a046099 CI 源码构建 + 守卫随源码）在场 + PROVENANCE 在场
   B2 task435 S4b 翻转为在场锚（builtin-renderers 出包锚保留）
 C 线（代际 + 通道）：
-  C1 BuildTag Task496 · 2026-12-08 进代
+  C1 BuildTag Task498 · 2026-12-08 进代
   C2 renderer-repo 在线插件通道保留（index.json + mobileglues 包在场；
      ★Task490 通道收敛 = mobilegl-dev 包退役，mobileglues 唯一现役档）
 --selftest：负样本 ×2（剥根自纠消费点 / 剥 dylib——判定函数必须咬人）
@@ -76,7 +76,7 @@ def run_checks(svc, fpe, tag, audit435, dylib_size, prov_exists, repo_ok):
           'ame479_ed.length > 0' in fpe_code and not BARE.search(fpe_code))
 
     # ── B 线 ──
-    check('B1 vendored dylib 16507104B 在场（Task496 dev261101）', dylib_size == 16507104, f'size={dylib_size}')
+    check('B1 vendored dylib 18786176B 在场（Task498 dev261207）', dylib_size == 18786176, f'size={dylib_size}')
     check('B1b PROVENANCE 在场', prov_exists)
     check('B2 task435 在场翻转（builtin-renderers 出包锚保留）',
           'Task479 回植' in audit435
@@ -85,7 +85,7 @@ def run_checks(svc, fpe, tag, audit435, dylib_size, prov_exists, repo_ok):
 
     # ── C 线 ──
     check('C1 BuildTag Task479 进代',
-          'Task496 · 2026-12-08' in tag and 'Task478 · 2026-11-26' not in tag)
+          'Task498 · 2026-12-08' in tag and 'Task478 · 2026-11-26' not in tag)
     check('C2 renderer-repo 插件通道保留（Task490 收敛 = mobileglues 唯一档）', repo_ok)
     return fails
 

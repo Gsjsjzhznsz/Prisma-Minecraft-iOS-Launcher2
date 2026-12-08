@@ -26,7 +26,7 @@
           （LC guest 形态、.minecraft 符号链去重、无指纹容器隔离、空壳根不认领、
           冲突归档、幂等重跑、新 UUID 追加收编、rename 失败→copy+实点校验→摘源、
           校验失败保源、marker 跳过），决策树与 ObjC ame495_* 逐函数同构；
-  C 线 —— libMobileGL.dylib 代际哨兵（Task496 换代后前 8 位 = 9eafd764；本轮未触碰）。
+  C 线 —— libMobileGL.dylib 代际哨兵（Task498 换代后前 8 位 = 5d3081fa；本轮未触碰）。
 
 用法: python3 scripts/task495c_selfcheck.py [--selftest]
 """
@@ -703,22 +703,22 @@ def main():
         por = os.popen('git status --porcelain').read()
         bad = [l for l in por.splitlines()
                if 'renderer-repo' in l or 'libMobileGL.dylib' in l]
-        # ★Task496 换代豁免：libMobileGL.dylib 允许且仅允许 Task496 dev261101
-        # 形态的在途改动（sha256 = 9eafd764…；其余路径/旧代形态仍红）
+        # ★Task498 换代豁免：libMobileGL.dylib 允许且仅允许 Task498 dev261207
+        # 形态的在途改动（sha256 = 5d3081fa…；其余路径/旧代形态仍红）
         if bad:
             import hashlib as _h
             _mg = ROOT / 'Natives/resources/Frameworks/libMobileGL.dylib'
             _s = _h.sha256(_mg.read_bytes()).hexdigest() if _mg.is_file() else ''
-            if _s.startswith('9eafd764c0becd0c'):
+            if _s.startswith('5d3081fae448eff9'):
                 bad = [l for l in bad if 'libMobileGL.dylib' not in l]
-        check('A4.2 越权改动哨兵（renderer-repo 零改动 / libMobileGL 仅容 Task496 换代形态）', not bad, f'{bad}')
+        check('A4.2 越权改动哨兵（renderer-repo 零改动 / libMobileGL 仅容 Task498 换代形态）', not bad, f'{bad}')
     except OSError:
         check('A4.2 越权改动哨兵（git 不可用跳过）', True, '')
     try:
         h = hashlib.sha256(DYLIB.read_bytes()).hexdigest()[:8]
-        check('A4.3 libMobileGL.dylib 代际哨兵 = 9eafd764（Task496 dev261101）', h == '9eafd764', f'got {h}')
+        check('A4.3 libMobileGL.dylib 代际哨兵 = 5d3081fa（Task498 dev261207）', h == '5d3081fa', f'got {h}')
     except OSError as e:
-        check('A4.3 libMobileGL.dylib sha256 前 8 位 = 28490080', False, str(e))
+        check('A4.3 libMobileGL.dylib sha256 前 8 位 = 5d3081fa', False, str(e))
 
     if not selftest:
         print()

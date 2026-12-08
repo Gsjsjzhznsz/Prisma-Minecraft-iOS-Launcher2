@@ -26,14 +26,14 @@
       "official": true
     },
     {
-      "id": "mobilegl2612",
-      "name": "MobileGL（12 月最新版 dev261207）",
-      "version": "dev261207",
+      "id": "mobilegl2611",
+      "name": "MobileGL（11 月版 dev261101）",
+      "version": "dev261101",
       "author": "Prisma",
-      "summary": "MobileGL 渲染器插件包（上游 12 月最新快照 dev261207 = MobileGL-Dev/MobileGL@7a046099，2026-12-07）：iOS arm64 源码 CI 构建，Task487 血统 glslang swizzle 判空守卫随源码进构建（Task485/487 病历自带免疫）；后端 DirectVulkan/DirectGLES 两档可选。与内置 MobileGL dev261101 并存，按装载序插件件优先，不替换、不内置。安装后在设置→渲染器选择该档位。",
-      "file": "plugins/mobilegl2612-dev261207.zip",
-      "size": 5807822,
-      "sha256": "48ad8e85d43299520e59cfc1d6f50c975c180aa58645783c28d073d5f426c29f",
+      "summary": "MobileGL 渲染器插件包（11 月版留档 dev261101 = MobileGL-Dev/MobileGL@45ed759，2026-11-01；Task487 守卫二进制重放代）：Task498 起内置 MobileGL 已升 12 月最新版 dev261207（GIT@7a04609），本包为 11 月代回滚通道，按装载序插件件优先于内置（并存不替换）。安装后在设置→渲染器选择该档位。",
+      "file": "plugins/mobilegl2611-dev261101.zip",
+      "size": 4851368,
+      "sha256": "91b231bac6e9c78cf97de5632360228525b191c410a14e971abcfe51a9043b0c",
       "official": true
     }
   ]

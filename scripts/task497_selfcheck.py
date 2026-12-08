@@ -1,24 +1,32 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""★Task497 自检门（mobilegl2612 构建通道 part 2/2 静态执法）。
+"""★Task497 自检门（★Task498 换代更新：mobilegl2612 插件通道退役 → mobilegl2611 回滚通道 + 内置转正）。
+
+Task498 钦定（2026-12-08）：「不是上架，是替换内置的 modilegl，把之前 11 月的
+modilegl 放到插件仓库」——Task497 CI 源码构建本体（dev261207）转正内置 vendored
+libMobileGL.dylib；原内置 11 月版 dev261101 原字节打包 mobilegl2611-dev261101.zip
+双仓上架（11 月代回滚通道，装载序插件件优先）；mobilegl2612 插件条目双仓摘除
+（防复活，Task490 家法）。
 
 覆盖：
-  ① workflow 面钉位：上游快照 pin / part 1/2 补丁器调用 / marker 执法 /
-     MOBILEGL_IOS=ON / 发布脚本调用 / push 触发路径 / macos-26 runner；
-  ② 发布器常量自洽：id=mobilegl2612 / version=dev261207 / dylib 精确名 /
-     双仓 REPOS / 确定性时间戳 / marker 执法 / manifest 口径预检通过；
-  ③ 双仓 index 现状：合法状态 = [mobileglues, zink26]（发布前）或
-     + mobilegl2612（发布后，尾位）；发布后态校验 zip 指纹与 index 一致 +
-     包内 manifest 与常量一致 + 双仓 payload 字节级一致；
-  ④ 内置件零触碰锚：Natives/resources/Frameworks/libMobileGL.dylib
-     sha256=9eafd764… / 16507104B（dev261101 vendored 代）；
-  ⑤ part 1/2 补丁器在位：marker 常量 + 调用点正则可编译。
+  ① workflow 面退役执法：mobilegl2612-build.yml 摘除（publish 通道退役）+
+     part1/2 补丁器（mobilegl_glslang_guard.py）+ Apple 限定名补丁器
+     （mobilegl_apple_definitions_qualify.py）留档在场；
+  ② 发布器留档自洽：task497_mobilegl2612_ci_publish.py 常量原样（id=mobilegl2612 /
+     version=dev261207 / 双仓 REPOS / 确定性时间戳 / marker 执法 / 11 月代内置锚
+     留档）+ ★Task498 退役注记在场 + manifest 口径预检通过；
+  ③ 双仓 index 现状：renderers = [mobileglues, zink26, mobilegl2611] 尾位 +
+     mobilegl2612 防复活（条目与 zip 双消）+ mobilegl2611 zip 指纹与 index 一致 +
+     包内 dylib = 11 月代原字节（9eafd764…/16507104，GIT@45ed759 在场 +
+     Task487 二进制重放补丁字 0x536AC4 cbz x1 对账）+ 双仓 payload 字节级一致；
+  ④ 内置件 = 12 月代（5d3081fa… / 18786176 / GIT@7a04609 / 守卫 marker 在场）。
 
 用法: python3 task497_selfcheck.py
 """
 import hashlib
 import json
 import re
+import struct
 import sys
 import zipfile
 from pathlib import Path
@@ -32,11 +40,17 @@ APPLEQ = ROOT / "scripts/mobilegl_apple_definitions_qualify.py"
 
 MOBILEGL_PIN = "7a04609972a2886a55eab98e358f738dc37706ef"
 MARKER = "prisma-glslang-swizzle-nullguard-rev4"
-VERSION = "dev261207"
-ZIP_NAME = f"mobilegl2612-{VERSION}.zip"
+VERSION = "dev261207"          # 12 月代（转正内置）
+NOV_VERSION = "dev261101"      # 11 月代（回滚通道插件载体）
+NOV_ZIP = f"mobilegl2611-{NOV_VERSION}.zip"
 DYLIB = "libMobileGL.dylib"
-BUILTIN_SHA = "9eafd764c0becd0c43896222b9cc9861b5969c93b83945b41ca3d86565678c1c"
-BUILTIN_SIZE = 16507104
+NOV_SHA = "9eafd764c0becd0c43896222b9cc9861b5969c93b83945b41ca3d86565678c1c"
+NOV_SIZE = 16507104
+DEC_SHA = "5d3081fae448eff9750fd69c57dcc1a90edc19b23d35ccd05b33d26ea9cd505f"
+DEC_SIZE = 18786176
+PATCH_OFF = 0x536AC4           # ★Task496 二进制重放布局（11 月代载体执法）
+W_CBZ = 0xB4000C21             # cbz x1, #0x536c48
+NEXT_WORD = 0xAA0203F3         # mov x19, x2（非空路径原样）
 
 _results = []
 
@@ -46,33 +60,24 @@ def check(name, ok, detail=""):
 
 
 def main():
-    # ① workflow 面钉位
-    if WF.is_file():
-        wf = WF.read_text(encoding="utf-8")
-        check("WF.pin.upstream-snapshot", MOBILEGL_PIN in wf, "7a046099 pinned")
-        check("WF.guard.patcher-invoked", "mobilegl_glslang_guard.py" in wf)
-        check("WF.guard.marker-enforced", MARKER in wf)
-        check("WF.build.MOBILEGL_IOS=ON", "MOBILEGL_IOS=ON" in wf)
-        check("WF.build.DISAGGREGATED=OFF", "MOBILEGL_BUILD_DISAGGREGATED=OFF" in wf)
-        check("WF.publish.ci-publish-script", "task497_mobilegl2612_ci_publish.py" in wf)
-        check("WF.patcher.apple-qualify-invoked", "mobilegl_apple_definitions_qualify.py" in wf)
-        check("WF.trigger.push-paths", "scripts/mobilegl_glslang_guard.py" in wf and "mobilegl2612-build.yml" in wf)
-        check("WF.runner.macos-26", "runs-on: macos-26" in wf)
-        check("WF.oid.libMobileGL-dylib-name", "install_name_tool -id @rpath/libMobileGL.dylib" in wf)
-        check("WF.oid.builtin-zero-touch-assert", BUILTIN_SHA in wf)
-    else:
-        check("WF.exists", False, str(WF))
+    # ① workflow 退役执法 + 补丁器留档
+    check("WF.retired.mobilegl2612-build", not WF.is_file(),
+          "workflow 应已摘除（publish 通道退役，Task498 渠道对调）")
+    check("GUARD.patcher-retained", GUARD.is_file(), str(GUARD))
+    check("APPLEQ.patcher-retained", APPLEQ.is_file(), str(APPLEQ))
 
-    # ② 发布器常量自洽 + manifest 口径预检
+    # ② 发布器留档自洽 + manifest 口径预检
     if PUB.is_file():
         pub = PUB.read_text(encoding="utf-8")
+        check("PUB.retired-note", "★Task498 退役留档" in pub, "退役注记缺席")
         check("PUB.id.mobilegl2612", '"id": "mobilegl2612"' in pub)
         check(f"PUB.version.{VERSION}", f'MOBILEGL2612_VERSION = "{VERSION}"' in pub)
         check("PUB.dylib.exact-name", f'MOBILEGL2612_DYLIB = "{DYLIB}"' in pub)
         check("PUB.repos.both", "REPOS = ('renderer-repo', 'plugin-repo')" in pub)
         check("PUB.dt.fixed", "FIXED_DT = (2026, 12, 8, 0, 0, 0)" in pub)
         check("PUB.marker.enforced", MARKER in pub)
-        check("PUB.builtin.anchor", BUILTIN_SHA in pub)
+        check("PUB.builtin-nov-anchor-retained", NOV_SHA in pub,
+              "11 月代内置锚留档应原样保留")
         import importlib.util
         spec = importlib.util.spec_from_file_location("pub497", PUB)
         mod = importlib.util.module_from_spec(spec)
@@ -87,7 +92,7 @@ def main():
     else:
         check("PUB.exists", False, str(PUB))
 
-    # ③ 双仓 index 现状（发布前/后两态）
+    # ③ 双仓 index 现状（Task498 态：mobilegl2611 尾位 + mobilegl2612 防复活）
     published = False
     for repo in ("renderer-repo", "plugin-repo"):
         idx_path = ROOT / repo / "index.json"
@@ -97,13 +102,16 @@ def main():
         idx = json.loads(idx_path.read_text(encoding="utf-8"))
         ids = [r.get("id") for r in idx.get("renderers", [])]
         base_ok = {"mobileglues", "zink26"}.issubset(set(ids))
-        has_new = "mobilegl2612" in ids
         check(f"IDX.{repo}.base-entries", base_ok, f"ids={ids}")
-        check(f"IDX.{repo}.new-entry-state", (has_new and ids[-1] == "mobilegl2612") or not has_new, f"ids={ids}")
-        if has_new:
+        check(f"IDX.{repo}.nov-tail", ids and ids[-1] == "mobilegl2611", f"ids={ids}")
+        check(f"IDX.{repo}.dec-no-resurrect", "mobilegl2612" not in ids, f"ids={ids}")
+        check(f"IDX.{repo}.updated", idx.get("updated") == "2026-12-08",
+              str(idx.get("updated")))
+        entry = next((r for r in idx["renderers"] if r["id"] == "mobilegl2611"), None)
+        if entry:
             published = True
-            entry = next(r for r in idx["renderers"] if r["id"] == "mobilegl2612")
-            check(f"IDX.{repo}.entry.version", entry.get("version") == VERSION, str(entry.get("version")))
+            check(f"IDX.{repo}.entry.version", entry.get("version") == NOV_VERSION,
+                  str(entry.get("version")))
             check(f"IDX.{repo}.entry.official", entry.get("official") is True)
             zpath = ROOT / repo / entry.get("file", "")
             if zpath.is_file():
@@ -115,59 +123,51 @@ def main():
                     names = set(z.namelist())
                     check(f"IDX.{repo}.zip.layout", names == {"manifest.json", DYLIB}, f"{sorted(names)}")
                     man = json.loads(z.read("manifest.json").decode("utf-8"))
-                    check(f"IDX.{repo}.zip.manifest.id", man.get("id") == "mobilegl2612")
-                    check(f"IDX.{repo}.zip.manifest.version", man.get("version") == VERSION)
+                    check(f"IDX.{repo}.zip.manifest.id", man.get("id") == "mobilegl2611")
+                    check(f"IDX.{repo}.zip.manifest.version", man.get("version") == NOV_VERSION)
                     check(f"IDX.{repo}.zip.manifest.dylib", man.get("dylib") == DYLIB)
                     check(f"IDX.{repo}.zip.manifest.driverType", man.get("driverType") == "mobilegl")
                     dylib_b = z.read(DYLIB)
-                    check(f"IDX.{repo}.zip.dylib.guard-marker", MARKER.encode() in dylib_b)
+                    check(f"IDX.{repo}.zip.dylib.nov-bytes",
+                          hashlib.sha256(dylib_b).hexdigest() == NOV_SHA and len(dylib_b) == NOV_SIZE,
+                          f"{len(dylib_b)}B sha256={hashlib.sha256(dylib_b).hexdigest()[:16]}…")
+                    check(f"IDX.{repo}.zip.dylib.nov-git", b"GIT@45ed759" in dylib_b,
+                          "11 月代 GIT 标记缺席")
+                    w_site, = struct.unpack_from("<I", dylib_b, PATCH_OFF)
+                    w_next, = struct.unpack_from("<I", dylib_b, PATCH_OFF + 4)
+                    check(f"IDX.{repo}.zip.dylib.guard-replay",
+                          w_site == W_CBZ and w_next == NEXT_WORD,
+                          f"site={w_site:#x} next={w_next:#x}（Task487 二进制重放对账）")
             else:
                 check(f"IDX.{repo}.zip.exists", False, str(zpath))
+        # 防复活：mobilegl2612 包体残留双消
+        leftovers = sorted(p.name for p in (ROOT / repo / "plugins").glob("mobilegl2612-*.zip"))
+        check(f"IDX.{repo}.dec-zip-no-resurrect", not leftovers, f"{leftovers}")
 
-    # 双仓 payload 字节级一致（发布后态）
+    # 双仓 payload 字节级一致（Task498 态）
     if published:
-        zr = ROOT / "renderer-repo/plugins" / ZIP_NAME
-        zp = ROOT / "plugin-repo/plugins" / ZIP_NAME
+        zr = ROOT / "renderer-repo/plugins" / NOV_ZIP
+        zp = ROOT / "plugin-repo/plugins" / NOV_ZIP
         if zr.is_file() and zp.is_file():
             check("MIRROR.payload-identical", zr.read_bytes() == zp.read_bytes())
         else:
             check("MIRROR.payload-identical", False, f"{zr} vs {zp}")
 
-    # ④ 内置件零触碰锚
+    # ④ 内置件 = 12 月代 dev261207
     builtin = ROOT / "Natives/resources/Frameworks/libMobileGL.dylib"
     if builtin.is_file():
-        bsha = hashlib.sha256(builtin.read_bytes()).hexdigest()
-        bsize = builtin.stat().st_size
-        check("BUILTIN.zero-touch", bsha == BUILTIN_SHA and bsize == BUILTIN_SIZE,
+        blob = builtin.read_bytes()
+        bsha = hashlib.sha256(blob).hexdigest()
+        bsize = len(blob)
+        check("BUILTIN.dec-generation", bsha == DEC_SHA and bsize == DEC_SIZE,
               f"{bsize}B sha256={bsha[:16]}…")
+        check("BUILTIN.guard-marker", MARKER.encode() in blob)
+        check("BUILTIN.git-generation", b"GIT@7a04609" in blob
+              and b"GIT@45ed759" not in blob and b"GIT@8df5508" not in blob)
+        arm64 = blob[:4] == b"\xcf\xfa\xed\xfe" and int.from_bytes(blob[4:8], "little") == 0x0100000C
+        check("BUILTIN.macho-arm64", arm64)
     else:
-        check("BUILTIN.zero-touch", True, "NOTE: local checkout absent — skipped (CI 侧有终局执法)")
-
-    # ⑤ part 1/2 补丁器在位（r2：marker 存活机制执法）
-    if GUARD.is_file():
-        g = GUARD.read_text(encoding="utf-8")
-        check("GUARD.marker", MARKER in g)
-        check("GUARD.r2.used-attr", "__attribute__((used)) static const char kPrismaSwizzleNullGuardMarker" in g)
-        check("GUARD.r2.volatile-pointer-sink", "static const char* const volatile prismaGuardSink" in g)
-        check("GUARD.r2.old-sink-retired", "static volatile const char* prismaGuardSink" not in g)
-        try:
-            re.compile(r"(?P<indent>[ \t]*)convertSwizzle\(\*(?P<expr>[^,]+?),[ \t]*swizzle[ \t]*\);")
-            check("GUARD.call-site-regex", True)
-        except re.error:
-            check("GUARD.call-site-regex", False)
-    else:
-        check("GUARD.exists", False, str(GUARD))
-
-    # ⑥ Task497-r1 Apple 分支限定名补丁器在位
-    if APPLEQ.is_file():
-        aq = APPLEQ.read_text(encoding="utf-8")
-        check("APPLEQ.patterns", "Vector<GLuint> names(maxCount > 0 ? static_cast<SizeT>(maxCount) : 0);" in aq
-              and "MobileGL::Vector<GLuint> names(maxCount > 0 ? static_cast<MobileGL::SizeT>(maxCount) : 0);" in aq
-              and "ArbHandle(names[static_cast<MobileGL::SizeT>(i)]);" in aq)
-        check("APPLEQ.idempotent", "already qualified" in aq)
-        check("APPLEQ.loud-drift", "上游源码漂移" in aq)
-    else:
-        check("APPLEQ.exists", False, str(APPLEQ))
+        check("BUILTIN.dec-generation", True, "NOTE: local checkout absent — skipped (CI 侧有终局执法)")
 
     # ── 汇总 ──
     fails = [(n, d) for n, ok, d in _results if not ok]

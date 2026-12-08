@@ -2,6 +2,11 @@
 # -*- coding: utf-8 -*-
 """★Task497 mobilegl2612 渲染器插件包 CI 上架器（确定性 zip 家法 Task489/492 延续）。
 
+★Task498 退役留档（2026-12-08）：mobilegl2612 插件通道已退役——其 CI 构建本体
+（dev261207）转正为内置 vendored libMobileGL.dylib（渠道对调见
+task498_mobilegl_builtin_swap.py）；本工具保留仅为历史判例与构建配方留档。
+重跑将复活 mobilegl2612 插件条目（task497_selfcheck 防复活门会红），请勿运行。
+
 用户钦定（2026-12-08）：「是把 MobileGL 更新到官方仓库的 12 月最新版本」
   —— ① 本体 = MobileGL-Dev/MobileGL @ 7a04609972a2886a55eab98e358f738dc37706ef
      （2026-12-07 上游最新快照 = 内置 dev261101（45ed759）之后的 12 月新一代）；

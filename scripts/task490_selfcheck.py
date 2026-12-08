@@ -7,7 +7,7 @@
 MobileGlues 2.0.22 → Task490「好乱呀。我就要内置 modilegl。插件只有
 modilegluse」——收敛终局：
   · MobileGL 唯一渠道 = 内置随包件 Natives/resources/Frameworks/
-    libMobileGL.dylib（★Task496 补丁代 dev261101 9eafd764… 16507104B，前代 Task487 补丁代留档；Task479 回植
+    libMobileGL.dylib（★Task498 内置代 dev261207 5d3081fa… 18786176B，前代 Task496 补丁代转插件仓留档；Task479 回植
     语义延续，字节零动）；
   · 渲染器仓库/插件仓库 renderers[] 收敛为 [mobileglues] 单条目，
     mobilegl-dev 插件包（dev261205）双仓退役摘除（历史 mobileglues-dev/
@@ -32,7 +32,7 @@ B 线（退役代码面）：
 C 线（版本体系 + 代际）：
   C1 mobileglues 版本正则 faces（双 index + 双 manifest）= 2.0.x
   C2 版本钦定留档（dev26xxxx 形态 = 未来 MobileGL 包语义，打包器留档）
-  C3 BuildTag 代际 = Task496 · 2026-12-08
+  C3 BuildTag 代际 = Task498 · 2026-12-08
   C4 PROVENANCE Task490 通道收敛条目
 用法: python3 scripts/task490_selfcheck.py [--selftest]
 """
@@ -47,8 +47,8 @@ ROOT = Path(__file__).resolve().parent.parent
 REPOS = ('renderer-repo', 'plugin-repo')
 GLUES_ZIP = 'mobileglues-2.0.22.zip'
 GLUES_VERSION = '2.0.22'
-DEV_DYLIB_SHA = ('9eafd764c0becd0c43896222b9cc9861b5969c93b83945b41ca3d86565678c1c')   # ★Task496 换代
-DEV_DYLIB_SIZE = 16507104
+DEV_DYLIB_SHA = ('5d3081fae448eff9750fd69c57dcc1a90edc19b23d35ccd05b33d26ea9cd505f')   # ★Task498 换代
+DEV_DYLIB_SIZE = 18786176
 RETIRED_GLOBS = ('mobilegl-dev-*.zip', 'mobileglues-dev-*.zip', 'mobileglues-demo-*.zip')
 
 
@@ -75,11 +75,11 @@ def main():
             d = json.loads((ROOT / sub / 'index.json').read_text())
             ids = [r['id'] for r in d['renderers']]
             ids_seen.append('|'.join(ids))
-            if '|'.join(ids) != 'mobileglues|zink26' or d.get('updated') != '2026-12-07':
+            if '|'.join(ids) != 'mobileglues|zink26|mobilegl2611' or d.get('updated') != '2026-12-08':
                 idx_ok = False
     except Exception as exc:
         idx_ok, detail = False, str(exc)
-    check('A1 双 index renderers = mobileglues+zink26 收敛（Task492 上架演进）+ updated 今日',
+    check('A1 双 index renderers = mobileglues+zink26+mobilegl2611 收敛（Task492/498 上架演进）+ updated 今日',
           idx_ok and len(set(ids_seen)) == 1 and ids_seen,
           detail or f'ids={ids_seen}')
     resid = []
@@ -167,8 +167,8 @@ def main():
     check('C2 版本钦定留档（dev26xxxx 未来 MobileGL 包语义 + 版本单一事实源）', c2_ok,
           '打包器留档语义缺失')
     tag = rd('Natives/BuildTag.h')
-    check('C3 BuildTag 代际 = Task496 · 2026-12-08',
-          'Task496 · 2026-12-08' in tag and 'Task489 · 2026-12-05' not in tag,
+    check('C3 BuildTag 代际 = Task498 · 2026-12-08',
+          'Task498 · 2026-12-08' in tag and 'Task489 · 2026-12-05' not in tag,
           'BuildTag 未进代')
     prov = rd('Natives/resources/Frameworks/libMobileGL.PROVENANCE.md')
     check('C4 PROVENANCE Task490 通道收敛条目',

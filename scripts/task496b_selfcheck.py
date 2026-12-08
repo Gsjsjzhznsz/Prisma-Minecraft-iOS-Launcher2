@@ -13,7 +13,7 @@ iPad 分屏窄高）。第一轮（Task495-B）已修 ZL2SearchIdViewController�
     A1-A8 逐补修页锚（railScroll / infoDetailText / bodyScroll / 键盘避让 /
           弹层高度自适应 / 示意图自适应）
     B1 括号平衡（8 触面文件）
-    B2 libMobileGL.dylib 代际哨兵（9eafd764）
+    B2 libMobileGL.dylib 代际哨兵（5d3081fa）
     B3 越界哨兵（renderer-repo / BuildTag 零触碰）
 用法: python3 scripts/task496b_selfcheck.py [--selftest]
 """
@@ -76,8 +76,8 @@ def main():
               f'brace {t.count("{")} vs {t.count("}")}')
 
     sha8 = hashlib.sha256(MGL.read_bytes()).hexdigest()[:8] if MGL.exists() else 'MISSING'
-    check('B2 libMobileGL.dylib 代际哨兵（Task496 dev261101 = 9eafd764）',
-          sha8 == '9eafd764', f'sha8={sha8}')
+    check('B2 libMobileGL.dylib 代际哨兵（Task498 dev261207 = 5d3081fa）',
+          sha8 == '5d3081fa', f'sha8={sha8}')
 
     rr = ROOT / 'renderer-repo'
     check('B3 不越界（BuildTag.h 无本轮子代理锚；renderer-repo 存在未动）',

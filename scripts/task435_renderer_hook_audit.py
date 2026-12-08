@@ -438,8 +438,8 @@ check(not (REPO / "Natives" / "resources" / "builtin-renderers").exists(),
 #   GlDevice.createBuffer 崩（crash-2026-11-26_23.15.39）。vendored dylib
 #   回植 = 现代 MC 开箱即玩基线（Task144 语义）；renderer-repo 插件通道保留。
 check((FW_DIR / "libMobileGL.dylib").exists()
-      and (FW_DIR / "libMobileGL.dylib").stat().st_size == 16507104,
-      "S4b vendored libMobileGL.dylib 在场（Task496 dev261101 = Witch fork 45ed759 + Task487 守卫重放 = 16507104B）")
+      and (FW_DIR / "libMobileGL.dylib").stat().st_size == 18786176,
+      "S4b vendored libMobileGL.dylib 在场（Task498 dev261207 = CI 源码构建 7a046099 + 守卫随源码 = 18786176B）")
 check((FW_DIR / "libMobileGL.PROVENANCE.md").exists(),
       "S4b vendored PROVENANCE 在场（Task479 回植）")
 

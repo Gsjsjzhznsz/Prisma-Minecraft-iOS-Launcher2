@@ -159,3 +159,35 @@
   配套零动互证）+ ame468 S10 指纹换代（GIT@45ed759）+ task487 A1/A2 换代；
   装机日志锚 `[JavaLauncher] Task487: glslang guard generation reset --
   marker dylibSha=… vs active=9eafd764c0becd0c`（守卫代际归属机制保形）
+
+## Task498 · 2026-12-08 —— MobileGL 渠道对调：内置升 12 月最新 dev261207，11 月版 dev261101 转插件仓回滚通道
+
+- 钦定: 用户原话「不是上架，是替换内置的 modilegl，把之前 11 月的 modilegl 放到
+  插件仓库」——Task497 的 mobilegl2612 插件条目（12 月版）转正为内置 vendored
+  本体；原内置 11 月版转插件仓 = 回滚通道；mobilegl2612 插件条目双仓摘除
+  （防复活，Task490 家法）。
+- libMobileGL.dylib（Task498 内置代 = Task497 CI 源码构建本体转正）
+  - sha256: `5d3081fae448eff9750fd69c57dcc1a90edc19b23d35ccd05b33d26ea9cd505f`
+  - size: 18786176 B（Task496 补丁代 9eafd764… = 16507104 B 同轮转出插件仓留档）
+  - 版本: **dev261207** = MobileGL-Dev/MobileGL @ 7a046099（2026-12-07 上游最新
+    快照，mobilegl2612-build workflow 三轮真红 CI 源码构建产物，zip 载体原样取件）
+  - Task487 血统守卫 = 源码级（scripts/mobilegl_glslang_guard.py part1/2 补丁器
+    随源码进构建，marker `prisma-glslang-swizzle-nullguard-rev4` 二进制在场执法），
+    本代免二进制 cbz 补丁；GIT@7a04609 内嵌实锚，GIT@45ed759 / GIT@8df5508 双消
+  - 依赖闭包（Mach-O 手解）: @rpath/libc++_cxx23.dylib + @rpath/libc++abi_cxx23.dylib
+    + @rpath/libMoltenVK.dylib + 系统框架组 —— 伴侣对全零动（Task469 MoltenVK
+    3378bf8d… 14769224B / Task470 libc++ 对 7243bc68… + bfb6ddab…）
+- libMobileGL.dylib（11 月版插件载体 = Task496 内置代原字节转出，零变化）
+  - sha256: `9eafd764c0becd0c43896222b9cc9861b5969c93b83945b41ca3d86565678c1c`
+  - 双仓上架: renderer-repo / plugin-repo plugins/mobilegl2611-dev261101.zip
+    （manifest id=mobilegl2611 / version=dev261101 / rendererName="MobileGL dev261101 (iOS)"）
+  - 语义: 回滚通道——安装后按装载序优先于内置 dev261207（并存不替换），11 月代
+    行为（Task487 守卫二进制重放 0x536AC4 cbz x1）随包复活
+- 门禁: scripts/task498_selfcheck.py（内置 12 月代指纹 + 插件包 11 月代指纹 +
+  双仓镜像一致 + mobilegl2612 防复活）入电池；ame468 S10 / task435 S4b /
+  task470 R4 / task475 C1 / task479 B1 / task487 A1 / task488 留档 /
+  task489 B3 / task490 DEV 锚 / task495a C1 / task495b D1 / task495c A4.2-A4.3 /
+  task496a B2 / task496b B2 / task496c A1 指纹换代（9eafd764→5d3081fa，
+  16507104→18786176，GIT@45ed759→GIT@7a04609）
+- 装机锚点: 首启日志 `[JavaLauncher] Task487: glslang guard generation reset --
+  marker dylibSha=… vs active=5d3081fae448eff9`（守卫代际归属机制对新代自动复位）

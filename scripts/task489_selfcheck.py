@@ -37,7 +37,7 @@ C 线（注册链/装载语义 + 代际）：
      + egl_bridge AME429_RENDERER_PLUGIN_DIR Task475 插件目录优先 dlopen）
   C3 双仓 index 面对账（renderers ids 双仓一致 + == [mobileglues] 单条目
      + updated 日期）
-  C4 BuildTag 代际 = Task496 · 2026-12-08
+  C4 BuildTag 代际 = Task498 · 2026-12-08
 用法: python3 scripts/task489_selfcheck.py [--selftest]
 """
 import hashlib
@@ -53,8 +53,8 @@ DEV_ZIP = "mobilegl-dev-dev261205.zip"
 OLD_DEV_ZIP = "mobilegl-dev-1.0.2.zip"
 GLUES_DYLIB_SHA = ("8e782710b125828c1b0dd5cbceca099bb92def3f1563c96bc5809a8b349c3822")
 GLUES_DYLIB_SIZE = 4142128
-DEV_DYLIB_SHA = ("9eafd764c0becd0c43896222b9cc9861b5969c93b83945b41ca3d86565678c1c")   # ★Task496 换代
-DEV_DYLIB_SIZE = 16507104
+DEV_DYLIB_SHA = ("5d3081fae448eff9750fd69c57dcc1a90edc19b23d35ccd05b33d26ea9cd505f")   # ★Task498 换代
+DEV_DYLIB_SIZE = 18786176
 REPOS = ('renderer-repo', 'plugin-repo')
 
 
@@ -165,7 +165,7 @@ def main():
                    and vend.stat().st_size == DEV_DYLIB_SIZE)
     except Exception:
         pass
-    check('B3 vendored 本体 = Task496 补丁代 dev261101（MobileGL 唯一渠道指纹执法）',
+    check('B3 vendored 本体 = Task498 内置代 dev261207（MobileGL 唯一渠道指纹执法）',
           vend_ok, '内置件指纹漂移')
 
     print('══ C 线：注册链/装载语义 + 代际 ══')
@@ -189,18 +189,18 @@ def main():
         for sub in REPOS:
             d = json.loads((ROOT / sub / 'index.json').read_text())
             ids.append([x['id'] for x in d['renderers']])
-            if d['updated'] != '2026-12-07':
+            if d['updated'] != '2026-12-08':
                 c3_ok = False
-        if ids[0] != ids[1] or ids[0] != ['mobileglues', 'zink26']:
+        if ids[0] != ids[1] or ids[0] != ['mobileglues', 'zink26', 'mobilegl2611']:
             c3_ok = False
             c3_detail = f'renderers 双仓不一致或未收敛: {ids}'
     except Exception as exc:
         c3_ok, c3_detail = False, str(exc)
-    check('C3 双仓 index renderers 对账（ids 一致 + == [mobileglues, zink26] 双条目 + updated）',
+    check('C3 双仓 index renderers 对账（ids 一致 + == [mobileglues, zink26, mobilegl2611] 三条目 + updated）',
           c3_ok, c3_detail or 'updated 日期漂移')
     tag = rd('Natives/BuildTag.h')
-    check('C4 BuildTag 代际 = Task496 · 2026-12-08',
-          'Task496 · 2026-12-08' in tag and 'Task488 · 2026-12-05' not in tag,
+    check('C4 BuildTag 代际 = Task498 · 2026-12-08',
+          'Task498 · 2026-12-08' in tag and 'Task488 · 2026-12-05' not in tag,
           'BuildTag 未进代')
 
     print()

@@ -14,7 +14,7 @@ Task473 读写两侧用顶层裸键 @"versionIsolation"：Getter 永远 miss（"
     A3 ZL2GamePath globalIsolationDefault 读侧换真键路径
     A4 顶层裸键形态清零（getPrefBool/setPrefBool 直呼面）
     B1 括号平衡（三触面文件）
-    B2 libMobileGL.dylib 代际哨兵（Task496 dev261101 前 8 位 = 9eafd764）
+    B2 libMobileGL.dylib 代际哨兵（Task498 dev261207 前 8 位 = 5d3081fa）
 用法: python3 scripts/task496a_selfcheck.py [--selftest]
 """
 import hashlib
@@ -88,8 +88,8 @@ def main():
         check(f'B1 括号平衡（{name}，相对 HEAD 增量为零）', ok, detail)
 
     sha8 = hashlib.sha256(MGL.read_bytes()).hexdigest()[:8] if MGL.exists() else 'MISSING'
-    check('B2 libMobileGL.dylib 代际哨兵（Task496 dev261101 = 9eafd764）',
-          sha8 == '9eafd764', f'sha8={sha8}')
+    check('B2 libMobileGL.dylib 代际哨兵（Task498 dev261207 = 5d3081fa）',
+          sha8 == '5d3081fa', f'sha8={sha8}')
 
     print()
     if selftest:

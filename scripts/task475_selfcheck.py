@@ -160,9 +160,9 @@ def main():
           and not (ROOT / 'Natives/resources/builtin-renderers').exists())
     c1_dy = ROOT / 'Natives/resources/Frameworks/libMobileGL.dylib'
     c1 = ((ROOT / 'Natives/resources/Frameworks/libMobileGL.PROVENANCE.md').exists()
-          and c1_dy.exists() and c1_dy.stat().st_size == 16507104)
+          and c1_dy.exists() and c1_dy.stat().st_size == 18786176)
     # ★Task479 回植翻转：dylib/PROVENANCE 在场指纹；builtin-renderers 维持缺席
-    check('C1 vendored 回植在场（dylib 16507104B Task496 dev261101/PROVENANCE）+ builtin-renderers 缺席',
+    check('C1 vendored 回植在场（dylib 18786176B Task498 dev261207/PROVENANCE）+ builtin-renderers 缺席',
           c1 and not (ROOT / 'Natives/resources/builtin-renderers').exists())
     check('C2 i18n（新键在场 + mg_demo 双消）',
           'ame475.repo.title' in zhcn and 'ame475.repo.title' in en
@@ -170,7 +170,7 @@ def main():
           and 'ame449.plugin.mg_demo_name' not in zhcn
           and 'ame449.plugin.mg_demo_name' not in en)
     check('C3 BuildTag Task477 进代',
-          'ame415_buildTag = @"Task496 · ' in tag)
+          'ame415_buildTag = @"Task498 · ' in tag)
 
     if fails:
         print(f'[FAIL] task475_selfcheck {len(fails)} 项:')
