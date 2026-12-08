@@ -143,10 +143,13 @@ def main():
     else:
         check("BUILTIN.zero-touch", True, "NOTE: local checkout absent — skipped (CI 侧有终局执法)")
 
-    # ⑤ part 1/2 补丁器在位
+    # ⑤ part 1/2 补丁器在位（r2：marker 存活机制执法）
     if GUARD.is_file():
         g = GUARD.read_text(encoding="utf-8")
         check("GUARD.marker", MARKER in g)
+        check("GUARD.r2.used-attr", "__attribute__((used)) static const char kPrismaSwizzleNullGuardMarker" in g)
+        check("GUARD.r2.volatile-pointer-sink", "static const char* const volatile prismaGuardSink" in g)
+        check("GUARD.r2.old-sink-retired", "static volatile const char* prismaGuardSink" not in g)
         try:
             re.compile(r"(?P<indent>[ \t]*)convertSwizzle\(\*(?P<expr>[^,]+?),[ \t]*swizzle[ \t]*\);")
             check("GUARD.call-site-regex", True)

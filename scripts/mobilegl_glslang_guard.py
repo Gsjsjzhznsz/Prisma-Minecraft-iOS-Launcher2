@@ -12,7 +12,10 @@ Task487 曾对 vendored 代做二进制 cbz 补丁（28490080 代 0x52c8bc / dev
 0x536AC4，每代重找偏移）——语义 = aggregate 为 null 时立即返回，留下空 swizzle
 交给下游编译/链接优雅失败。本代起守卫随源码进构建，等价语义落在调用点：
 null aggregate → 跳过 convertSwizzle（空 swizzle 同样软降级），冷路径挂 marker
-存活 sink（volatile 引用防 dead-strip，binary strings 可执法，热路径零开销）。
+存活 sink（r2 修：__attribute__((used)) 直保 marker + 真正的 volatile 指针
+sink——r1 版 `static volatile const char*` 只 volatile 所指对象，指针读取本身
+可被 -O2 消除 → marker 整链 dead-strip，首跑 strings 执法实锚缺席；本地 clang
+-O2 双样复现：旧式 0 命中 / 新式 1 命中），binary strings 可执法，热路径零开销。
 
 用法: python3 mobilegl_glslang_guard.py <path/to/GlslangToSpv.cpp>
 幂等：marker 在场即跳过；调用点漂移响亮失败（防静默漏补）。
@@ -24,9 +27,11 @@ from pathlib import Path
 MARKER = "prisma-glslang-swizzle-nullguard-rev4"
 
 MARKER_DECL = (
-    "// Prisma Task487-lineage guard marker: kept alive via the volatile sinks in\n"
-    "// the convertSwizzle call-site guards so binary strings can enforce presence.\n"
-    'static const char kPrismaSwizzleNullGuardMarker[] = "%s";\n\n' % MARKER
+    "// Prisma Task487-lineage guard marker: kept alive via __attribute__((used))\n"
+    "// plus the volatile-pointer sinks in the convertSwizzle call-site guards so\n"
+    "// binary strings can enforce presence (r2: bare volatile-pointee sink was\n"
+    "// dead-stripped at -O2; local clang -O2 A/B repro).\n"
+    '__attribute__((used)) static const char kPrismaSwizzleNullGuardMarker[] = "%s";\n\n' % MARKER
 )
 
 # 匹配整条语句：convertSwizzle(*<expr>, swizzle);（保留行首缩进组）
@@ -44,7 +49,7 @@ def patch_one(m):
         "{NL}{indent}}} else {{"
         "{NL}{indent}    // Prisma Task487-lineage guard: null aggregate soft-degrades to an"
         "{NL}{indent}    // empty swizzle (downstream compile/link failure), never SIGSEGV."
-        "{NL}{indent}    static volatile const char* prismaGuardSink = kPrismaSwizzleNullGuardMarker;"
+        "{NL}{indent}    static const char* const volatile prismaGuardSink = kPrismaSwizzleNullGuardMarker;"
         "{NL}{indent}    (void)prismaGuardSink;"
         "{NL}{indent}}}"
     ).format(NL="\n", indent=indent, expr=expr)
