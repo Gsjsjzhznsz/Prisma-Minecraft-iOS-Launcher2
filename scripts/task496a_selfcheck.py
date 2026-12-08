@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Task496-A 自检 —— 版本隔离开关持久化根修 + 默认开启（用户指令）
+Task496-A/Task499-A 自检 —— 版本隔离开关持久化根修 + 默认开启（用户指令）
 
-病历：versionIsolation 注册在 internal 子字典（真键路径 = internal.versionIsolation），
-Task473 读写两侧用顶层裸键 @"versionIsolation"：Getter 永远 miss（"could not find"）
-+ Setter 永远静默丢弃（Task334 "Setter 静默丢弃族" 同族）→ 手动开关从未落盘，
-重启恒回出厂值。修复 = 读写两侧换真键路径 + 注册默认 NO→YES。
+病历（两代）：versionIsolation 注册在 PLPreferences if(global) 块 general 字典
+（真键路径 = general.versionIsolation，默认 @YES）。第一代病灶（Task473）：
+读写两侧用顶层裸键 @"versionIsolation" —— Getter 永远 miss + Setter 静默丢弃
+（Task334 "Setter 静默丢弃族"）。第二代病灶（Task496）：误判注册在 internal
+子字典，把读写换到 internal.versionIsolation = 换到同样不存在的键，bug 原样
+保留（用户复诉"点开就被关闭"）。终修（Task499）：读写两侧统一
+general.versionIsolation + 设置侧回读校验（写被拒当场落日志）+ 默认 @YES。
 
 断言面：
-    A1 注册默认 = @YES + 病灶注记锚（PLPreferences.m）
-    A2 设置页 ame473 开关行读写换 internal.versionIsolation + 持久化日志锚
-    A3 ZL2GamePath globalIsolationDefault 读侧换真键路径
+    A1 注册默认 = @YES + Task499 纠偏注记锚（PLPreferences.m）
+    A2 设置页 ame473 开关行读写 general.versionIsolation + 回读校验日志锚
+    A3 ZL2GamePath globalIsolationDefault 读侧 general.versionIsolation
     A4 顶层裸键形态清零（getPrefBool/setPrefBool 直呼面）
     B1 括号平衡（三触面文件）
     B2 libMobileGL.dylib 代际哨兵（Task498 dev261207 前 8 位 = 5d3081fa）
@@ -47,21 +50,23 @@ def main():
 
     pp, sp, gp = rd(PP), rd(SP), rd(GP)
 
-    print('══ A 线：真键路径换代 + 默认开启 ══')
-    check('A1 注册默认 @YES + 病灶注记（internal 子字典键路径说明）',
+    print('══ A 线：真键路径换代（Task499 纠偏 general.）+ 默认开启 ══')
+    check('A1 注册默认 @YES + Task499 纠偏注记（真键路径 general. 实锚）',
           '"versionIsolation": @YES' in pp
-          and 'internal.versionIsolation' in pp
+          and 'Task499' in pp
+          and 'general.versionIsolation' in pp
           and 'Task496' in pp,
-          '注册默认或注记缺席')
+          '注册默认或纠偏注记缺席')
 
-    check('A2 设置页开关行读写真键路径 + 持久化日志锚',
-          'getPrefBool(@"internal.versionIsolation")' in sp
-          and 'setPrefBool(@"internal.versionIsolation", on)' in sp
-          and '[Task496-A] versionIsolation pref ->' in sp,
+    check('A2 设置页开关行读写真键路径 + 回读校验日志锚',
+          'getPrefBool(ame499_isoKey)' in sp
+          and 'setPrefBool(ame499_isoKey, on)' in sp
+          and 'general.versionIsolation' in sp
+          and '[Task499-A] versionIsolation pref ->' in sp,
           '开关行键路径或日志锚缺席')
 
     check('A3 globalIsolationDefault 读侧真键路径',
-          'return getPrefBool(@"internal.versionIsolation");' in gp,
+          'return getPrefBool(@"general.versionIsolation");' in gp,
           '读侧键路径未换代')
 
     bare = []

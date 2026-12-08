@@ -4612,22 +4612,20 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
         NSLog(@"[JavaLauncher] GRAPHICS_API is set to %@\n", graphicsApi);
 
         // Setup gameDir
-        // ★Task484（Task473 隔离切换退役）：FML 12 game locator 硬要求 gameDir
-        //   直接包含 versions/（x9rnO7v 定谳：隔离形态 gameDir=versions/<vid>
-        //   触发 versions/versions 嵌套 → game locator failed → exit(1)）。
-        //   启动 gameDir 恒为单一真实根（POJAV_HOME/minecraft）；版本级
-        //   自定义路径分支保留（用户显式配置），隔离切换分支退役。
+        // ★Task484 扁平单根基线 + ★Task499 影子根叠加（隔离消费链复活）：
+        //   基线 = 单一真实根（POJAV_HOME/minecraft，实例自定义路径分支保留）；
+        //   隔离激活（版本三态或全局档 general.versionIsolation 默认 YES）时
+        //   gameDirForProfile 已直接返回影子根 <root>/.prisma_isolated/<vid>/
+        //   （versions/libraries/assets 符号链接桥 = gameDir 直接含 versions/，
+        //   FML 12 game locator 口径满足，Task483 x9rnO7v "versions/versions
+        //   嵌套 → game locator failed" 死穴结构性消除；mods/saves/config 指向
+        //   versions/<vid>/<item> = 版本夹即 .minecraft——Task371 模组页扫描根
+        //   与本 gameDir 天然同源，版本目录 jar 不再搁浅，"模组明明有启动不见"
+        //   收口）。种子/建链/env 对齐见下方 Task499 块。
         {
             NSString *ame473_dir = [ZL2GamePath gameDirForProfile:nil];
             if (ame473_dir.length > 0) {
                 gameDir = ame473_dir;
-                NSString *ame473_sel = PLProfiles.current.selectedProfileName ?: @"";
-                id ame473_cand = PLProfiles.current.profiles[ame473_sel];
-                NSDictionary *ame473_prof = [ame473_cand isKindOfClass:[NSDictionary class]]
-                    ? ame473_cand : @{};
-                NSString *ame473_vid = [ame473_prof[@"lastVersionId"] isKindOfClass:[NSString class]]
-                    ? ame473_prof[@"lastVersionId"] : @"";
-                NSLog(@"[JavaLauncher] Task484: gameDir = %@ (flat-single-root vid=%@)", gameDir, ame473_vid);
             }
         }
 
@@ -4640,6 +4638,35 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
             NSString *ame287_vid = [launchTarget isKindOfClass:[NSDictionary class]]
                 ? launchTarget[@"id"] : @"";
             gameDir = ame287_configureForgeUriSafeRoot(ame287_vid, gameDir);
+        }
+
+        // ★Task499：隔离影子根落地（播种 → 建链 → env 对齐 → 日志锚）。置于
+        //   Task287 别名块之后（历史别名 env 复原先行，互不覆盖）、Task481
+        //   定位根发布之前（ame481 对影子根 gameDir 扫 versions/ 符号链接 →
+        //   命中真实根，AME_VERSION_ROOT 恒真实数据根）。env POJAV_GAME_DIR
+        //   同步影子根：Tools.java DIR_GAME_NEW 静态捕获于 JVM 类初始化（晚于
+        //   本 setenv），Ame353 对齐点语义延续——env 与 cwd/user.dir/gameDir
+        //   恒同源（Task428 判例 N+27 口径）；影子根内 versions/libraries/
+        //   assets 均为桥接链接，Java 侧 DIR_HOME_VERSION/ASSETS_PATH 全通。
+        {
+            NSString *ame499_vid = [launchTarget isKindOfClass:[NSDictionary class]]
+                ? launchTarget[@"id"] : @"";
+            if ([ZL2GamePath ame499_isolationActiveForVersion:ame499_vid]) {
+                NSString *ame499_root = [ZL2GamePath gameHome];
+                [ZL2GamePath ame499_seedIsolatedPayloadForVersion:ame499_vid root:ame499_root];
+                NSString *ame499_shadow = [ZL2GamePath ame499_prepareIsolatedShadowForVersion:ame499_vid
+                                                                                          root:ame499_root];
+                if (ame499_shadow.length > 0) {
+                    gameDir = ame499_shadow;
+                    setenv("POJAV_GAME_DIR", ame499_shadow.UTF8String, 1);
+                    NSLog(@"[JavaLauncher] Task499: gameDir = %@ (isolated-shadow vid=%@ root=%@)",
+                          gameDir, ame499_vid, ame499_root);
+                }
+            }
+            if (![ZL2GamePath ame499_isShadowPath:gameDir]) {
+                NSLog(@"[JavaLauncher] Task484: gameDir = %@ (flat-single-root vid=%@)",
+                      gameDir, ame499_vid);
+            }
         }
 
         // ★ Task481（Jfn4dbP 装机 latestlog 17:31:49.562 exit(1) 实锚根修）：

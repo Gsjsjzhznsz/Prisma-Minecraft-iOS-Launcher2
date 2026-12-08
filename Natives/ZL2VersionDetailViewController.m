@@ -85,6 +85,14 @@ static const CGFloat ZL2V13RailWidth = 160.0;          // 任务规格：左轨 
 static const CGFloat ZL2V13RailItemSize = 56.0;        // M3 NavigationRailItem 高
 static const CGFloat ZL2V13RailCapsuleSize = 32.0;     // 32pt 胶囊
 static const CGFloat ZL2V13AnimateDuration = 0.18;     // 全域动画时长（ZL2Shell 同款）
+static const CGFloat ZL2V13PageMaxWidth = 1120.0;      // ★Task499-C：页级包尥帽（宽屏居中）
+// ★Task499-C（iPad 自适应）：页面列包尥最大宽。旧口径三段几何全钉 view 边
+//   （头卡全宽细长条 + 左轨贴屏缘 + 内容列 720 帽悬空居中）→ iPad 横屏
+//   （~1180-1366pt）整页只剩中间一小列，两侧大留白 = 用户复诉“UI 自适应
+//   有问题”根因。修法 = 页级 UILayoutGuide 包尥（≤1120 居中），头卡/轨/内容
+//   全部锚到 guide：窄屏（iPhone）guide 撑满 = 行为零漂移；宽屏整页构图居中
+//   收拢，与 MD3 阅读容器同语义。宽度等式走 999 优先级（窄屏取满宽，宽屏
+//   取帽值），无需 viewWillTransitionToSize 手动重算（约束自适应旋转）。
 
 static UIImage *ZL2V13SystemImage(NSString *name, NSString *fallback) {
     UIImage *image = [UIImage systemImageNamed:name];
@@ -187,6 +195,8 @@ static UIImage *ZL2V13SystemImage(NSString *name, NSString *fallback) {
 @property (nonatomic, strong) UIStackView *railStack;
 @property (nonatomic, strong) NSMutableArray<ZL2VersionDetailNavItem *> *railItems;
 @property (nonatomic, strong) UIView *contentContainer;
+// ★Task499-C：页级宽度包尥 guide（≤1120 居中；头卡/轨/内容三段全锚此处）
+@property (nonatomic, strong) UILayoutGuide *pageGuide;
 
 // 状态
 @property (nonatomic, copy) NSString *ameV13_profileName;
@@ -244,6 +254,23 @@ static UIImage *ZL2V13SystemImage(NSString *name, NSString *fallback) {
                                              selector:@selector(ameV13_profileListReloaded:)
                                                  name:@"ReloadProfileList"
                                                object:nil];
+
+    // ★Task499-C：页级包尥 guide（宽屏居中收拢，窄屏撑满零漂移；
+    //   等式走 999 优先级，帽 1120 required，旋转自适应无需手动重算）
+    self.pageGuide = [[UILayoutGuide alloc] init];
+    self.pageGuide.identifier = @"ZL2V13PageWrap";
+    [self.view addLayoutGuide:self.pageGuide];
+    {
+        NSLayoutConstraint *ame499_fill = [self.pageGuide.widthAnchor
+            constraintEqualToAnchor:self.view.widthAnchor
+                           constant:-2 * ZL2V13PageMargin];
+        ame499_fill.priority = 999;
+        [NSLayoutConstraint activateConstraints:@[
+            [self.pageGuide.centerXAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.centerXAnchor],
+            [self.pageGuide.widthAnchor constraintLessThanOrEqualToConstant:ZL2V13PageMaxWidth],
+            ame499_fill,
+        ]];
+    }
 
     [self ameV13_buildHeaderCard];
     [self ameV13_buildBody];
@@ -348,8 +375,10 @@ static UIImage *ZL2V13SystemImage(NSString *name, NSString *fallback) {
 
     [NSLayoutConstraint activateConstraints:@[
         [_headerCard.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:8],
-        [_headerCard.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:ZL2V13PageMargin],
-        [_headerCard.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-ZL2V13PageMargin],
+        // ★Task499-C：头卡锚页级包尥 guide（宽屏不再拉成 1300pt+ 细长条，
+        //   完成钮不再钉在极右角；窄屏 guide 撑满 = 行为零漂移）
+        [_headerCard.leadingAnchor constraintEqualToAnchor:self.pageGuide.leadingAnchor],
+        [_headerCard.trailingAnchor constraintEqualToAnchor:self.pageGuide.trailingAnchor],
 
         [_iconBg.leadingAnchor constraintEqualToAnchor:_headerCard.leadingAnchor constant:14],
         [_iconBg.centerYAnchor constraintEqualToAnchor:_headerCard.centerYAnchor],
@@ -527,8 +556,9 @@ static UIImage *ZL2V13SystemImage(NSString *name, NSString *fallback) {
         // ★Task496-B：几何钉全部迁到 _railScroll（轨带 = 头卡底→安全区底），
         //   轨列在滚动内容坐标里铺满滚动区宽度（短内容不滚、长内容可滚，
         //   ZL2VersionPageBase 骨架同款口径）。
-        [_railScroll.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:ZL2V13PageMargin],
-        [_railScroll.trailingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:ZL2V13PageMargin + ZL2V13RailWidth],
+        // ★Task499-C：轨锚页级包尥 guide（宽屏不再贴屏缘，与头卡同列构图）
+        [_railScroll.leadingAnchor constraintEqualToAnchor:self.pageGuide.leadingAnchor],
+        [_railScroll.trailingAnchor constraintEqualToAnchor:self.pageGuide.leadingAnchor constant:ZL2V13RailWidth],
         [_railScroll.topAnchor constraintEqualToAnchor:_headerCard.bottomAnchor constant:12],
         [_railScroll.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.bottomAnchor constant:-8],
 
@@ -547,9 +577,11 @@ static UIImage *ZL2V13SystemImage(NSString *name, NSString *fallback) {
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
-        [_contentContainer.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:ZL2V13PageMargin + ZL2V13RailWidth + 4],
+        // ★Task499-C：内容锚页级包尥 guide（宽屏内容区随整页居中收拢，
+        //   子页 999 等式宽度收敛在 guide 宽度域内生效）
+        [_contentContainer.leadingAnchor constraintEqualToAnchor:self.pageGuide.leadingAnchor constant:ZL2V13RailWidth + 4],
         [_contentContainer.topAnchor constraintEqualToAnchor:_headerCard.bottomAnchor constant:12],
-        [_contentContainer.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-ZL2V13PageMargin],
+        [_contentContainer.trailingAnchor constraintEqualToAnchor:self.pageGuide.trailingAnchor],
         [_contentContainer.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor],
     ]];
 }

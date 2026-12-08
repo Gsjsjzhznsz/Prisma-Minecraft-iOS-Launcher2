@@ -13,7 +13,7 @@ Task473 门：ZL2（ZalithLauncher2 上游 b6310dd）版本隔离系统移植执
   A8 退役符号零残留（注释豁免）
   A9 三态持久化格式（configPath prisma/version.config + ENABLE/DISABLE/FOLLOW_GLOBAL 字符串键）
   A10 Task463 折叠面零污染（fold ≥ 41）
-  A11 BuildTag Task498 · 2026-12-08
+  A11 BuildTag Task499 · 2026-12-08
   A12 括号平衡
 selftest：负样本注入（启动链回退共享根直拼 / 整合包强制隔离摘除）必须翻红。
 """
@@ -115,8 +115,9 @@ check("A5 详情页三态行接线",
 # A6 全局档组+注册
 sp = read('Natives/ZL2SettingPages.m')
 pp = read('Natives/PLPreferences.m')
-check("A6 全局档组+versionIsolation注册（★Task496 换代：真键路径 internal. 前缀 + 默认 YES）",
-      'ame473_isoGroup' in sp and 'setPrefBool(@"internal.versionIsolation", on)' in sp
+check("A6 全局档组+versionIsolation注册（★Task499 换代纠偏：真键路径 general. 前缀 + 默认 YES）",
+      'ame473_isoGroup' in sp and 'setPrefBool(ame499_isoKey, on)' in sp
+      and 'general.versionIsolation' in sp
       and '"versionIsolation": @YES' in pp)
 
 # A7 绕过执法：resolver 体内禁 env 直拼（ResourcePack 回退豁免；ModService ame327/328/330 共享轴房务豁免）
@@ -154,7 +155,7 @@ check("A10 Task463 折叠面零污染（≥41）", fold >= 41, f"实测 {fold}")
 
 # A11 BuildTag
 tag = read('Natives/BuildTag.h')
-check("A11 BuildTag Task498 · 2026-12-08", 'ame415_buildTag = @"Task498 · 2026-12-08"' in tag)
+check("A11 BuildTag Task499 · 2026-12-08", 'ame415_buildTag = @"Task499 · 2026-12-08"' in tag)
 
 # A12 括号
 FILES = ['Natives/ZL2GamePath.h', 'Natives/ZL2GamePath.m', 'Natives/ModService.m',

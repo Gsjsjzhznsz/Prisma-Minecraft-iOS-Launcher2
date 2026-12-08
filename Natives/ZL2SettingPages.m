@@ -1025,14 +1025,26 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
     ame473_isoRow.title = localize(@"ame473.setpg.global_isolation", @"版本隔离");
     ame473_isoRow.subtitle = localize(@"ame473.setpg.global_isolation.detail",
         @"全局默认档：开启后每个版本使用独立游戏目录（mods/存档等存于版本文件夹）");
-    // ★Task496：读写换真键路径 internal.versionIsolation（注册在 internal
-    //   子字典——Task473 裸键版 Getter 永远 miss / Setter 永远静默丢弃 =
-    //   手动开关重启即回的持久化病灶；PLPreferences 注册处病灶注记互指）。
+    // ★Task499 纠偏：真键路径 = general.versionIsolation。注册物理位于
+    //   PLPreferences if(global) 块 general 字典（@"versionIsolation": @YES）——
+    //   Task496 误判注册在 internal 子字典，把读写换到 internal.versionIsolation
+    //   = 换到不存在的键：Setter 静默丢弃（写失败被吞）+ Getter 恒 NO，开关
+    //   从未落盘，任何重建（切设置轨/重进/重启）按"读不到=NO"回显 = 用户复诉
+    //   "点开就被关闭"。本轮读写两侧统一 general. 前缀（ZL2GamePath
+    //   globalIsolationDefault 同刀互指）；并补回读校验（Task494-r1 判例，
+    //   刘海屏开关同款正面教材）——写入被拒当场落日志，不再假报 persisted。
     //   默认值 @YES（用户钦定"版本隔离开关默认开启"）。
-    [ame473_isoRow ame_setOn:getPrefBool(@"internal.versionIsolation")];
+    NSString *ame499_isoKey = @"general.versionIsolation";
+    [ame473_isoRow ame_setOn:getPrefBool(ame499_isoKey)];
     ame473_isoRow.onToggle = ^(BOOL on) {
-        setPrefBool(@"internal.versionIsolation", on);
-        NSLog(@"[Task496-A] versionIsolation pref -> %d (persisted, dotted key)", on ? 1 : 0);
+        setPrefBool(ame499_isoKey, on);
+        id ame499_readback = getPrefObject(ame499_isoKey);
+        if ([ame499_readback boolValue] == on) {
+            NSLog(@"[Task499-A] versionIsolation pref -> %d (persisted, general. key, readback OK)", on ? 1 : 0);
+        } else {
+            NSLog(@"[Task499-A] versionIsolation write REJECTED (readback=%@) -- key unregistered?",
+                  ame499_readback);
+        }
         [[NSNotificationCenter defaultCenter] postNotificationName:@"ReloadProfileList" object:nil];
     };
     [ame473_isoGroup ame_addRow:ame473_isoRow];

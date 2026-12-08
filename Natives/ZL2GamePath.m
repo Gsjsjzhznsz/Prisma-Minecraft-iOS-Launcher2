@@ -1,8 +1,10 @@
 // ZL2GamePath.m —— ★Task473: ZL2 版本隔离系统移植（上游 b6310dd 同构）
+// ★Task499: 影子根隔离（symlink 桥）——隔离消费链复活（Task484 退役的反面收口）
 
 #import "ZL2GamePath.h"
 #import "PLProfiles.h"
 #import "LauncherPreferences.h"
+#include <sys/clonefile.h>   // ★Task499：同卷 APFS 克隆（COW 秒级零占用播种）
 
 @implementation ZL2GamePath
 
@@ -78,10 +80,15 @@
 }
 
 + (BOOL)globalIsolationDefault {
-    // ★Task496：读侧换真键路径 internal.versionIsolation（注册嵌套面，
-    //   Task473 裸键版恒 miss = 隔离判定恒 NO 的静默病灶；设置页开关行
-    //   同款修复互指；默认值 @YES 用户钦定"默认开启"）。
-    return getPrefBool(@"internal.versionIsolation");
+    // ★Task499 纠偏：真键路径 = general.versionIsolation。Task496 曾误判注册
+    //   在 internal 子字典并把读写换到 internal.versionIsolation——实锚：注册
+    //   物理位于 PLPreferences if(global) 块的 general 字典（@"versionIsolation":
+    //   @YES），internal 子字典只有 isolated/autolaunch_profile 等四键。dot 键
+    //   路径不存在的后果 = Setter 静默丢弃（PLPreferences "Setter 静默丢弃族"）
+    //   + Getter 恒 NO → 手动开关从未落盘、重启恒回出厂（用户复诉"点开就被
+    //   关闭"）。本轮读写三处（本函数 + 设置页开关行）统一换 general. 前缀。
+    //   默认值 @YES 用户钦定"默认开启"（注册处 Task496 注记延续）。
+    return getPrefBool(@"general.versionIsolation");
 }
 
 + (BOOL)isIsolationForVersion:(NSString *)vid {
@@ -144,7 +151,20 @@
         NSString *ame473_clean = [ame473_gd hasPrefix:@"./"] ? [ame473_gd substringFromIndex:2] : ame473_gd;
         return [[self gameHome] stringByAppendingPathComponent:ame473_clean];
     }
-    // ③ 主游戏根（共享根）
+    // ③ ★Task499：版本级隔离复活（影子根口径）——隔离开启（版本三态或全局档
+    //    默认 YES）且版本实体在盘时返回影子根 <root>/.prisma_isolated/<vid>/
+    //    （versions/libraries/assets 符号链接桥接主根 = gameDir 直接含
+    //    versions/，FML 12 game locator 硬要求满足，Task483 x9rnO7v
+    //    "game locator failed" 死穴结构性消除；mods/saves/config 等指向
+    //    versions/<vid>/<item> = 版本夹即 .minecraft，ZL2 上游语义）。
+    //    Task484 的「隔离切换退役」病灶（隔离 UI 开而启动链不消费 → 版本目录
+    //    jar 搁浅、模组页有启动无）由此复活消费链收口；此处只做幂等轻量建链，
+    //    播种（主根 payload → 版本目录克隆）在启动链（JavaLauncher Task499 块）。
+    //    实例自定义路径分支（②）优先级不变：用户显式配置 gameDir 时隔离不覆盖。
+    if ([self ame499_isolationActiveForVersion:ame473_vid]) {
+        return [self ame499_prepareIsolatedShadowForVersion:ame473_vid root:[self gameHome]];
+    }
+    // ④ 主游戏根（共享根）——Task484 扁平单根语义（非隔离版本行为零漂移）
     return [self gameHome];
 }
 
@@ -244,12 +264,192 @@
 }
 
 + (void)applyIsolationForModPackVersion:(NSString *)vid {
-    // ★Task484：整合包导入仍落 isolationType 配置（版本元数据，供版本页
-    //   展示），但启动链已不再消费（gameDirForVersion 恒主根）——payload
-    //   统一落单一真实根（POJAV_HOME/minecraft）。
+    // ★Task499：整合包导入强制隔离恢复全语义（isolationType=ENABLE 是消费键，
+    //   非元数据展示件——gameDirForProfile ③ 影子根分支消费；payload 落
+    //   versions/<vid>/ = 隔离写面，启动链播种/建链后版本夹即 .minecraft）。
     if (vid.length == 0) return;
     if ([self isolationTypeForVersion:vid] == ZL2IsolationEnable) return; // 幂等
     [self ame473_setIsolationType:ZL2IsolationEnable forVersion:vid];
+}
+
+#pragma mark - ★Task499 影子根隔离（symlink 桥）
+
+// payload 面（对齐 ModService ame474_payloadItems 家族 + ZL2 上游隔离语义）
+static NSArray<NSString *> *ame499_payloadDirs(void) {
+    static NSArray<NSString *> *ame499_dirs;
+    static dispatch_once_t ame499_once;
+    dispatch_once(&ame499_once, ^{
+        ame499_dirs = @[@"mods", @"saves", @"config", @"resourcepacks",
+                        @"shaderpacks", @"texturepacks", @"screenshots"];
+    });
+    return ame499_dirs;
+}
+
+static NSArray<NSString *> *ame499_payloadFiles(void) {
+    static NSArray<NSString *> *ame499_files;
+    static dispatch_once_t ame499_once;
+    dispatch_once(&ame499_once, ^{
+        ame499_files = @[@"options.txt", @"servers.dat"];
+    });
+    return ame499_files;
+}
+
+// 桥接三件（主根结构在 gameDir 下可见 = FML 12 game locator / Pojav Java 侧
+// DIR_HOME_VERSION = DIR_GAME_NEW+"/versions" 两口径同时满足；Task483
+// x9rnO7v "versions/versions 嵌套 → game locator failed → exit(1)" 死穴消除）
+static NSArray<NSString *> *ame499_bridgeDirs(void) {
+    static NSArray<NSString *> *ame499_bridge;
+    static dispatch_once_t ame499_once;
+    dispatch_once(&ame499_once, ^{
+        ame499_bridge = @[@"versions", @"libraries", @"assets"];
+    });
+    return ame499_bridge;
+}
+
+// 影子根内真实目录（每版本会话日志/崩清报告，不桥接不播种）
+static NSArray<NSString *> *ame499_localDirs(void) {
+    static NSArray<NSString *> *ame499_local;
+    static dispatch_once_t ame499_once;
+    dispatch_once(&ame499_once, ^{
+        ame499_local = @[@"logs", @"crash-reports"];
+    });
+    return ame499_local;
+}
+
+// 同卷 APFS clonefile（COW 秒级零占用）；EXDEV/ENOTSUP/EEXIST 回落 copyItemAtPath
+static BOOL ame499_cloneOrCopy(NSString *src, NSString *dst) {
+    const char *ame499_s = src.fileSystemRepresentation;
+    const char *ame499_d = dst.fileSystemRepresentation;
+    if (ame499_s && ame499_d && clonefile(ame499_s, ame499_d, 0) == 0) return YES;
+    return [[NSFileManager defaultManager] copyItemAtPath:src toPath:dst error:nil];
+}
+
+// 幂等符号链接：已就位零动；目标漂移摘链重建；真实文件/目录在位绝不摘除
+// （数据保护优先，Task493/P2-8 "真实目录绝不 remove" 判例同口径）
+static BOOL ame499_ensureSymlink(NSString *linkPath, NSString *target) {
+    NSFileManager *ame499_fm = [NSFileManager defaultManager];
+    NSDictionary *ame499_attrs = [ame499_fm attributesOfItemAtPath:linkPath error:nil];
+    if (ame499_attrs) {
+        if ([ame499_attrs fileType] != NSFileTypeSymbolicLink) return YES; // 真实数据在位
+        NSString *ame499_dst = [ame499_fm destinationOfSymbolicLinkAtPath:linkPath error:nil];
+        if ([ame499_dst isEqualToString:target]) return YES;               // 已就位
+        [ame499_fm removeItemAtPath:linkPath error:nil];                   // 漂移链接重建
+    }
+    return [ame499_fm createSymbolicLinkAtPath:linkPath withDestinationPath:target error:nil];
+}
+
+// 播种步（缺项才播，已存在绝不覆盖——用户搁浅 jar / 显式空目录均原地保形）
+// 返回实际播种数。clonefile 同卷秒级，故 UI/启动两路均可安全调用。
+static NSInteger ame499_seedStep(NSString *verDir, NSString *root) {
+    NSFileManager *ame499_fm = [NSFileManager defaultManager];
+    NSInteger ame499_seeded = 0;
+    for (NSString *ame499_item in ame499_payloadDirs()) {
+        NSString *ame499_verItem = [verDir stringByAppendingPathComponent:ame499_item];
+        if ([ame499_fm fileExistsAtPath:ame499_verItem]) continue;        // 已存在绝不覆盖
+        NSString *ame499_src = [root stringByAppendingPathComponent:ame499_item];
+        BOOL ame499_isDir = NO;
+        if (![ame499_fm fileExistsAtPath:ame499_src isDirectory:&ame499_isDir] || !ame499_isDir) continue;
+        if (ame499_cloneOrCopy(ame499_src, ame499_verItem)) ame499_seeded++;
+    }
+    for (NSString *ame499_item in ame499_payloadFiles()) {
+        NSString *ame499_verItem = [verDir stringByAppendingPathComponent:ame499_item];
+        if ([ame499_fm fileExistsAtPath:ame499_verItem]) continue;        // 已存在绝不覆盖
+        NSString *ame499_src = [root stringByAppendingPathComponent:ame499_item];
+        if (![ame499_fm fileExistsAtPath:ame499_src]) continue;
+        if (ame499_cloneOrCopy(ame499_src, ame499_verItem)) ame499_seeded++;
+    }
+    return ame499_seeded;
+}
+
++ (BOOL)ame499_isolationActiveForVersion:(NSString *)vid {
+    if (vid.length == 0 || [vid hasPrefix:@"latest-"]) return NO;
+    if ([vid rangeOfString:@"/"].location != NSNotFound) return NO;       // 路径穿透防御
+    NSFileManager *ame499_fm = [NSFileManager defaultManager];
+    NSString *ame499_verDir = [self versionPathForVersion:vid];
+    BOOL ame499_isDir = NO;
+    // 幽灵版本/未装版本不建影子（防 .prisma_isolated 垃圾目录累积）
+    if (![ame499_fm fileExistsAtPath:ame499_verDir isDirectory:&ame499_isDir] || !ame499_isDir) return NO;
+    return [self isIsolationForVersion:vid];
+}
+
++ (NSString *)ame499_isolatedShadowRootForVersion:(NSString *)vid root:(NSString *)root {
+    if (vid.length == 0 || root.length == 0) return root ?: @"";
+    return [[root stringByAppendingPathComponent:@".prisma_isolated"]
+        stringByAppendingPathComponent:vid];
+}
+
++ (NSString *)ame499_prepareIsolatedShadowForVersion:(NSString *)vid root:(NSString *)root {
+    if (vid.length == 0 || root.length == 0) return [self gameHome];
+    NSFileManager *ame499_fm = [NSFileManager defaultManager];
+    NSString *ame499_shadow = [self ame499_isolatedShadowRootForVersion:vid root:root];
+    BOOL ame499_fresh = ![ame499_fm fileExistsAtPath:ame499_shadow];
+    for (NSString *ame499_dir in @[
+            [root stringByAppendingPathComponent:@".prisma_isolated"], ame499_shadow]) {
+        if (![ame499_fm fileExistsAtPath:ame499_dir]) {
+            [ame499_fm createDirectoryAtPath:ame499_dir withIntermediateDirectories:YES
+                                  attributes:nil error:nil];
+        }
+    }
+    // ① 播种（缺项才播；已存在绝不覆盖；clonefile 同卷秒级）
+    NSString *ame499_verDir = [root stringByAppendingPathComponent:
+        [NSString stringWithFormat:@"versions/%@", vid]];
+    NSInteger ame499_seeded = ame499_seedStep(ame499_verDir, root);
+    // ② 桥接三件（目标先确保存在 = 悬空链接零容忍）
+    for (NSString *ame499_item in ame499_bridgeDirs()) {
+        NSString *ame499_target = [root stringByAppendingPathComponent:ame499_item];
+        BOOL ame499_isDir = NO;
+        if (![ame499_fm fileExistsAtPath:ame499_target isDirectory:&ame499_isDir]) {
+            [ame499_fm createDirectoryAtPath:ame499_target withIntermediateDirectories:YES
+                                  attributes:nil error:nil];
+        }
+        ame499_ensureSymlink([ame499_shadow stringByAppendingPathComponent:ame499_item],
+                             ame499_target);
+    }
+    // ③ 版本轴 payload（版本夹即 .minecraft；确保版本目录目标存在后建链）
+    for (NSString *ame499_item in ame499_payloadDirs()) {
+        NSString *ame499_verItem = [ame499_verDir stringByAppendingPathComponent:ame499_item];
+        BOOL ame499_isDir = NO;
+        if (![ame499_fm fileExistsAtPath:ame499_verItem isDirectory:&ame499_isDir] || !ame499_isDir) {
+            [ame499_fm createDirectoryAtPath:ame499_verItem withIntermediateDirectories:YES
+                                  attributes:nil error:nil];
+        }
+        ame499_ensureSymlink([ame499_shadow stringByAppendingPathComponent:ame499_item],
+                             ame499_verItem);
+    }
+    // ④ 本地真实目录（每版本会话日志/崩清报告）
+    for (NSString *ame499_item in ame499_localDirs()) {
+        NSString *ame499_local = [ame499_shadow stringByAppendingPathComponent:ame499_item];
+        if (![ame499_fm fileExistsAtPath:ame499_local]) {
+            [ame499_fm createDirectoryAtPath:ame499_local withIntermediateDirectories:YES
+                                  attributes:nil error:nil];
+        }
+    }
+    if (ame499_fresh) {
+        NSLog(@"[Task499] isolated shadow created: %@ (vid=%@, seeded=%ld)",
+              ame499_shadow, vid, (long)ame499_seeded);
+    } else if (ame499_seeded > 0) {
+        NSLog(@"[Task499] isolation seed: %ld payload item(s) -> versions/%@",
+              (long)ame499_seeded, vid);
+    }
+    return ame499_shadow;
+}
+
++ (void)ame499_seedIsolatedPayloadForVersion:(NSString *)vid root:(NSString *)root {
+    if (vid.length == 0 || root.length == 0) return;
+    NSString *ame499_verDir = [root stringByAppendingPathComponent:
+        [NSString stringWithFormat:@"versions/%@", vid]];
+    NSInteger ame499_seeded = ame499_seedStep(ame499_verDir, root);
+    if (ame499_seeded > 0) {
+        NSLog(@"[Task499] isolation seed: %ld payload item(s) -> versions/%@",
+              (long)ame499_seeded, vid);
+    }
+}
+
++ (BOOL)ame499_isShadowPath:(NSString *)path {
+    if (path.length == 0) return NO;
+    NSString *ame499_std = [path stringByStandardizingPath];
+    NSString *ame499_base = [[self gameHome] stringByAppendingPathComponent:@".prisma_isolated"];
+    return [ame499_std hasPrefix:ame499_std.length ? [ame499_base stringByAppendingString:@"/"] : ame499_base];
 }
 
 @end

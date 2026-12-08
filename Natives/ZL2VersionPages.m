@@ -120,7 +120,10 @@
 
 static const CGFloat ZL2V13CardPadding = 14.0;
 static const CGFloat ZL2V13CardSpacing = 12.0;
-static const CGFloat ZL2V13ContentMaxWidth = 720.0;
+// ★Task499-C：内容帽 720→860。容器页级包尥 guide（≤1120）后 iPad 横屏内容
+//   域 ≈940pt，旧帽 720 两侧各空 ~110pt 观感空旷；860 在 MD3 阅读舒适区内，
+//   iPhone（域 < 860）999 fill 等式主导 = 行为零漂移。
+static const CGFloat ZL2V13ContentMaxWidth = 860.0;
 
 static UIImage *ZL2V13SystemImage(NSString *name, NSString *fallback) {
     UIImage *image = [UIImage systemImageNamed:name];

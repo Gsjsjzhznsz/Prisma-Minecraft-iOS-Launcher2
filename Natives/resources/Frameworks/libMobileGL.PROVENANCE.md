@@ -191,3 +191,26 @@
   16507104→18786176，GIT@45ed759→GIT@7a04609）
 - 装机锚点: 首启日志 `[JavaLauncher] Task487: glslang guard generation reset --
   marker dylibSha=… vs active=5d3081fae448eff9`（守卫代际归属机制对新代自动复位）
+
+## Task499 · 2026-12-08 —— 版本隔离影子根复活 + 隔离开关真键纠偏（MobileGL 本体零动轮）
+
+- 本轮 libMobileGL.dylib 内置代零动：内置保持 **dev261207**
+  `5d3081fae448eff9…` / 18786176 B（Task498 代延续）；插件仓回滚通道
+  `mobilegl2611-dev261101.zip`（11 月代 `9eafd764c0becd0c…`）双仓字节零动；
+  MoltenVK/libc++ 伴侣对零动。
+- 本轮改动面（渲染器分发面零关）：
+  ① 隔离消费链复活（Task484 退役的反面收口）——影子根
+  `<root>/.prisma_isolated/<vid>/`（versions/libraries/assets 符号链接桥接主根
+  = FML 12 game locator 口径满足，versions/versions 嵌套死穴结构性消除；
+  mods/saves/config 指向 versions/<vid>/<item> = 版本夹即 .minecraft）；
+  ② 隔离开关真键纠偏：internal.versionIsolation → general.versionIsolation
+  （Task496 误判注册位置，读写两侧换到不存在键 = 开关从未落盘，用户复诉
+  "点开就被关闭"）+ 设置侧回读校验；③ 版本详情页页级包拢 guide（iPad
+  自适应）+ 主页版本详情死入口修复。
+- 门禁: task496a A1-A3 / task473 A6 重锚（general. 前缀 + 回读校验锚）；
+  BuildTag 代际清扫 27 文件 → Task499 · 2026-12-08；task498_selfcheck D1
+  PROVENANCE 代条目换代（本条目）。
+- 装机锚点: 隔离版本首启日志 `[Task499] isolated shadow created: …
+  (vid=…, seeded=N)` + `[JavaLauncher] Task499: gameDir = … (isolated-shadow
+  vid=… root=…)`；非隔离版本保持 `[JavaLauncher] Task484: gameDir = …
+  (flat-single-root vid=…)`（行为零漂移）。

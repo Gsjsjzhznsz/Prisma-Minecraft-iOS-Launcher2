@@ -796,14 +796,23 @@ static UIImage *ZL2ShellSystemImageSizedEx(NSString *name, NSString *fallback, C
 }
 
 // 7.0-UI-13：版本详情打开（userInfo[@"profile"] = 实例名；当前活动 nav 上 push）
+// ★Task499-C：主页死入口修复——主页（currentIndex<=0）不包 nav，ame_currentNav
+//   返回 nil 时旧实现静默 return，主页长按卡「打开版本详情」点了没反应（用户
+//   复诉"UI 自适应有问题"截图路径同款入口）。修法 = nav 缺席时以全屏模态呈现
+//   （ZL2VersionDetailViewController ameV13_finish 已兼容 pop/dismiss 双路）。
 - (void)ame_openVersionDetail:(NSNotification *)note {
     NSString *profile = [[note userInfo] objectForKey:@"profile"];
     if (![profile isKindOfClass:[NSString class]] || profile.length == 0) return;
-    UINavigationController *nav = [self ame_currentNav];
-    if (!nav) return;
     ZL2VersionDetailViewController *vc =
         [[ZL2VersionDetailViewController alloc] initWithProfileName:profile];
-    [nav pushViewController:vc animated:YES];
+    UINavigationController *nav = [self ame_currentNav];
+    if (nav) {
+        [nav pushViewController:vc animated:YES];
+        return;
+    }
+    UINavigationController *ame499_wrap = [[UINavigationController alloc] initWithRootViewController:vc];
+    ame499_wrap.modalPresentationStyle = UIModalPresentationFullScreen;
+    [self presentViewController:ame499_wrap animated:YES completion:nil];
 }
 
 - (void)ame_showAccount {

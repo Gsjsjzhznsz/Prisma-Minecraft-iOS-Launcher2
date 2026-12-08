@@ -54,6 +54,27 @@ typedef NS_ENUM(NSInteger, ZL2IsolationType) {
 /// ② 支）、校验链（PLProfiles ame353 绝对分支/祖先链命中）、注册表重写第五
 /// 判据（main.m）三处同源消费 = 校验与下发同一来源。
 + (NSString *)ame494_healLegacyGameDirPath:(NSString *)path;
+
+/// ★Task499：隔离激活判定（影子根口径）。三态折叠 = ENABLE / FOLLOW_GLOBAL∧全局档
+/// （general.versionIsolation，默认 YES 用户钦定）；仅当 versions/<vid>/ 实体在盘
+/// 才算激活（幽灵版本/未装版本不建影子，防垃圾目录累积）。
++ (BOOL)ame499_isolationActiveForVersion:(NSString *)vid;
+/// ★Task499：影子根路径（纯计算零副作用）：<root>/.prisma_isolated/<vid>/
++ (NSString *)ame499_isolatedShadowRootForVersion:(NSString *)vid root:(NSString *)root;
+/// ★Task499：幂等建链（轻量，UI/启动两路都可调）：影子根内
+///   versions / libraries / assets → 主根同名目录（符号链接桥——gameDir 直接
+///   含 versions/ 满足 FML 12 game locator 口径，Task483 x9rnO7v 死穴结构性消除）；
+///   mods/saves/config/resourcepacks/shaderpacks/texturepacks/screenshots →
+///   versions/<vid>/<item>（目标目录确保存在，悬空链接零容忍）；
+///   logs / crash-reports = 影子根内真实目录（每版本会话日志）。
+///   已存在的真实文件/目录绝不摘除；链接目标漂移才重建。返回影子根路径。
++ (NSString *)ame499_prepareIsolatedShadowForVersion:(NSString *)vid root:(NSString *)root;
+/// ★Task499：播种（仅启动链调用）：主根 payload 缺项克隆/拷贝进 versions/<vid>/
+///   （同卷 APFS clonefile 秒级零占用，回落 copyItemAtPath）；版本目录已存在的
+///   项绝不覆盖（用户搁浅 jar 原地保形——Task484 一次性上提门封后新落盘件不丢）。
++ (void)ame499_seedIsolatedPayloadForVersion:(NSString *)vid root:(NSString *)root;
+/// ★Task499：路径是否影子根形态（.prisma_isolated/ 段判定）
++ (BOOL)ame499_isShadowPath:(NSString *)path;
 @end
 
 NS_ASSUME_NONNULL_END
