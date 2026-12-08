@@ -94,7 +94,7 @@ def main():
     for sub in ('renderer-repo', 'plugin-repo'):
         d = json.loads((ROOT / sub / 'index.json').read_text())
         ids = [r['id'] for r in d['renderers']]
-        if ids != ['mobileglues', 'zink26']:
+        if ids != ['mobileglues', 'zink26', 'mobilegl2611']:
             idx_ok = False
             continue
         r = d['renderers'][0]
@@ -103,7 +103,7 @@ def main():
         if not (r['version'] == '2.0.22' and r['file'] == 'plugins/mobileglues-2.0.22.zip'
                 and r['sha256'] == sha and r['size'] == zp.stat().st_size):
             idx_ok = False
-    check('B2 双 index renderers = [mobileglues, zink26] 双条目 + 指纹实测对账（Task492 上架演进）',
+    check('B2 双 index renderers = [mobileglues, zink26, mobilegl2611] 三条目 + 指纹实测对账（Task492/498 上架演进）',
           idx_ok, 'index 未收敛或指纹脱节')
     # B3 ★Task490：MobileGL 显示名唯一承载面 = 内置 vendored 本体 + 内置 l10n
     #（A1 执法）+ 退役 id 集在服务层在片（防历史错名档复活）。
