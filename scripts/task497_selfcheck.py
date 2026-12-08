@@ -28,6 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WF = ROOT / ".github/workflows/mobilegl2612-build.yml"
 PUB = ROOT / "scripts/task497_mobilegl2612_ci_publish.py"
 GUARD = ROOT / "scripts/mobilegl_glslang_guard.py"
+APPLEQ = ROOT / "scripts/mobilegl_apple_definitions_qualify.py"
 
 MOBILEGL_PIN = "7a04609972a2886a55eab98e358f738dc37706ef"
 MARKER = "prisma-glslang-swizzle-nullguard-rev4"
@@ -54,6 +55,7 @@ def main():
         check("WF.build.MOBILEGL_IOS=ON", "MOBILEGL_IOS=ON" in wf)
         check("WF.build.DISAGGREGATED=OFF", "MOBILEGL_BUILD_DISAGGREGATED=OFF" in wf)
         check("WF.publish.ci-publish-script", "task497_mobilegl2612_ci_publish.py" in wf)
+        check("WF.patcher.apple-qualify-invoked", "mobilegl_apple_definitions_qualify.py" in wf)
         check("WF.trigger.push-paths", "scripts/mobilegl_glslang_guard.py" in wf and "mobilegl2612-build.yml" in wf)
         check("WF.runner.macos-26", "runs-on: macos-26" in wf)
         check("WF.oid.libMobileGL-dylib-name", "install_name_tool -id @rpath/libMobileGL.dylib" in wf)
@@ -152,6 +154,17 @@ def main():
             check("GUARD.call-site-regex", False)
     else:
         check("GUARD.exists", False, str(GUARD))
+
+    # ⑥ Task497-r1 Apple 分支限定名补丁器在位
+    if APPLEQ.is_file():
+        aq = APPLEQ.read_text(encoding="utf-8")
+        check("APPLEQ.patterns", "Vector<GLuint> names(maxCount > 0 ? static_cast<SizeT>(maxCount) : 0);" in aq
+              and "MobileGL::Vector<GLuint> names(maxCount > 0 ? static_cast<MobileGL::SizeT>(maxCount) : 0);" in aq
+              and "ArbHandle(names[static_cast<MobileGL::SizeT>(i)]);" in aq)
+        check("APPLEQ.idempotent", "already qualified" in aq)
+        check("APPLEQ.loud-drift", "上游源码漂移" in aq)
+    else:
+        check("APPLEQ.exists", False, str(APPLEQ))
 
     # ── 汇总 ──
     fails = [(n, d) for n, ok, d in _results if not ok]

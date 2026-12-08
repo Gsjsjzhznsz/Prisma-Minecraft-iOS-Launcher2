@@ -72,6 +72,13 @@ jobs:
           grep -q "prisma-glslang-swizzle-nullguard-rev4" "$MG/3rdparty/glslang/SPIRV/GlslangToSpv.cpp" \
             || { echo 'FATAL: guard marker missing after patch'; exit 1; }
 
+      - name: Qualify Apple-branch names in Exporting/Definitions.cpp (Task497-r1)
+        run: |
+          # 上游 7a046099 __APPLE__ 分支 Vector/SizeT 未限定名（首跑 clang 实锚 5 连错，
+          # 上游 macOS/iOS 无 CI 覆盖）；源码级限定名补丁器，幂等 + 漂移响亮失败
+          test -f scripts/mobilegl_apple_definitions_qualify.py || { echo 'FATAL: r1 patcher missing'; exit 1; }
+          python3 scripts/mobilegl_apple_definitions_qualify.py "$MG/MobileGL/MG_Impl/GLImpl/Exporting/Definitions.cpp"
+
       - name: Configure + build (Witch dep_mobilegl 配方 + DISAGGREGATED=OFF)
         run: |
           set -o pipefail
