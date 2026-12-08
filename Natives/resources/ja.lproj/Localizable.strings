@@ -4557,3 +4557,9 @@
 "ame494.repo.download_failed.schema" = "インストール検証に失敗しました：プラグインパッケージの構造が不正です（ErrBadSchema）。";
 "ame494.repo.download_failed.zip" = "展開に失敗しました：プラグインパッケージが破損しています（ErrReadZip）。";
 "ame494.repo.download_failed.disk" = "書き込みに失敗しました：ディスク容量が不足しているか、権限がありません。";
+
+// ★Task503：匿名信息收集（IndieFeedback 通道；默认开，欢迎页/设置页双关闭入口）
+"ame503.telemetry.title" = "匿名データ収集";
+"ame503.telemetry.detail" = "設定・環境・言語・クラッシュ記録を匿名で収集し、Prisma 2 の改善に役立てます。個人データは含まれません。デフォルトで有効 - 設定 → 一般 でいつでもオフにできます。";
+"ame503.telemetry.settings.detail" = "IndieFeedback を通じて設定・環境・言語・クラッシュ記録を匿名で収集し、Prisma 2 を改善します。ランダムな匿名 ID のみ - アカウント・ファイル・パスは含まれません。";
+"ame503.telemetry.group" = "プライバシーと診断";

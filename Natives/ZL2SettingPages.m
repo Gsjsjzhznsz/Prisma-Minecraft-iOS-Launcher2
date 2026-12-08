@@ -1053,6 +1053,35 @@ static NSUInteger ame432_paletteEchoIndex(NSInteger mode) {
                        key:@"isolation_task473"
          defaultCollapsed:NO];
 
+    // ── ★Task503：匿名信息收集（IndieFeedback 通道；默认开 = 用户钦定「欢迎
+    //    界面和设置要搞个关闭选项，但是默认开启」）——与欢迎⑥完成页开关读写
+    //    同键（general.telemetry_enabled，PLPreferences 注册默认 @YES）互为
+    //    镜像；运行时发送闸门在 AmeTelemetry ame503_isEnabled（发送前读键，
+    //    用户随时关 = 静默停发 + 离线队列清空）。回读校验 = Task494-r1 判例。
+    ZL2SettingCardGroup *ame503_telGroup = [[ZL2SettingCardGroup alloc] init];
+    ZL2SettingRowSwitch *ame503_telRow =
+        [[ZL2SettingRowSwitch alloc] initWithTitle:@"" subtitle:nil];
+    ame503_telRow.title = localize(@"ame503.telemetry.title", @"匿名数据收集");
+    ame503_telRow.subtitle = localize(@"ame503.telemetry.settings.detail",
+        @"通过 IndieFeedback 匿名收集设置项、环境、语言与崩溃记录，用于改进 Prisma 2。仅随机匿名 ID——不含账号、文件或路径。");
+    NSString *ame503_telKey = @"general.telemetry_enabled";
+    [ame503_telRow ame_setOn:getPrefBool(ame503_telKey)];
+    ame503_telRow.onToggle = ^(BOOL on) {
+        setPrefBool(ame503_telKey, on);
+        id ame503_readback = getPrefObject(ame503_telKey);
+        if ([ame503_readback boolValue] == on) {
+            NSLog(@"[Task503] telemetry pref -> %d (persisted, general. key, readback OK)", on ? 1 : 0);
+        } else {
+            NSLog(@"[Task503] telemetry pref write REJECTED (readback=%@) -- key unregistered?",
+                  ame503_readback);
+        }
+    };
+    [ame503_telGroup ame_addRow:ame503_telRow];
+    [self ame_addGroup:ame503_telGroup
+                     title:localize(@"ame503.telemetry.group", @"隐私与诊断")
+                       key:@"privacy_task503"
+         defaultCollapsed:NO];
+
 
     // ── ★ Task344 旧设置全量迁移：音频/兼容组（video+general 跨分区收拢）──
     ZL2SettingCardGroup *audioGroup = [[ZL2SettingCardGroup alloc] init];

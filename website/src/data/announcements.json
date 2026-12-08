@@ -1,6 +1,18 @@
 {
   "announcements": [
     {
+      "id": "v1-0-official-2026-12-09",
+      "title": "Prisma 2 1.0 正式版发布 —— 匿名数据收集上线（默认开启，可随时关闭）",
+      "date": "2026-12-09",
+      "summary": "Prisma 2 首个正式版：Iris 崩溃根修（irisbridge agent + MobileGL 12 月版）、UI 越界/遮挡/饿死三探针自愈网、版本隔离默认开启、新增匿名信息收集（设置/环境/语言/崩溃四面，欢迎页与设置页均可一键关闭）。",
+      "content": "## Prisma 2 1.0 正式版发布\n\nPrisma 2 迎来首个正式版。相比 Beta 收敛：\n\n- **Iris/渲染链根治**：内置 MobileGL 12 月版（dev261207）+ irisbridge agent（ASM 9.11.1，Java 25 类文件全支持）——NeoForge/Iris 整合包字体烘焙链 NoSuchMethodError 崩溃根修\n- **UI 三探针自愈网**：越界自动滚动包裹 + 遮挡取证探针 + 饿死取证探针 + 版本详情页头卡自适应 hug@996——「板块占满屏幕挡住另一板块」类病理全链收口\n- **版本隔离默认开启**：FCL 风格版本隔离真键 + 影子根播种（模组/存档/配置落版本目录）\n- **匿名信息收集（新增）**：通过 IndieFeedback 匿名收集设置项、运行环境、语言与崩溃记录，用于定位问题与改进方向。**默认开启；欢迎完成页与 设置 → 通用 → 隐私与诊断 均有一键关闭**。仅随机匿名 ID——不含账号、文件路径或任何个人数据\n- 渲染器仓库在线安装 MobileGlues 2.0.x / Zink 26.x\n\n## 匿名数据说明\n\n仅收集：随机匿名 ID + 设置开关档位 + 机型/系统/内存摘要 + 语言 + 崩溃分型摘要（信号类型/是否内存不足/归因渲染器）。不含账号、文件路径、用户名或任何个人数据；关闭开关立即停发并清空待发队列。\n\n---\n\n## Prisma 2 1.0 Official Release\n\nPrisma 2 reaches its first official version. Highlights since Beta:\n\n- **Iris/render chain root fixes**: built-in MobileGL December build (dev261207) + irisbridge agent (ASM 9.11.1, full Java 25 class-file support) — fixes the NeoForge/Iris font-baking NoSuchMethodError crash\n- **UI self-heal net with three probes**: overflow auto-scroll wrap + covered-scroll probe + starved-stack probe + version-detail header card hug@996 — the \"a panel fills the screen and blocks the other\" family is fully closed\n- **Version isolation on by default**: FCL-style per-version isolation with shadow-root seeding\n- **Anonymous data collection (new)**: anonymously collects settings, environment, language and crash records via IndieFeedback. **On by default; toggle it off on the welcome finish page or in Settings -> General -> Privacy & Diagnostics.** Random anonymous ID only - no account, no file paths, no personal data\n",
+      "priority": "normal",
+      "action_url": "",
+      "action_title": "",
+      "image_url": "",
+      "pin": true
+    },
+    {
       "id": "region-notice-and-download-speed-2026-10-20",
       "title": "服务地区声明：不对中国大陆地区用户开放 · 6.5.5 下载速度说明",
       "date": "2026-10-20",

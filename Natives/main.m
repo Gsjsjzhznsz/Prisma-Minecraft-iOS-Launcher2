@@ -4,6 +4,7 @@
 #import <sys/sysctl.h>
 #import <UIKit/UIKit.h>
 
+#import "AmeTelemetry.h"   // ★Task503：匿名信息收集 bootstrap（IndieFeedback 通道）
 #import "AppDelegate.h"
 #import "customcontrols/CustomControlsUtils.h"
 #import "HostManagerBridge.h"
@@ -1935,6 +1936,11 @@ int main(int argc, char *argv[]) {
     loadPreferences(NO);
     init_hookFunctions();
     init_hookUIKitConstructor();
+
+    // ★Task503：匿名信息收集一次性 bootstrap（loadPreferences 之后 = 偏好就绪；
+    //   内部异步 utility 队列：崩溃回填 ≤3 份/轮 → 会话 ping → 离线队列重发，
+    //   全 @try 吞咽永不阻塞启动链；用户关闭态 = 停发 + 队列清空）。
+    [AmeTelemetry ame503_bootstrap];
 
     debugLogEnabled = getPrefBool(@"general.debug_logging");
     NSLog(@"[Debugging] Debug log enabled: %@", debugLogEnabled ? @"YES" : @"NO");

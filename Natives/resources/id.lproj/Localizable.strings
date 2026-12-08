@@ -4465,3 +4465,9 @@
 "ame494.repo.download_failed.schema" = "Verifikasi pemasangan gagal: skema paket plugin tidak valid (ErrBadSchema).";
 "ame494.repo.download_failed.zip" = "Ekstraksi gagal: paket plugin rusak (ErrReadZip).";
 "ame494.repo.download_failed.disk" = "Penulisan gagal: ruang disk tidak cukup atau izin ditolak.";
+
+// ★Task503：匿名信息收集（IndieFeedback 通道；默认开，欢迎页/设置页双关闭入口）
+"ame503.telemetry.title" = "Pengumpulan Data Anonim";
+"ame503.telemetry.detail" = "Mengumpulkan pengaturan, lingkungan, bahasa, dan catatan crash secara anonim untuk meningkatkan Prisma 2. Tanpa data pribadi. Aktif secara bawaan - matikan kapan saja di Pengaturan → Umum.";
+"ame503.telemetry.settings.detail" = "Pengumpulan anonim pengaturan, lingkungan, bahasa, dan catatan crash melalui IndieFeedback untuk meningkatkan Prisma 2. Hanya ID anonim acak - tanpa akun, file, atau jalur.";
+"ame503.telemetry.group" = "Privasi & Diagnostik";

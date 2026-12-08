@@ -4469,3 +4469,9 @@
 "ame494.repo.download_failed.schema" = "설치 검증 실패: 플러그인 패키지 구조가 잘못되었습니다(ErrBadSchema).";
 "ame494.repo.download_failed.zip" = "압축 해제 실패: 플러그인 패키지가 손상되었습니다(ErrReadZip).";
 "ame494.repo.download_failed.disk" = "쓰기 실패: 디스크 공간이 부족하거나 권한이 거부되었습니다.";
+
+// ★Task503：匿名信息收集（IndieFeedback 通道；默认开，欢迎页/设置页双关闭入口）
+"ame503.telemetry.title" = "익명 데이터 수집";
+"ame503.telemetry.detail" = "설정, 환경, 언어 및 크래시 기록을 익명으로 수집하여 Prisma 2 개선에 활용합니다. 개인 데이터는 포함되지 않습니다. 기본적으로 켜져 있으며 설정 → 일반 에서 언제든지 끌 수 있습니다.";
+"ame503.telemetry.settings.detail" = "IndieFeedback을 통해 설정, 환경, 언어 및 크래시 기록을 익명으로 수집하여 Prisma 2를 개선합니다. 무작위 익명 ID만 사용 - 계정, 파일, 경로 없음.";
+"ame503.telemetry.group" = "개인정보 및 진단";

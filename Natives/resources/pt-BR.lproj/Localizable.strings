@@ -4493,3 +4493,9 @@
 "ame494.repo.download_failed.schema" = "Falha na verificação da instalação: esquema do pacote de plugin inválido (ErrBadSchema).";
 "ame494.repo.download_failed.zip" = "Falha na extração: pacote de plugin corrompido (ErrReadZip).";
 "ame494.repo.download_failed.disk" = "Falha na gravação: espaço em disco insuficiente ou permissão negada.";
+
+// ★Task503：匿名信息收集（IndieFeedback 通道；默认开，欢迎页/设置页双关闭入口）
+"ame503.telemetry.title" = "Coleta anônima de dados";
+"ame503.telemetry.detail" = "Coleta anonimamente configurações, ambiente, idioma e registros de travamentos para melhorar o Prisma 2. Sem dados pessoais. Ativado por padrão - desative quando quiser em Ajustes → Geral.";
+"ame503.telemetry.settings.detail" = "Coleta anônima via IndieFeedback de configurações, ambiente, idioma e registros de travamentos para melhorar o Prisma 2. Apenas ID anônima aleatória - sem conta, arquivos ou caminhos.";
+"ame503.telemetry.group" = "Privacidade e diagnóstico";

@@ -4713,3 +4713,9 @@
 "ame494.repo.download_failed.schema" = "Install verification failed: invalid plugin package schema (ErrBadSchema).";
 "ame494.repo.download_failed.zip" = "Extraction failed: corrupted plugin package (ErrReadZip).";
 "ame494.repo.download_failed.disk" = "Write failed: not enough disk space or permission denied.";
+
+// ★Task503：匿名信息收集（IndieFeedback 通道；默认开，欢迎页/设置页双关闭入口）
+"ame503.telemetry.title" = "Anonymous Data Collection";
+"ame503.telemetry.detail" = "Anonymously collects settings, environment, language and crash records to help improve Prisma 2. No personal data. On by default - turn off anytime in Settings -> General.";
+"ame503.telemetry.settings.detail" = "Anonymously collect settings, environment, language and crash records via IndieFeedback to improve Prisma 2. Random anonymous ID only - no account, no files, no paths.";
+"ame503.telemetry.group" = "Privacy & Diagnostics";

@@ -4471,3 +4471,9 @@
 "ame494.repo.download_failed.schema" = "Xác minh cài đặt thất bại: cấu trúc gói plugin không hợp lệ (ErrBadSchema).";
 "ame494.repo.download_failed.zip" = "Giải nén thất bại: gói plugin bị hỏng (ErrReadZip).";
 "ame494.repo.download_failed.disk" = "Ghi thất bại: không đủ dung lượng ổ đĩa hoặc quyền bị từ chối.";
+
+// ★Task503：匿名信息收集（IndieFeedback 通道；默认开，欢迎页/设置页双关闭入口）
+"ame503.telemetry.title" = "Thu thập dữ liệu ẩn danh";
+"ame503.telemetry.detail" = "Thu thập ẩn danh cài đặt, môi trường, ngôn ngữ và bản ghi sự cố để cải thiện Prisma 2. Không chứa dữ liệu cá nhân. Bật sẵn theo mặc định - có thể tắt bất kỳ lúc nào trong Cài đặt → Chung.";
+"ame503.telemetry.settings.detail" = "Thu thập ẩn danh cài đặt, môi trường, ngôn ngữ và bản ghi sự cố qua IndieFeedback để cải thiện Prisma 2. Chỉ dùng ID ẩn danh ngẫu nhiên - không có tài khoản, tệp hoặc đường dẫn.";
+"ame503.telemetry.group" = "Quyền riêng tư & Chẩn đoán";

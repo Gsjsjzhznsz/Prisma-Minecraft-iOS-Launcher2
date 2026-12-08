@@ -4463,3 +4463,9 @@
 "ame494.repo.download_failed.schema" = "Kurulum doğrulaması başarısız: geçersiz eklenti paketi şeması (ErrBadSchema).";
 "ame494.repo.download_failed.zip" = "Açma başarısız: bozuk eklenti paketi (ErrReadZip).";
 "ame494.repo.download_failed.disk" = "Yazma başarısız: yeterli disk alanı yok veya izin reddedildi.";
+
+// ★Task503：匿名信息收集（IndieFeedback 通道；默认开，欢迎页/设置页双关闭入口）
+"ame503.telemetry.title" = "Anonim Veri Toplama";
+"ame503.telemetry.detail" = "Prisma 2'yi geliştirmek için ayarları, ortamı, dili ve çökme kayıtlarını anonim olarak toplar. Kişisel veri içermez. Varsayılan olarak açıktır - Ayarlar → Genel bölümünden her zaman kapatılabilir.";
+"ame503.telemetry.settings.detail" = "Prisma 2'yi geliştirmek için IndieFeedback üzerinden ayar, ortam, dil ve çökme kayıtlarını anonim olarak toplar. Yalnızca rastgele anonim kimlik - hesap, dosya veya yol yok.";
+"ame503.telemetry.group" = "Gizlilik ve Teşhis";

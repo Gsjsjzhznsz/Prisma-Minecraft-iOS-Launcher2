@@ -4474,3 +4474,9 @@
 "ame494.repo.download_failed.schema" = "Verifica dell'installazione non riuscita: schema del pacchetto plugin non valido (ErrBadSchema).";
 "ame494.repo.download_failed.zip" = "Estrazione non riuscita: pacchetto plugin danneggiato (ErrReadZip).";
 "ame494.repo.download_failed.disk" = "Scrittura non riuscita: spazio su disco insufficiente o permesso negato.";
+
+// ★Task503：匿名信息收集（IndieFeedback 通道；默认开，欢迎页/设置页双关闭入口）
+"ame503.telemetry.title" = "Raccolta dati anonima";
+"ame503.telemetry.detail" = "Raccoglie in anonimo impostazioni, ambiente, lingua e registri di arresto anomalo per migliorare Prisma 2. Nessun dato personale. Attiva per impostazione predefinita - disattivabile in Impostazioni → Generali.";
+"ame503.telemetry.settings.detail" = "Raccolta anonima tramite IndieFeedback di impostazioni, ambiente, lingua e registri di arresto anomalo per migliorare Prisma 2. Solo ID anonimo casuale - senza account, file o percorsi.";
+"ame503.telemetry.group" = "Privacy e diagnostica";

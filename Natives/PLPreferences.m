@@ -472,6 +472,14 @@ NSString *const PREF_MOD_MIRROR = @"general.mod_mirror";
             //   行 + ZL2GamePath globalIsolationDefault），注册嵌套结构不动，
             //   默认 @YES 延续；设置侧已补回读校验（写被拒当场落日志）。
             @"versionIsolation": @YES,
+            // ★Task503：匿名信息收集总开关（IndieFeedback 通道；用户钦定「欢迎
+            //   界面和设置要搞个关闭选项，但是默认开启」）——默认 @YES，关闭入口
+            //   双面 = 欢迎⑥完成页开关（WelcomeViewController ame503 行）+
+            //   设置→通用→隐私与诊断组行（ZL2SettingPages ame503 行），两处读写
+            //   同键互为镜像。消费面：AmeTelemetry 启动 ping/崩溃回填发送前闸门
+            //   （ame503_isEnabled；未注册/读失败回落 YES）。Task428 家法：新键
+            //   必先注册（Setter 静默丢弃判例家族）。
+            @"telemetry_enabled": @YES,
             // ★Task429 主控合流（工位片段注册，防 Setter 静默丢弃族）：
             //   mirror_mode：下载镜像三态（int 0=自动大陆探测/1=官方/2=手动 BMCLAPI，
             //   默认 0=Task428 存量语义原样）。读侧 PLMirrorCenter +policyForType:

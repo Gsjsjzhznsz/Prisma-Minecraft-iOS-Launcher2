@@ -4710,3 +4710,9 @@
 "ame494.repo.download_failed.schema" = "安裝校驗失敗：外掛包結構不合法（ErrBadSchema）。";
 "ame494.repo.download_failed.zip" = "解壓縮失敗：外掛包損壞（ErrReadZip）。";
 "ame494.repo.download_failed.disk" = "寫入失敗：磁碟空間不足或權限受限。";
+
+// ★Task503：匿名信息收集（IndieFeedback 通道；默认开，欢迎页/设置页双关闭入口）
+"ame503.telemetry.title" = "匿名資料收集";
+"ame503.telemetry.detail" = "匿名收集設定偏好、執行環境、語言與當機紀錄，用於改進 Prisma 2。不含任何個人資料。預設開啟，可隨時在 設定 → 一般 中關閉。";
+"ame503.telemetry.settings.detail" = "透過 IndieFeedback 匿名收集設定項、環境、語言與當機紀錄，用於改進 Prisma 2。僅隨機匿名 ID——不含帳號、檔案或路徑。";
+"ame503.telemetry.group" = "隱私與診斷";

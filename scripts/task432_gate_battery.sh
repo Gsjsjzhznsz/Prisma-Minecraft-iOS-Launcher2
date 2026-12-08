@@ -340,6 +340,11 @@ run_py task501_self scripts/task501_selfcheck.py --selftest
 run_py task502     scripts/task502_selfcheck.py
 run_py task502_self scripts/task502_selfcheck.py --selftest
 
+# ★Task503 匿名信息收集系统（IndieFeedback 通道；默认开 + 欢迎页/设置页双关闭
+#   入口）+ i18n 终检 + 1.0 正式版发布链；电池 109→111
+run_py task503     scripts/task503_selfcheck.py
+run_py task503_self scripts/task503_selfcheck.py --selftest
+
 echo
 echo "════════ 电池总裁决 ════════"
 fails=0

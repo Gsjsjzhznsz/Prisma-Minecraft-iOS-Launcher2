@@ -4712,3 +4712,9 @@
 "ame494.repo.download_failed.schema" = "安装校验失败：插件包结构不合法（ErrBadSchema）。";
 "ame494.repo.download_failed.zip" = "解压失败：插件包损坏（ErrReadZip）。";
 "ame494.repo.download_failed.disk" = "写入失败：磁盘空间不足或权限受限。";
+
+// ★Task503：匿名信息收集（IndieFeedback 通道；默认开，欢迎页/设置页双关闭入口）
+"ame503.telemetry.title" = "匿名数据收集";
+"ame503.telemetry.detail" = "匿名收集设置偏好、运行环境、语言与崩溃记录，用于改进 Prisma 2。不含任何个人数据。默认开启，可随时在 设置 → 通用 中关闭。";
+"ame503.telemetry.settings.detail" = "通过 IndieFeedback 匿名收集设置项、环境、语言与崩溃记录，用于改进 Prisma 2。仅随机匿名 ID——不含账号、文件或路径。";
+"ame503.telemetry.group" = "隐私与诊断";

@@ -2170,6 +2170,40 @@ static const void *kAme260SiblingPathKey = &kAme260SiblingPathKey;
     ame218_sub.translatesAutoresizingMaskIntoConstraints = NO;
     [ame218_center addSubview:ame218_sub];
 
+    // ★Task503：匿名信息收集开关卡（用户钦定「欢迎界面和设置要搞个关闭选项，
+    //   但是默认开启」）——完成页内嵌开关行，读写 general.telemetry_enabled
+    //   （PLPreferences 注册默认 @YES = 首启即开），与设置→通用→隐私与诊断组
+    //   行互为镜像；运行时发送闸门在 AmeTelemetry（发送前读键），本轮切换
+    //   即时生效不补发不回发。
+    UIView *ame503_card = [[UIView alloc] init];
+    ame503_card.translatesAutoresizingMaskIntoConstraints = NO;
+    ame503_card.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.10];
+    ame503_card.layer.cornerRadius = 14;
+    [ame218_center addSubview:ame503_card];
+
+    UILabel *ame503_title = [[UILabel alloc] init];
+    ame503_title.text = localize(@"ame503.telemetry.title", @"匿名数据收集");
+    ame503_title.font = [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold];
+    ame503_title.textColor = [self ame224_directTextColor];
+    ame503_title.translatesAutoresizingMaskIntoConstraints = NO;
+    [ame503_card addSubview:ame503_title];
+
+    UILabel *ame503_detail = [[UILabel alloc] init];
+    ame503_detail.text = localize(@"ame503.telemetry.detail",
+        @"匿名收集设置偏好、运行环境、语言与崩溃记录，用于改进 Prisma 2。不含任何个人数据。默认开启，可随时在 设置 → 通用 中关闭。");
+    ame503_detail.font = [UIFont systemFontOfSize:12 weight:UIFontWeightRegular];
+    ame503_detail.textColor = [self ame224_directSecondaryColor];
+    ame503_detail.numberOfLines = 0;
+    ame503_detail.translatesAutoresizingMaskIntoConstraints = NO;
+    [ame503_card addSubview:ame503_detail];
+
+    UISwitch *ame503_sw = [[UISwitch alloc] init];
+    ame503_sw.on = getPrefBool(@"general.telemetry_enabled");   // 注册默认 @YES = 首启即开
+    ame503_sw.translatesAutoresizingMaskIntoConstraints = NO;
+    [ame503_card addSubview:ame503_sw];
+    [ame503_sw addTarget:self action:@selector(ame503_telemetryToggled:)
+             forControlEvents:UIControlEventValueChanged];
+
     [NSLayoutConstraint activateConstraints:@[
         [ame218_center.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
         [ame218_center.centerYAnchor constraintEqualToAnchor:container.centerYAnchor],
@@ -2191,7 +2225,22 @@ static const void *kAme260SiblingPathKey = &kAme260SiblingPathKey;
         [ame218_sub.topAnchor constraintEqualToAnchor:ame218_title.bottomAnchor constant:12],
         [ame218_sub.leadingAnchor constraintEqualToAnchor:ame218_center.leadingAnchor constant:16],
         [ame218_sub.trailingAnchor constraintEqualToAnchor:ame218_center.trailingAnchor constant:-16],
-        [ame218_sub.bottomAnchor constraintEqualToAnchor:ame218_center.bottomAnchor],
+        [ame218_sub.bottomAnchor constraintLessThanOrEqualToAnchor:ame503_card.topAnchor constant:-16],
+
+        [ame503_card.centerXAnchor constraintEqualToAnchor:ame218_center.centerXAnchor],
+        [ame503_card.widthAnchor constraintLessThanOrEqualToConstant:420],
+        [ame503_card.leadingAnchor constraintGreaterThanOrEqualToAnchor:ame218_center.leadingAnchor constant:24],
+        [ame503_card.topAnchor constraintEqualToAnchor:ame218_sub.bottomAnchor constant:16],
+        [ame503_title.topAnchor constraintEqualToAnchor:ame503_card.topAnchor constant:12],
+        [ame503_title.leadingAnchor constraintEqualToAnchor:ame503_card.leadingAnchor constant:16],
+        [ame503_title.trailingAnchor constraintLessThanOrEqualToAnchor:ame503_sw.leadingAnchor constant:-12],
+        [ame503_sw.centerYAnchor constraintEqualToAnchor:ame503_card.centerYAnchor],
+        [ame503_sw.trailingAnchor constraintEqualToAnchor:ame503_card.trailingAnchor constant:-16],
+        [ame503_detail.topAnchor constraintEqualToAnchor:ame503_title.bottomAnchor constant:6],
+        [ame503_detail.leadingAnchor constraintEqualToAnchor:ame503_card.leadingAnchor constant:16],
+        [ame503_detail.trailingAnchor constraintEqualToAnchor:ame503_sw.leadingAnchor constant:-12],
+        [ame503_detail.bottomAnchor constraintEqualToAnchor:ame503_card.bottomAnchor constant:-12],
+        [ame503_card.bottomAnchor constraintEqualToAnchor:ame218_center.bottomAnchor],
     ]];
 
     // 大号对勾弹簧入场 + 礼花
@@ -2209,6 +2258,20 @@ static const void *kAme260SiblingPathKey = &kAme260SiblingPathKey;
         ame218_title.alpha = 1; ame218_sub.alpha = 1;
     } completion:nil];
     [self ame218_fireConfettiBurst];
+}
+
+/// ★Task503：欢迎页匿名收集开关落键（live persist；发送闸门在 AmeTelemetry
+/// 运行时读键，本轮切换即时生效——不补发/不回发）。回读校验 = Task494-r1
+/// 判例（写被拒当场落日志，不再假报 persisted）。
+- (void)ame503_telemetryToggled:(UISwitch *)sw {
+    setPrefBool(@"general.telemetry_enabled", sw.isOn);
+    id ame503_readback = getPrefObject(@"general.telemetry_enabled");
+    if ([ame503_readback boolValue] == sw.isOn) {
+        NSLog(@"[Task503] welcome telemetry toggle -> %d (persisted, readback OK)", sw.isOn ? 1 : 0);
+    } else {
+        NSLog(@"[Task503] welcome telemetry toggle write REJECTED (readback=%@) -- key unregistered?",
+              ame503_readback);
+    }
 }
 
 /// 完成页礼花（一次性迸发后清除）。

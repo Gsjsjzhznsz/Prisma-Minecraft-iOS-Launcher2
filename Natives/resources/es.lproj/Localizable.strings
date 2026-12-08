@@ -4476,3 +4476,9 @@
 "ame494.repo.download_failed.schema" = "Fallo en la verificación de la instalación: esquema del paquete de complemento no válido (ErrBadSchema).";
 "ame494.repo.download_failed.zip" = "Fallo al extraer: paquete de complemento dañado (ErrReadZip).";
 "ame494.repo.download_failed.disk" = "Fallo al escribir: espacio en disco insuficiente o permiso denegado.";
+
+// ★Task503：匿名信息收集（IndieFeedback 通道；默认开，欢迎页/设置页双关闭入口）
+"ame503.telemetry.title" = "Recopilación anónima de datos";
+"ame503.telemetry.detail" = "Recopila de forma anónima ajustes, entorno, idioma y registros de fallos para mejorar Prisma 2. Sin datos personales. Activada por defecto - se puede desactivar en Ajustes → General.";
+"ame503.telemetry.settings.detail" = "Recopilación anónima mediante IndieFeedback de ajustes, entorno, idioma y registros de fallos para mejorar Prisma 2. Solo ID anónima aleatoria - sin cuentas, archivos ni rutas.";
+"ame503.telemetry.group" = "Privacidad y diagnóstico";
