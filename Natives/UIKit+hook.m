@@ -97,10 +97,18 @@ void init_hookUIKitConstructor(void) {
 
     // ★ Task500-B（用户钦定："全局只要有 UI 超出边界都可以上下滑动"）：
     //   全局越界自愈网 —— viewDidLayoutSubviews 交换点（Task237 present /
-    //   Task275 dismiss 同址判例）：ZL2 页面族在「内容超出可视高度 + 无高
-    //   覆盖滚动容器」时自动包一层竖向 UIScrollView（幂等一次性）；已自滚
-    //   页面只落 sighting 取证日志不触碰。实现与本文件尾部
-    //   UIViewController(Ame500OverflowNet) 分类配对。
+    //   Task275 dismiss 同址判例）：页面族在「内容超出可视高度」时自动包一层
+    //   竖向 UIScrollView（幂等一次性）；自滚块/已自滚页面落 sighting 取证
+    //   日志不触碰。实现与本文件尾部 UIViewController(Ame500OverflowNet) 分类配对。
+    // ★ Task501-B 口径升级（Seg1BMv 复诊轮）：
+    //   ① 包裹判据精化：原「高覆盖滚动容器 ≥70% 页高」整页一刀切 → 逐越界
+    //      子视图自滚判定（ame500_childSelfScrolls）：越界块子树内含 ≥60% 自高
+    //      且 ≥120pt 的滚动容器 = 自滚可达不动；存在任何不自滚的越界块才 wrap。
+    //   ② 遮挡探针（log-only）：用户病历「上板块占满屏幕挡住下板块」= 兄弟
+    //      重叠而非越界，原口径零感知 → descendant 滚动容器被 z 序更晚兄弟
+    //      子树遮盖 ≥60% 时 covered-scroll sighting（页类名 + 双方几何）。
+    //   ③ 页面族放宽：ZL2 前缀 → ZL2/PL 双前缀（钦定口径是"全局"；PL 家族
+    //      进度页/旧页同吃，自滚判定 + 幂等 + 异常吞咽三保险不反噬）。
     {
         Method ame500_orig = class_getInstanceMethod([UIViewController class],
                                                       @selector(viewDidLayoutSubviews));
@@ -108,7 +116,7 @@ void init_hookUIKitConstructor(void) {
                                                       @selector(ame500_hook_viewDidLayoutSubviews));
         if (ame500_orig != NULL && ame500_hook != NULL) {
             method_exchangeImplementations(ame500_orig, ame500_hook);
-            NSLog(@"[Task500-B] global overflow self-heal net installed (ZL2 pages: static-page vertical wrap fallback + partial-scroll sighting log)");
+            NSLog(@"[Task500-B] global overflow self-heal net installed (ZL2/PL pages: per-child overflow wrap fallback + covered-scroll probe, Task501-B)");
         } else {
             NSLog(@"[Task500-B] overflow self-heal net SKIPPED (base selector missing -- unexpected)");
         }
@@ -323,23 +331,29 @@ UIViewController* currentVC() {
 #pragma mark - ★Task500-B：全局越界自愈网（vertical wrap fallback）
 
 // 用户钦定："我们能不能全局只要有UI超出边界都可以上下滑动"。
-// 设计（与 Task495/496 逐页手术互补的最后一道兜底网）：
-//   - 触发口径：ZL2 页面族 + view.window 在场 + 直接子视图几何相对
+// 设计（与 Task495/496 逐页手术互补的最后一道兜底网；★Task501-B 口径升级）：
+//   - 触发口径：ZL2/PL 页面族 + view.window 在场 + 直接子视图几何相对
 //     self.view.bounds 竖向越界 > 24pt（连续两轮布局确认，防转场/瞬时态
-//     误判）+ 页面内不存在「高覆盖滚动容器」（≥70% 页高，即页面自身
-//     没有承载滚动的手段）。
+//     误判）+ 逐越界子视图自滚判定：越界块自身子树内含 ≥60% 自高（且
+//     ≥120pt）的滚动容器 = 自滚可达不动；存在任何不自滚的越界块才整页
+//     wrap（越界块获得滚动宿主，自滚块随迁 child/child 约束保形）。
 //   - 动作：把直接子视图整体迁入新建 UIScrollView 的 content 并按快照
 //     重建 root 级约束（root/根 guide → contentLayoutGuide，child →
 //     content，child-child 保持原属性/关系/倍率/常量）；幂等（associated
 //     object 一次性标记，包过不再碰）；滚动宿主钉 safeArea 四边。
-//   - 已自滚页面（含列表/网格/骨架 scrollView 族）只落一次 sighting 取证
-//     日志（"哪页还在越界"的官方台账），结构手术留给逐页轮次。
+//   - 遮挡探针（log-only）：descendant 滚动容器（≥120pt）被 z 序更晚的
+//     兄弟子树遮盖 ≥60% = 「上板块挡住下板块」病历形态 → covered-scroll
+//     sighting（页类名 + 双方几何 + 遮盖率）一次取证；wrap 不解遮挡
+//     （重叠约束迁入 content 依旧重叠），结构修复留逐页轮次。
+//   - 已自滚页面（全部越界块自滚）落一次 sighting 取证日志（逐块类名 +
+//     frame + 自滚判定 = "哪页哪块不可达"的官方台账）。
 //   - 门控代价：未触发页每轮布局仅付 isViewLoaded/window/缓存类查/直接
 //     子视图 frame 求和（O(直接子视图数)）；递归滚动容器扫描只在越界时
-//     才发生。SurfaceViewController/系统 VC 等非 ZL2 类零触碰。
+//     才发生。系统 VC 等非 ZL2/PL 类零触碰。
 static void *kAme500WrappedKey = &kAme500WrappedKey;
 static void *kAme500ArmedKey = &kAme500ArmedKey;
 static NSMutableSet<NSString *> *ame500_sightedClasses = nil;
+static NSMutableSet<NSString *> *ame500_coverSighted = nil;
 // ★Task500-r1：Class 作键不能挂轻量泛型（CI smoke 语法腿实锤：
 //   "type argument '__unsafe_unretained Class *' is neither an Objective-C
 //   object nor a block type"）——退回裸容器，键值纪律由注释与本门执法。
@@ -350,10 +364,11 @@ static BOOL ame500_classEligible(UIViewController *vc) {
     NSNumber *cached = ame500_classEligibility[cls];
     if (cached != nil) return cached.boolValue;
     BOOL eligible = NO;
-    // 仅自家 ZL2 页面族；页面自身就是滚动容器（UITable/Collection 直挂）
-    // 的一律不算（自滚语义已存在）
+    // ★Task501-B：页面族放宽 ZL2 → ZL2/PL（钦定口径"全局"）；页面自身就是
+    // 滚动容器（UITable/Collection 直挂）的一律不算（自滚语义已存在）
     NSString *name = NSStringFromClass(cls);
-    if ([name hasPrefix:@"ZL2"] && ![vc.view isKindOfClass:[UIScrollView class]]) {
+    if (([name hasPrefix:@"ZL2"] || [name hasPrefix:@"PL"])
+            && ![vc.view isKindOfClass:[UIScrollView class]]) {
         eligible = YES;
     }
     if (ame500_classEligibility == nil) ame500_classEligibility = [NSMutableDictionary dictionary];
@@ -361,16 +376,18 @@ static BOOL ame500_classEligible(UIViewController *vc) {
     return eligible;
 }
 
-static BOOL ame500_hasTallDescendantScroll(UIView *root) {
-    CGFloat threshold = root.bounds.size.height * 0.7;
-    if (threshold <= 0) return NO;
-    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithArray:root.subviews];
+// ★Task501-B ①逐块自滚判定：child 子树内存在「高度 ≥ 60% child 自高且
+// ≥120pt」的滚动容器 = 该块自身有承载滚动的手段（内容可达），不动。
+static BOOL ame500_childSelfScrolls(UIView *child) {
+    CGFloat need = child.frame.size.height * 0.6;
+    if (need < 120.0) need = 120.0;
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithArray:child.subviews];
     while (queue.count > 0) {
         UIView *v = queue.firstObject;
         [queue removeObjectAtIndex:0];
         if ([v isKindOfClass:[UIScrollView class]]
                 && v.frame.size.height > 0
-                && v.frame.size.height >= threshold) {
+                && v.frame.size.height >= need) {
             return YES;
         }
         [queue addObjectsFromArray:v.subviews];
@@ -470,6 +487,60 @@ static void ame500_wrapIntoVerticalScroll(UIViewController *vc, CGFloat overflow
           (unsigned long)snapshot.count, overflow);
 }
 
+// ★Task501-B ②遮挡探针（log-only）：descendant 滚动容器（≥120pt、可见）
+// 被 z 序更晚的兄弟子树遮盖 ≥60% = 用户病历「上板块没自适应占满屏幕挡住
+// 下板块」形态 —— 兄弟重叠不产生越界，原口径零感知；wrap 不解遮挡（重叠
+// 约束迁入 content 依旧重叠），故只落 covered-scroll sighting 取证
+// （页类名 + 滚动容器几何 + 遮盖者几何 + 遮盖率），结构修复留逐页轮次。
+// 每页类一次；命中过即静默，BFS + convertRect 代价只在未取证页付。
+static void ame500_coverProbe(UIViewController *vc, UIView *root) {
+    NSString *pageName = NSStringFromClass([vc class]);
+    if (ame500_coverSighted != nil && [ame500_coverSighted containsObject:pageName]) return;
+    // 收集可见 descendant 滚动容器（BFS）
+    NSMutableArray<UIView *> *scrolls = [NSMutableArray array];
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithArray:root.subviews];
+    while (queue.count > 0) {
+        UIView *v = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+        if ([v isKindOfClass:[UIScrollView class]] && !v.hidden && v.alpha > 0.01
+                && v.frame.size.height >= 120.0) {
+            [scrolls addObject:v];
+        }
+        [queue addObjectsFromArray:v.subviews];
+    }
+    if (scrolls.count == 0) return;
+    NSArray<UIView *> *subs = root.subviews;
+    for (UIView *sc in scrolls) {
+        CGRect sr = [sc convertRect:sc.bounds toView:root];
+        if (sr.size.height < 120.0 || sr.size.width <= 0) continue;
+        // sc 所在的直接子分支（root.subviews 索引 = z 序）
+        UIView *branch = sc;
+        while (branch.superview != nil && branch.superview != root) branch = branch.superview;
+        NSUInteger brIdx = [subs indexOfObject:branch];
+        if (brIdx == NSNotFound) continue;
+        for (UIView *sib in subs) {
+            NSUInteger sibIdx = [subs indexOfObject:sib];
+            if (sibIdx == NSNotFound || sibIdx <= brIdx) continue;   // 只认更晚（更高层）兄弟
+            if (sib.hidden || sib.alpha <= 0.01) continue;
+            // 同一子树（sc 在 sib 子树内）= 包含关系非遮挡
+            UIView *a = sc;
+            BOOL sameTree = NO;
+            while (a != nil) { if (a == sib) { sameTree = YES; break; } a = a.superview; }
+            if (sameTree) continue;
+            CGRect inter = CGRectIntersection(sr, sib.frame);
+            CGFloat selfArea = sr.size.width * sr.size.height;
+            CGFloat cov = (selfArea > 0) ? (inter.size.width * inter.size.height) / selfArea : 0;
+            if (cov < 0.6) continue;
+            if (ame500_coverSighted == nil) ame500_coverSighted = [NSMutableSet set];
+            [ame500_coverSighted addObject:pageName];
+            NSLog(@"[Task501-B] covered-scroll sighted: %@ scroll=(y=%.0f h=%.0f w=%.0f) covered %.0f%% by sibling %@=(y=%.0f h=%.0f) -- lower block unreachable, per-page surgery needed",
+                  pageName, sr.origin.y, sr.size.height, sr.size.width, cov * 100.0,
+                  NSStringFromClass([sib class]), sib.frame.origin.y, sib.frame.size.height);
+            return;
+        }
+    }
+}
+
 static void ame500_layoutCheck(UIViewController *vc) {
     if (!vc.isViewLoaded) return;
     UIView *root = vc.view;
@@ -479,14 +550,20 @@ static void ame500_layoutCheck(UIViewController *vc) {
     if (objc_getAssociatedObject(vc, &kAme500WrappedKey) != nil) return;
     if (!ame500_classEligible(vc)) return;
 
+    // ★Task501-B ②遮挡探针（log-only，覆盖「上板块挡住下板块」零越界形态）
+    ame500_coverProbe(vc, root);
+
+    // ★Task501-B ①逐越界子视图判定（原整页一刀切口径退役）
+    NSMutableArray<UIView *> *overflowing = [NSMutableArray array];
     CGFloat overflow = 0;
     for (UIView *sub in root.subviews) {
         CGFloat below = (sub.frame.origin.y + sub.frame.size.height) - h;
         CGFloat above = -sub.frame.origin.y;
         if (below > overflow) overflow = below;
         if (above > overflow) overflow = above;
+        if (below > 24 || above > 24) [overflowing addObject:sub];
     }
-    if (overflow <= 24) {
+    if (overflowing.count == 0) {
         objc_setAssociatedObject(vc, &kAme500ArmedKey, @0, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }
@@ -496,13 +573,23 @@ static void ame500_layoutCheck(UIViewController *vc) {
         objc_setAssociatedObject(vc, &kAme500ArmedKey, @(armed + 1), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }
-    if (ame500_hasTallDescendantScroll(root)) {
+    // 逐块自滚判定 + 逐块取证（类名 + frame + 自滚判定 = 哪页哪块不可达的官方台账）
+    BOOL allSelfScroll = YES;
+    NSMutableString *detail = [NSMutableString string];
+    for (UIView *sub in overflowing) {
+        BOOL selfScroll = ame500_childSelfScrolls(sub);
+        if (!selfScroll) allSelfScroll = NO;
+        [detail appendFormat:@"%@(y=%.0f h=%.0f ov=%@) ", NSStringFromClass([sub class]),
+              sub.frame.origin.y, sub.frame.size.height,
+              selfScroll ? @"self-scroll" : @"NO-scroll"];
+    }
+    if (allSelfScroll) {
         if (ame500_sightedClasses == nil) ame500_sightedClasses = [NSMutableSet set];
         NSString *name = NSStringFromClass([vc class]);
         if (![ame500_sightedClasses containsObject:name]) {
             [ame500_sightedClasses addObject:name];
-            NSLog(@"[Task500-B] overflow sighted (partial-scroll page, net skipped): %@ overflow=%.0fpt -- page owns a tall scroll container; structural fix needed if content unreachable",
-                  name, overflow);
+            NSLog(@"[Task500-B] overflow sighted (self-scrolling children only, net skipped): %@ overflow=%.0fpt children: %@-- page owns scroll containers; structural fix needed if content unreachable",
+                  name, overflow, detail);
         }
         return;
     }

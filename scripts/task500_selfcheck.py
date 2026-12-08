@@ -73,7 +73,7 @@ def gate_a(agent, bridge, manifest, jmake, rmake, jlaunch):
                 and "Agent-Class: com.prisma.irisbridge.IrisBridgeAgent" in manifest)
     ok &= check("A5 JavaApp/Makefile：irisbridge 规则内嵌 relocated ASM + manifest 合入",
                 "irisbridge_agent.jar: $(CLASSES)" in jmake
-                and "asm-9.7-relocated.jar" in jmake
+                and "asm-9.11.1-relocated.jar" in jmake   # ★Task501-A：9.7 → 9.11.1（Java 25 major 69）
                 and "com/prisma/shaded/ClassReader.class" in jmake
                 and "jar -cfm ../irisbridge_agent.jar" in jmake)
     ok &= check("A6 根 Makefile：agent jar 随 libs/ 携带（-cp 判例 Task341/465）",
@@ -110,9 +110,9 @@ def gate_b(vlp, ase, hook, audit):
                 and "kAme500WrappedKey" in hook
                 and "Task500-B] global overflow self-heal net installed" in hook
                 and "Task500-B] overflow self-heal:" in hook)
-    ok &= check("B3.1 自愈网口径：24pt 阈值 + 两轮确认 + 高覆盖滚动容器 0.7 门",
-                "overflow <= 24" in hook and "0.7" in hook
-                and "overflow sighted" in hook)
+    ok &= check("B3.1 自愈网口径：逐块自滚判定 + 24pt 阈值 + 遮挡探针 + sighting 台账（★Task501-B 口径升级）",
+                "ame500_childSelfScrolls" in hook and "below > 24 || above > 24" in hook
+                and "covered-scroll sighted" in hook and "overflow sighted" in hook)
     ok &= check("B4 审计台账换代（ZL2SearchIdViewController Task500-B 第三轮）",
                 "★Task500-B 第三轮" in audit and "全局兜底网" in audit)
     return ok
@@ -120,10 +120,10 @@ def gate_b(vlp, ase, hook, audit):
 
 def gate_c(tag, prov, scripts_text_map, battery):
     ok = True
-    ok &= check("C1 BuildTag = Task500 · 2026-12-08（旧代残留清零）",
-                "Task500 · 2026-12-08" in tag and "Task499 · 2026-12-08" not in tag)
+    ok &= check("C1 BuildTag = Task501 · 2026-12-09（旧代残留清零）",
+                "Task501 · 2026-12-09" in tag and "Task499 · 2026-12-08" not in tag)
     ok &= check("C2 PROVENANCE Task500 代条目在场（零动轮声明 + dev261207 指纹）+ Task499 历史留档",
-                "## Task500 · 2026-12-08" in prov
+                "## Task501 · 2026-12-09" in prov
                 and "## Task499 · 2026-12-08" in prov
                 and "dev261207" in prov.split("## Task500")[1]
                 and "5d3081fae448eff9" in prov.split("## Task500")[1])
@@ -177,7 +177,7 @@ def selftest():
     check("S-B1 hug 优先级变异 → 锚漂移可检", probe2)
 
     tag = rd(TAG)
-    bad_tag = tag.replace("Task500 · 2026-12-08", "Task499 · 2026-12-08")
+    bad_tag = tag.replace("Task501 · 2026-12-09", "Task499 · 2026-12-08")
     probe3 = "Task499 · 2026-12-08" in bad_tag
     check("S-C1 BuildTag 翻旧代 → C1 红", probe3)
 

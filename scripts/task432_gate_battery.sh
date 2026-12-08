@@ -60,6 +60,7 @@
 #   Task495 轮 = 95 门（+task495a/b/c/d 四线四自检 + selftest 反向门——渲染器 dlopen 根治/后端两档/安全区严格权威/分辨率真值/滚动收口/旧容器数据物理迁移/网页文档/PPT 泡泡糖刘海）
 #   Task496 轮 = 101 门（+task496a/b/c 三线三自检 + selftest 反向门——MobileGL dev261101 升级/隔离开关持久化/界面滚动二轮收口）
 #   Task500 轮 = 105 门（+task500 irisbridge 六门/B UI 四门/C 代际四门 + selftest 反向门——Iris GpuTexture glId 桥 + 全局越界自愈网 + 两页滚动结构手术；MobileGL 本体零动轮）
+#   Task501 轮 = 107 门（+task501 ASM 升级八门/B 网口径升级六门/C 代际四门 + selftest 反向门——内嵌 ASM 9.7→9.11.1（Java 25 major 69 实锤修复）+ 自愈网逐块自滚判定 + 遮挡探针；MobileGL 本体零动轮）
 #     「内置只有 MobileGL，插件只有 MobileGlues」：双仓收敛 mobileglues 单
 #     条目 + mobilegl 包双仓退役 + 三代历史包 id 退役集（列表过滤 + 解析链
 #     回落 auto 同一二进制）+ 管理面保形 + dev26xxxx 版本体系留档）
@@ -324,6 +325,13 @@ run_py task498_self scripts/task498_selfcheck.py --selftest
 #   手术（IMG_0856 下载详情页矮窗不可达）；MobileGL 本体零动轮；电池 103→105
 run_py task500     scripts/task500_selfcheck.py
 run_py task500_self scripts/task500_selfcheck.py --selftest
+
+# ★Task501 双 agent 内嵌 ASM 9.7→9.11.1（Seg1BMv 病历：9.7 不识 Java 25
+#   major 69 → transform 当场拒 → 桥未注入 NoSuchMethodError 回归；ASM 9.8
+#   起支持 V25，取 9.11.1 至 Java 28）+ 自愈网 Task501-B 口径升级（逐越界
+#   块自滚判定 + 遮挡探针 log-only + 页面族 ZL2/PL）；MobileGL 本体零动轮；电池 105→107
+run_py task501     scripts/task501_selfcheck.py
+run_py task501_self scripts/task501_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"

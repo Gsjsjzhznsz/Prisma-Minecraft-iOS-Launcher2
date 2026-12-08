@@ -204,8 +204,8 @@ $(OUTPUTDIR)/patchsvc.jar: $(CLASSES)
 # 绝对拼接（无分支插入、栈形不变、COMPUTE_MAXS、StackMapTable 原样保留；同
 # Task258 KnotGate 哲学）。绝对路径彻底绕开相对解析基准，java.io 解压、NIO 校验、
 # checkAccess 越狱判定、require()/boot() 全部收敛到同一目录。内存内改写，mod jar
-# 磁盘文件不动；无 Cobblemon 会话零影响。ASM 9.7（class major 49）内嵌自
-# src/libs/asm/asm-9.7-relocated.jar，agent 类本体按 javac(BOOTJDK) 默认 target 输出，
+# 磁盘文件不动；无 Cobblemon 会话零影响。ASM 9.11.1（class major 49）内嵌自
+# src/libs/asm/asm-9.11.1-relocated.jar，agent 类本体按 javac(BOOTJDK) 默认 target 输出，
 # 全会话可加载（同 patchsvc 无条件注入先例）。
 # 装机锚点：会话日志应见 "[Task263] showdown-agent armed: user.dir=... ame.showdown.home=..."，
 # Cobblemon 会话另见 "[Task263] showdown path-fix applied to ... GraalShowdownService (3 sites)"
@@ -218,7 +218,7 @@ $(OUTPUTDIR)/showdown_agent.jar: $(CLASSES)
 		exit 1; \
 	fi
 	@mkdir -p $(basename $@)/asm_embed
-	@cd $(basename $@)/asm_embed && $(BOOTJDK)/jar -xf $(CURDIR)/libs/asm/asm-9.7-relocated.jar
+	@cd $(basename $@)/asm_embed && $(BOOTJDK)/jar -xf $(CURDIR)/libs/asm/asm-9.11.1-relocated.jar
 	@rm -rf $(basename $@)/asm_embed/META-INF $(basename $@)/asm_embed/module-info.class
 	@if [ ! -f "$(basename $@)/asm_embed/com/prisma/shaded/ClassReader.class" ]; then \
 		echo "ERROR: asm embed missing com/prisma/shaded/ClassReader.class"; \
@@ -233,9 +233,12 @@ $(OUTPUTDIR)/showdown_agent.jar: $(CLASSES)
 # （PW2Cduc 病历：Iris mixin 调用 GpuTexture.iris$getGlId() 而该方法在本环境
 # 缺席 → Initializing game NoSuchMethodError 崩溃）。premain transformer 在
 # 类 define 前补桥方法，直连体无帧 COMPUTE_MAXS（showdown 同哲学）。
-# ASM 9.7 relocated 内嵌（com/prisma/shaded，与 showdown 同款——裸
+# ASM 9.11.1 relocated 内嵌（com/prisma/shaded，与 showdown 同款——裸
 # org/objectweb/asm 会触发 Fabric Knot "duplicate ASM" 拒启，
 # Task263 判例），manifest 双键（Premain-Class/Agent-Class）。
+# ★Task501-A：9.7 → 9.11.1——9.7 不识 Java 25（major 69）类文件，MC 26.3
+# 会话 transform 当场 IllegalArgumentException（Seg1BMv L681 实锚）→
+# 桥未注入 NoSuchMethodError 回归；ASM 9.8 起支持 V25，取 9.11.1（至 Java 28）。
 # 装机锚点：会话日志 "[Task500-A] irisbridge-agent armed (...)"。
 $(OUTPUTDIR)/irisbridge_agent.jar: $(CLASSES)
 	@set -e
@@ -245,7 +248,7 @@ $(OUTPUTDIR)/irisbridge_agent.jar: $(CLASSES)
 		exit 1; \
 	fi
 	@mkdir -p $(basename $@)/asm_embed
-	@cd $(basename $@)/asm_embed && $(BOOTJDK)/jar -xf $(CURDIR)/libs/asm/asm-9.7-relocated.jar
+	@cd $(basename $@)/asm_embed && $(BOOTJDK)/jar -xf $(CURDIR)/libs/asm/asm-9.11.1-relocated.jar
 	@rm -rf $(basename $@)/asm_embed/META-INF $(basename $@)/asm_embed/module-info.class
 	@if [ ! -f "$(basename $@)/asm_embed/com/prisma/shaded/ClassReader.class" ]; then \
 		echo "ERROR: asm embed missing com/prisma/shaded/ClassReader.class"; \

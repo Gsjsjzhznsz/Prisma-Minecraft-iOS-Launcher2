@@ -248,3 +248,38 @@
   com.mojang.renderpearl.api.textures.GpuTexture`）——Initializing game
   NoSuchMethodError 崩溃消失；启动器日志 `[Task500-B] global overflow
   self-heal net installed (...)`；矮窗口越界页自动滚动或 sighting 日志在场。
+
+## Task501 · 2026-12-09
+
+- 本轮性质: **零动轮**（MobileGL/MobileGlues 渲染器分发面零触碰）——agent 内嵌
+  ASM 升级（9.7 → 9.11.1）+ UI 自愈网 Task501-B 口径升级轮。
+- 内置 MobileGL 指纹留档: 12 月版 dev261207
+  `5d3081fae448eff9…` / 18786176 B（Task498/500 代延续）；插件仓回滚通道
+  `mobilegl2611-dev261101.zip`（11 月代 `9eafd764c0becd0c…`）双仓字节零动；
+  MoltenVK/libc++ 伴侣对零动。
+- 本轮改动面（渲染器分发面零关）:
+  ① Seg1BMv 病历（mclo.gs/Seg1BMv L681/L1000）——irisbridge 与 showdown 双
+  agent 内嵌 ASM 9.7 不识 Java 25（major 69）类文件，MC 26.3 会话 transform
+  当场 `IllegalArgumentException: Unsupported class file major version 69`
+  → 桥未注入 → `NoSuchMethodError: GpuTexture.iris$getGlId()` 全文回归。
+  ASM 9.8 起支持 Java 25（asm.ow2.io versions 判例），取 9.11.1（至 Java 28）；
+  等长重定位（org/objectweb/asm ↔ com/prisma/shaded 17 字节，task263 判例）
+  由 task501_asm_upgrade.py 字节手术落盘（Makefile 家法：Edit 工具禁用，
+  TAB 血统校验继承 task500r2 判例）；asm-9.7 双 jar 退役出库。
+  ② 自愈网 Task501-B 口径升级（用户复诊「上板块没自适应占满屏幕挡住下板块」）
+  ——包裹判据精化：≥70% 页高整页一刀切 → 逐越界块自滚判定（≥60% 自高且
+  ≥120pt 滚动容器 = 自滚可达不动，存在不自滚越界块才 wrap）；遮挡探针
+  （log-only）：descendant 滚动容器被 z 序更晚兄弟子树遮盖 ≥60% =
+  covered-scroll sighting（页类名 + 双方几何），兄弟重叠零越界形态首获感知；
+  页面族 ZL2 → ZL2/PL（钦定口径「全局」）；sighting 台账升级为逐块
+  类名+frame+自滚判定。
+- 门禁: task501_selfcheck（A ASM 升级八门 + B 网口径升级六门 + C 代际四门 +
+  selftest 反向门三探针）；BuildTag 代际清扫 33 文件 → Task501 · 2026-12-09；
+  电池 105 → 107；task500_selfcheck A5/B3.1 门锚随代同步（ASM 版本锚 + 自愈网
+  新口径锚）。
+- 装机锚点: Iris 整合包会话日志 `[Task500-A] iris bridge: injected
+  iris$getGlId() -> com.mojang.renderpearl.api.textures.GpuTexture` 必现
+  （FAILED/Unsupported class file major version 行消失 = 本轮定谳）；启动器
+  日志 `[Task500-B] global overflow self-heal net installed (ZL2/PL pages:
+  per-child overflow wrap fallback + covered-scroll probe, Task501-B)` +
+  病理页 `[Task501-B] covered-scroll sighted: <页类名> ...` 取证行。
