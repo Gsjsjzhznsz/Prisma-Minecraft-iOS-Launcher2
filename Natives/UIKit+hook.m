@@ -340,7 +340,10 @@ UIViewController* currentVC() {
 static void *kAme500WrappedKey = &kAme500WrappedKey;
 static void *kAme500ArmedKey = &kAme500ArmedKey;
 static NSMutableSet<NSString *> *ame500_sightedClasses = nil;
-static NSMutableDictionary<Class *, NSNumber *> *ame500_classEligibility = nil;
+// ★Task500-r1：Class 作键不能挂轻量泛型（CI smoke 语法腿实锤：
+//   "type argument '__unsafe_unretained Class *' is neither an Objective-C
+//   object nor a block type"）——退回裸容器，键值纪律由注释与本门执法。
+static NSMutableDictionary *ame500_classEligibility = nil;   // Class -> @(BOOL)
 
 static BOOL ame500_classEligible(UIViewController *vc) {
     Class cls = [vc class];
