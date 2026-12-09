@@ -282,6 +282,32 @@ static NSString * const kAme503StrKeys = @"general.app_language|general.mod_mirr
     return ame503_sent;
 }
 
+// ★Task507：崩溃分析报告实时收集（用户钦定 Dec 10：把崩溃分析也收集起来——
+//   ① 意外完全崩溃的第二次启动弹窗（ame273_popup，SceneDelegate 通道 A）；
+//   ② 游戏崩溃启动器存活时的崩溃页面（plcrashview，PLCrashView 通道 B））。
+//   与 bootstrap 回填的差异：回填是【启动时】扫盘补报（hs_err/fatal_trace），
+//   本方法是【事件发生时】的实时上报 —— 弹窗/崩溃页刚展示的结构化分析
+//   立即出站（离线落队列，下轮补发）。analysis 字典由调用方钳制字符串，
+//   服务端再经 MAX.crash 12KB 钳制（双保险）。
++ (void)ame503_postCrashAnalysisKind:(NSString *)kind
+                            analysis:(NSDictionary *)analysis {
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        @try {
+            NSMutableDictionary *ame507_p = [[AmeTelemetry ame503_commonFields] mutableCopy];
+            ame507_p[@"type"] = @"crash";
+            ame507_p[@"kind"] = (kind.length > 0 ? kind : @"crash_analysis");
+            if ([analysis isKindOfClass:[NSDictionary class]] && analysis.count > 0) {
+                ame507_p[@"analysis"] = analysis;
+            }
+            BOOL ame507_sent = [AmeTelemetry ame503_postJSON:ame507_p queueOnFailure:YES];
+            NSLog(@"[Task507] crash analysis post (%@) -> %@",
+                  kind ?: @"?", ame507_sent ? @"OK" : @"disabled/queued");
+        } @catch (NSException *ame507_e) {
+            NSLog(@"[Task507] crash analysis post swallowed: %@", ame507_e.name);
+        }
+    });
+}
+
 #pragma mark - 发送与队列
 
 + (NSString *)ame503_queueDir {

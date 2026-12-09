@@ -8,6 +8,7 @@
 #import "CrashAnalyzer.h"
 #import "PLLogShareService.h"   // ★Task428：5.3 日志上传（logshare.cn/mclo.gs 双端点）
 #import "FluentToast.h"          // ★Task428：上传进度/删除凭证/失败 toast
+#import "AmeTelemetry.h"        // ★Task507：崩溃分析报告实时收集（通道 B）
 
 @interface PLCrashView ()
 // 数据
@@ -209,6 +210,8 @@ static void ame274_archiveCrashReportAfterL2Present(void) {
     [self setupBackground];
     // 先分析崩溃类型，setupUI 中的建议卡片依赖此结果
     [self analyzeCrashType];
+    // ★Task507：崩溃页分析实时收集（通道 B —— 游戏崩溃启动器存活的崩溃页面）
+    [self ame507_postAnalysisIfWorthy];
     [self setupUI];
     [self loadLogContent];
 }
@@ -920,6 +923,45 @@ static void ame274_archiveCrashReportAfterL2Present(void) {
     self.crashType = CrashTypeJavaException;
     self.crashDetail = [detail copy];
     return YES;
+}
+
+/// ★Task507 通道 B：崩溃页分析实时收集（用户钦定 Dec 10：启动器存活的崩溃
+///   页面的分析也收集）。进程级去重（同 exitCode+类型+细节只报一次，防
+///   dismiss/重开重复上报）；Normal 退出零上报；结构化字段出站（类型/原因/
+///   细节/信号/归因渲染器/OOM），原文日志不出站；总闸门 =
+///   general.telemetry_enabled（ame503_postJSON 内部执法），离线走队列。
+- (void)ame507_postAnalysisIfWorthy {
+    static NSString *ame507_postedKey = nil;
+    if (_exitCode == 0 || self.crashType == CrashTypeNormal) return;
+    NSString *ame507_reason = self.crashReasonText ?: @"";
+    NSString *ame507_detail = self.crashDetail ?: @"";
+    NSString *ame507_key = [NSString stringWithFormat:@"%d|%ld|%@",
+        (int)_exitCode, (long)self.crashType, ame507_detail];
+    if ([ame507_postedKey isEqualToString:ame507_key]) return;
+    ame507_postedKey = ame507_key;
+
+    NSString *(^ame507_clamp)(NSString *, NSUInteger) = ^(NSString *s, NSUInteger n) {
+        if (s.length > n) return [[s substringToIndex:n] stringByAppendingString:@"…"];
+        return s ?: @"";
+    };
+    NSDictionary *ame507_hsErr = self.ame267_hsErr ?: @{};
+    [AmeTelemetry ame503_postCrashAnalysisKind:@"plcrashview" analysis:@{
+        @"source": @"plcrashview",
+        @"exitCode": @(_exitCode),
+        @"crashType": @((NSInteger)self.crashType),
+        @"reason": ame507_clamp(ame507_reason, 300),
+        @"detail": ame507_clamp(ame507_detail, 300),
+        @"signal": ame507_clamp([ame507_hsErr[@"signal"] isKindOfClass:NSString.class]
+                                ? ame507_hsErr[@"signal"] : @"", 64),
+        @"blamedRenderer": ame507_clamp([ame507_hsErr[@"blamedRenderer"] isKindOfClass:NSString.class]
+                                ? ame507_hsErr[@"blamedRenderer"] : @"", 96),
+        @"problematicFrame": ame507_clamp([ame507_hsErr[@"problematicFrame"] isKindOfClass:NSString.class]
+                                ? ame507_hsErr[@"problematicFrame"] : @"", 200),
+        @"isOOM": @([self isOOMCrash]),
+        @"customTitle": ame507_clamp(_customTitle ?: @"", 96),
+        @"customReason": ame507_clamp(_customReason ?: @"", 300),
+    }];
+    NSLog(@"[Task507] PLCrashView analysis collected (exit=%d type=%ld)", (int)_exitCode, (long)self.crashType);
 }
 
 /// 分析崩溃类型（基于 exitCode 和日志关键词）

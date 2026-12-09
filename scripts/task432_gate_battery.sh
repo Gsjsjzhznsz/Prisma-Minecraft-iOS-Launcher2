@@ -359,6 +359,14 @@ run_py task505_self scripts/task505_selfcheck.py --selftest
 #   去重）；MobileGL 本体零动轮；电池 115→117
 run_py task506     scripts/task506_selfcheck.py
 run_py task506_self scripts/task506_selfcheck.py --selftest
+#   Task507 轮 = 119 门（+task507 四线门 + selftest 反向门——zO7aZjW 判例：
+#     spvValidate NULL 诊断指针误杀（AME_SPV_ERROR_INVALID_DIAGNOSTIC(13) =
+#     'Unknown(13)'）→ pDiagnostic 可选化；版本隔离失效（用户清空复活）→
+#     播种台账 .ame499_seeded；zink26 dlopen 挂死 → preflight 35s 看门狗
+#     回落 Task495-A 内置 osm 链；崩溃分析双通道收集（ame273_popup/plcrashview
+#     → worker analysis 信封 + 后台可视化 + 契约）；MobileGL 本体零动轮）
+run_py task507     scripts/task507_selfcheck.py
+run_py task507_self scripts/task507_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"

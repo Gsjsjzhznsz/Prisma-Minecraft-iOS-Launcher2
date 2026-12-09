@@ -43,6 +43,15 @@ NS_ASSUME_NONNULL_BEGIN
 /// 欢迎页/设置页开关行同款读法，运行时发送闸门同款。
 + (BOOL)ame503_isEnabled;
 
+/// ★Task507：崩溃分析报告实时收集（用户钦定双通道：致命崩溃二次启动弹窗
+/// kind=@"ame273_popup"（SceneDelegate）+ 启动器存活的崩溃页 kind=@"plcrashview"
+/// （PLCrashView））。analysis = 结构化分析字典（分类/标题/建议/细节行/信号/
+/// 归因渲染器等，字符串钳制后出站；原文日志永不【出站】）。内部异步
+/// utility 队列 + @try 吞咽，调用点零阻塞；总闸门 = general.telemetry_enabled
+/// （发送前执法），离线走 telemetry_queue（≤20 份 FIFO）。
++ (void)ame503_postCrashAnalysisKind:(NSString *)kind
+                            analysis:(NSDictionary *)analysis;
+
 @end
 
 NS_ASSUME_NONNULL_END

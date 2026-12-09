@@ -126,35 +126,42 @@ static spv_diagnostic ame_spv_diag_make(size_t index, const char *msg) {
 // 轻量校验器核心（真实检查：魔数 / 版本 / id-bound / schema / 指令流字长一致）
 // ---------------------------------------------------------------------------
 
+//  ★Task507 根修（mclo.gs/zO7aZjW 判例）：pDiagnostic 是【可选】出参 —— 上游
+//    libspirv.h 语义允许调用方传 NULL（诊断不要了只要成败码）。MC 26.4
+//    renderpearl PipelineValidator.validateSPIRV 恰好传 NULL：旧实现把 NULL
+//    当成调用错误直接返回 AME_SPV_ERROR_INVALID_DIAGNOSTIC(13)，合法 SPIR-V
+//    被误杀 → 'SPIR-V failed validation with error: Unknown(13)' →
+//    pipeline/gui_default 加载失败 → loadCriticalShaders 崩溃（MobileGL 与
+//    zink26 双后端共死）。修法：pDiagnostic 为 NULL 时只返回码不写诊断；
+//    非空时语义不变（成功置 NULL、失败挂诊断）。
 static spv_result_t ame_spv_validate_words(const uint32_t *words, size_t num_words,
                                            spv_diagnostic *pDiagnostic) {
-    if (!pDiagnostic) return AME_SPV_ERROR_INVALID_DIAGNOSTIC;
-    *pDiagnostic = NULL;
+    if (pDiagnostic) *pDiagnostic = NULL;
     if (!words) {
-        *pDiagnostic = ame_spv_diag_make(0, "null code pointer");
+        if (pDiagnostic) *pDiagnostic = ame_spv_diag_make(0, "null code pointer");
         return AME_SPV_ERROR_INVALID_POINTER;
     }
     if (num_words < 5) {
-        *pDiagnostic = ame_spv_diag_make(num_words, "truncated SPIR-V header");
+        if (pDiagnostic) *pDiagnostic = ame_spv_diag_make(num_words, "truncated SPIR-V header");
         return AME_SPV_ERROR_INVALID_BINARY;
     }
     if (words[0] != AME_SPV_MAGIC) {
-        *pDiagnostic = ame_spv_diag_make(0, "invalid magic number");
+        if (pDiagnostic) *pDiagnostic = ame_spv_diag_make(0, "invalid magic number");
         return AME_SPV_ERROR_INVALID_BINARY;
     }
     uint32_t version = words[1] >> 16;
     if (version == 0) {
-        *pDiagnostic = ame_spv_diag_make(1, "invalid SPIR-V version 0");
+        if (pDiagnostic) *pDiagnostic = ame_spv_diag_make(1, "invalid SPIR-V version 0");
         return AME_SPV_ERROR_INVALID_BINARY;
     }
     uint32_t id_bound = words[3];
     if (id_bound == 0) {
-        *pDiagnostic = ame_spv_diag_make(3, "invalid id bound 0");
+        if (pDiagnostic) *pDiagnostic = ame_spv_diag_make(3, "invalid id bound 0");
         return AME_SPV_ERROR_INVALID_BINARY;
     }
     uint32_t schema = words[4];
     if (schema != 0) {
-        *pDiagnostic = ame_spv_diag_make(4, "reserved schema word must be 0");
+        if (pDiagnostic) *pDiagnostic = ame_spv_diag_make(4, "reserved schema word must be 0");
         return AME_SPV_ERROR_INVALID_BINARY;
     }
     size_t idx = 5;
@@ -162,11 +169,11 @@ static spv_result_t ame_spv_validate_words(const uint32_t *words, size_t num_wor
         uint32_t first = words[idx];
         uint32_t wc = first >> 16;
         if (wc == 0) {
-            *pDiagnostic = ame_spv_diag_make(idx, "instruction has zero word count");
+            if (pDiagnostic) *pDiagnostic = ame_spv_diag_make(idx, "instruction has zero word count");
             return AME_SPV_ERROR_INVALID_BINARY;
         }
         if (idx + (size_t)wc > num_words) {
-            *pDiagnostic = ame_spv_diag_make(idx, "instruction extends past end of binary");
+            if (pDiagnostic) *pDiagnostic = ame_spv_diag_make(idx, "instruction extends past end of binary");
             return AME_SPV_ERROR_INVALID_BINARY;
         }
         idx += wc;
@@ -362,10 +369,10 @@ spv_result_t spvBinaryParse(const spv_const_context ctx, const uint32_t *words, 
                             spv_parsed_instruction_fn parse_instruction,
                             void *user_data, spv_diagnostic *pDiagnostic) {
     (void)ctx;
-    if (!pDiagnostic) return AME_SPV_ERROR_INVALID_DIAGNOSTIC;
-    *pDiagnostic = NULL;
+    // ★Task507：pDiagnostic 可选语义同 ame_spv_validate_words（NULL 诊断 = 只要成败码）。
+    if (pDiagnostic) *pDiagnostic = NULL;
     if (!words || num_words < 5) {
-        *pDiagnostic = ame_spv_diag_make(0, "truncated SPIR-V header");
+        if (pDiagnostic) *pDiagnostic = ame_spv_diag_make(0, "truncated SPIR-V header");
         return AME_SPV_ERROR_INVALID_BINARY;
     }
     if (parse_header) {
@@ -379,7 +386,7 @@ spv_result_t spvBinaryParse(const spv_const_context ctx, const uint32_t *words, 
         uint16_t wc = (uint16_t)(first >> 16);
         uint16_t op = (uint16_t)(first & 0xffffu);
         if (wc == 0 || idx + (size_t)wc > num_words) {
-            *pDiagnostic = ame_spv_diag_make(idx, "invalid instruction layout");
+            if (pDiagnostic) *pDiagnostic = ame_spv_diag_make(idx, "invalid instruction layout");
             return AME_SPV_ERROR_INVALID_BINARY;
         }
         if (parse_instruction) {

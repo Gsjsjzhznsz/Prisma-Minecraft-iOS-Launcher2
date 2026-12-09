@@ -20,6 +20,7 @@
 #import "ModpackImportService.h" // Task269：升级自动迁移（一实例多文件夹历史遗留合并）
 #import "ModService.h"           // ★ Task271：启动自愈 ame271_selfHealStrandedIsolation
 #import "AmePluginRuntime.h"    // Task317：插件运行时（boot/前后台事件）
+#import "AmeTelemetry.h"        // ★Task507：崩溃分析报告实时收集（通道 A）
 
 extern __weak UIWindow *mainWindow;
 
@@ -791,6 +792,28 @@ static void ame274_presentAfterSettling(UIViewController *presenter, UIViewContr
         }
         ame273_anchor = ame273_host;
         [ame273_host presentViewController:ame273_alert animated:YES completion:nil];
+
+        // ★Task507：崩溃分析报告实时收集（通道 A —— 致命崩溃二次启动弹窗）。
+        //   用户钦定（Dec 10）：把二次启动弹窗的分析也收集进匿名遥测。呈现
+        //   成功即报（与归档同点；呈现失败走异常路径 = 不报不误收），结构化
+        //   字段出站（details ≤10 条每条 ≤300 字），原文日志不出站；总闸门 =
+        //   general.telemetry_enabled（ame503_postJSON 内部执法），离线走队列。
+        NSMutableArray<NSString *> *ame507_details = [NSMutableArray array];
+        for (NSUInteger i = 0; i < details.count && i < 10; i++) {
+            NSString *d = details[i];
+            [ame507_details addObject:(d.length > 300
+                ? [[d substringToIndex:300] stringByAppendingString:@"…"] : d)];
+        }
+        [AmeTelemetry ame503_postCrashAnalysisKind:@"ame273_popup" analysis:@{
+            @"source": @"ame273_popup",
+            @"exitCode": exitCode ?: @"?",
+            @"category": ame437_rawCat ?: @"",
+            @"category_cn": catCn ?: @"",
+            @"category_en": catEn ?: @"",
+            @"headline": headline ?: @"",
+            @"fix": fix ?: @"",
+            @"details": ame507_details,
+        }];
 
         // ★ Task275（P2-b5）：呈现成功后才归档——原"呈现前即归档"在宿主脱窗/
         // 呈现失败时报告永久丢失；防重复打扰语义保留（失败下轮启动重试，

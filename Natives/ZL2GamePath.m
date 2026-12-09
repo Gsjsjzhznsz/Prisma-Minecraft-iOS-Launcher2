@@ -384,6 +384,23 @@ static BOOL ame499_mergeTree(NSString *src, NSString *dst) {
     return ame506_all;
 }
 
+// ★Task507 播种台账（one-shot marker）：versions/<vid>/.ame499_seeded/<item>。
+//   病历（用户判例「版本隔离失效」，Dec 10 装机 0a529b3 复测仍现）：Task506
+//   的空目录合并补种无法区分「旧代搁浅空目录」与「用户主动清空的隔离版本」
+//   ——用户清空某版本 mods/saves 想要干净隔离实例，下一次播种步（每次
+//   gameDirForProfile / 启动链排空都会跑）把主根联合集整体复活 = 隔离失效。
+//   台账语义：首次播种（或确认已有真实数据）即落台账；台账在位的空目录 =
+//   用户主动清空，绝不复活主根；台账缺席的空目录 = 旧代搁浅，补种一次并落
+//   台账（Task506 治愈语义对升级用户保形：升级后第一轮补种照常，之后停）。
+static void ame499_writeSeedMarker(NSString *verDir, NSString *item) {
+    NSString *ame507_dir = [verDir stringByAppendingPathComponent:@".ame499_seeded"];
+    NSString *ame507_file = [ame507_dir stringByAppendingPathComponent:item];
+    if ([[NSFileManager defaultManager] fileExistsAtPath:ame507_file]) return;
+    [[NSFileManager defaultManager] createDirectoryAtPath:ame507_dir
+                              withIntermediateDirectories:YES attributes:nil error:nil];
+    [@"" writeToFile:ame507_file atomically:YES encoding:NSUTF8StringEncoding error:nil];
+}
+
 static NSInteger ame499_seedStep(NSString *verDir, NSString *root) {
     NSFileManager *ame499_fm = [NSFileManager defaultManager];
     NSInteger ame499_seeded = 0;
@@ -391,18 +408,37 @@ static NSInteger ame499_seedStep(NSString *verDir, NSString *root) {
         NSString *ame499_verItem = [verDir stringByAppendingPathComponent:ame499_item];
         if ([ame499_fm fileExistsAtPath:ame499_verItem]) {
             // ★Task506：存在且为空目录且源非空 → 合并补种（绝不覆盖已有条目）
+            //   ★Task507：台账门——在位台账 = 用户主动清空的隔离版本，绝不复活；
+            //   缺席台账 = 旧代搁浅，补种一次 + 落台账。
             BOOL isDir = NO;
-            if ([ame499_fm fileExistsAtPath:ame499_verItem isDirectory:&isDir] && isDir &&
-                [ame499_fm contentsOfDirectoryAtPath:ame499_verItem error:nil].count == 0 &&
-                ame499_dirExistsNonEmpty([root stringByAppendingPathComponent:ame499_item])) {
-                if (ame499_mergeTree([root stringByAppendingPathComponent:ame499_item], ame499_verItem)) ame499_seeded++;
+            [ame499_fm fileExistsAtPath:ame499_verItem isDirectory:&isDir];
+            BOOL ame507_empty = isDir &&
+                [ame499_fm contentsOfDirectoryAtPath:ame499_verItem error:nil].count == 0;
+            if (isDir && !ame507_empty) {
+                ame499_writeSeedMarker(verDir, ame499_item);   // 非空真实数据 = 补记台账（幂等）
+            } else if (ame507_empty &&
+                       ame499_dirExistsNonEmpty([root stringByAppendingPathComponent:ame499_item])) {
+                NSString *ame507_marker = [verDir stringByAppendingPathComponent:
+                    [NSString stringWithFormat:@".ame499_seeded/%@", ame499_item]];
+                if ([ame499_fm fileExistsAtPath:ame507_marker]) {
+                    NSLog(@"[Task507] isolation seed skip (user-emptied, marker present): versions/%@/%@",
+                          [verDir lastPathComponent], ame499_item);
+                } else {
+                    if (ame499_mergeTree([root stringByAppendingPathComponent:ame499_item], ame499_verItem)) {
+                        ame499_seeded++;
+                        ame499_writeSeedMarker(verDir, ame499_item);
+                    }
+                }
             }
             continue; // 已存在非空目录绝不覆盖
         }
         NSString *ame499_src = [root stringByAppendingPathComponent:ame499_item];
         BOOL ame499_isDir = NO;
         if (![ame499_fm fileExistsAtPath:ame499_src isDirectory:&ame499_isDir] || !ame499_isDir) continue;
-        if (ame499_cloneOrCopy(ame499_src, ame499_verItem)) ame499_seeded++;
+        if (ame499_cloneOrCopy(ame499_src, ame499_verItem)) {
+            ame499_seeded++;
+            ame499_writeSeedMarker(verDir, ame499_item);   // 首播即落台账
+        }
     }
     for (NSString *ame499_item in ame499_payloadFiles()) {
         NSString *ame499_verItem = [verDir stringByAppendingPathComponent:ame499_item];

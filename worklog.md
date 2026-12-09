@@ -6096,3 +6096,88 @@ Stage Summary:
 - 根修（C 线·模组串页扫描隔离收口，ModService.m）：①existingModsFolderForProfile 隔离影子 mods 缺失/悬空时【禁】回退共享根 POJAV_GAME_DIR/mods（ame499_isShadowPath 判定 return nil——共享根 = Task495-C 迁移 + 旧实例搁浅 jar 汇集地，回退即全实例串页；非隔离形态零漂移）；②ame371_scanRootsForProfile ③⑤ 补充根整段豁免（判据 = 主根 OR 解析后 gameDir 任一为影子形态，覆盖 mods 未播种 primary=nil 空窗）；③扫描根去重键改 stringByResolvingSymlinksInPath（影子 mods ↔ versions/<vid>/mods 同物理目录双扫歼灭）。UI 传参链（ameV13_childForIndex/ameV13_selectPage）复核无恙，病灶全在路径解析器。
 - 门禁（电池 115→**117** ALL GREEN）：task506_selfcheck **18 门**（A SPIRV-Tools 六门：55 符号全实现/病历锚/校验器核心/Makefile 内嵌/钉键/shim 透出保全 + B 播种队列六门：串行队列/per-vid 去重/prepare 纯结构+seedStep 三态计数/启动链 dispatch_sync/空目录合并/头文件双声明 + C 扫描收口三门 + D 代际三门）+ selftest 三探针全红 ✓；换代 sweep task506_anchor_sweep.py **39 文件**四形态（Task505 → Task506 · 2026-12-09，residual-zero）+ PROVENANCE 追加 Task506 零动轮条目（dev261207/5d3081fa 指纹延续留档）+ BuildTag 重锚 `Task506 · 2026-12-09`；spirv_tools_impl.c 本地 gcc -Wall -Wextra 零警。电池 **117/117 ALL GREEN**（task505_self T1-4 显式红 = 反向探针预期态）。
 - 装机复验锚点（BuildTag = Task506 · 2026-12-09）：①zink26（OSMesa/Zink 渲染器）启动 MC 26.4 不再 exit(-1)——原病历点 `spvSoftwareVersionString` NPE 消失（若 SPIR-V 真不合法将见 spv: error at word N 诊断行而非绑定崩溃）；②点实例详情「模组」rail = 即时进页无 ~1min 冻结（首次会短暂空列表，后台播种完成后重进即满员；日志锚 `[Task506] isolation seed(async): N payload item(s) -> versions/<vid>`）；③隔离实例模组列表 = 仅本实例（versions/<vid>/mods），不再混入共享根旧 jar；④启动链日志 `[Task506] isolation seed(blocking, launch): N ...`（播种排空锚）；⑤模组列表扫描目录行 = 影子根路径。
+
+## Task507 —— spvValidate NULL 诊断误杀根修（Unknown(13)）+ 版本隔离失效根修（播种台账）+ zink26 dlopen 挂死看门狗 + 崩溃分析双通道收集（电池 117→119）
+
+- 病历定谳（2026-12-10 装机 0a529b3 四连 + 附件三份）：
+  ① mclo.gs/zO7aZjW「gl 崩溃」：renderer 26.4→auto→Task120→libMobileGL；
+     loadCriticalShaders → renderpearl PipelineValidator.validateSPIRV →
+     "VERTEX shader (minecraft:core/gui) SPIR-V failed validation with error:
+     Unknown(13)" → IllegalStateException: Failed to find or load pipeline
+     minecraft:pipeline/gui_default → Initializing game 崩（crash report 落
+     .prisma_isolated/26.4/crash-reports/）。13 = AME_SPV_ERROR_INVALID_DIAGNOSTIC
+     —— Task506 轻量校验器把【NULL 诊断指针】当调用错误，而 MC 恰传 NULL
+     （上游 libspirv.h 允许 = 只要成败码）；shaderc shim cache HIT
+     key=04a3282d… spv=2012B = 合法 blob 被误杀。PipelineValidator 路径
+     MobileGL 与 zink26 共用 =「gl 崩溃」与「zink26 没有加载」同源链的一环。
+  ② 用户判例「版本隔离失效」：Task506 seedStep 空目录合并补种（治愈旧代
+     搁浅）无法区分「搁浅空目录」与「用户主动清空的隔离版本」——清空 mods/
+     saves 后每轮播种把主根联合集整体复活 = 隔离失效复现。
+  ③ zink26 启动冻结（latestlog.old 02:05 会话）：retag pass 已打、dep/sibling/
+     dlerror 零日志、"plugin session preflight OK/FAILED" 行永不出现 = 主探针
+     dlopen(libOSMesa26.dylib, RTLD_NOW|RTLD_GLOBAL) 在 Mesa 静态初始化挂死
+     （启动线程卡在 RENDERER 导出之前，UI >62s 仍响应）。Task495-A 设计只防
+     失败不防挂死。
+  ④ mclo.gs/U4ydZNC（"26.4 的 vk 崩溃"，hs_err_pid41740，Dec 8 00:21 java-21
+     mmc_B528AC6F 实例 MC 1.21.11，MobileGL+MoltenVK）：Render 线程
+     _thread_in_native，glslang::GlslangToSpv+0x1e670 SIGSEGV SEGV_ACCERR
+     si_addr=0x300010001（32MB 栈余 32766k = 非 overflow 的野指针写）。
+     定性 = Task485/487 家族旧代重放（dylibSha 631d7028 时代；当前
+     62834757 新代 Task485 stage1 守卫已在装现行：zO7aZjW 会话实证
+     "glslang crash guard stage 1 active (evidence=hs_err_pid41740.log)"），
+     新代是否复现待装机复验（遥测 hs_err 回填链自动取证）。
+- 根修（A 线·spvValidate NULL 诊断可选化，spirv_tools_impl.c）：ame_spv_validate_words
+  与 spvBinaryParse 全部 `if (!pDiagnostic) return INVALID_DIAGNOSTIC` 杀手行
+  清零 → `if (pDiagnostic) *pDiagnostic = NULL;` 可选写入（NULL = 只返成败码；
+  非空语义保形：成功置 NULL、失败挂诊断）；spvValidate/spvValidateWithOptions/
+  spvValidateBinary 三入口零改（共享 helper 收益）。Task506 病历锚（eIVBKcO/
+  PipelineValidator）与校验器真实检查面（魔数/版本/id-bound/schema/字长 walk）
+  分毫不动。
+- 根修（B 线·播种台账，ZL2GamePath.m）：ame499_writeSeedMarker（versions/<vid>/
+  .ame499_seeded/<item> 幂等落盘）；seedStep 四点落账 = 定义体 + ①非空真实数据
+  补记台账（历史代播种/用户安装一次记账）+ ②空目录合并补种前查台账（在位 =
+  用户主动清空，绝不复活主根联合集，skip 打 [Task507] isolation seed skip
+  (user-emptied) 锚；缺席 = 旧代搁浅，补种一次 + 落台账——Task506 治愈语义对
+  升级用户首轮保形）+ ③首播（cloneOrCopy 成功）落台账。payloadFiles 不涉
+  （文件面本就绝不覆盖）。Task506 队列四保形（seed506 串行队列/per-vid 去重/
+  seedStep 三态计数/启动链 dispatch_sync 排空）零动。
+- 根修（C 线·preflight 看门狗，JavaLauncher.m）：ame495_preflightWithWatchdog
+  —— preflight 整体下沉 QOS_USER_INITIATED 侧队列（@try 包裹），启动线程
+  dispatch_walltime 35s 壁钟等待；超时 = 视同失败（出参
+  "preflight watchdog timeout (dlopen stuck >35s)"）→ 走既有 Task495-A 回落链
+  （内置 Mesa25 osm 档 + toast + 用户插件偏好不丢）；孤儿侧线程事后完成
+  dlopen 句柄照常常驻（ame495_preloadHandles 仅本链写入零读者）。分步取证锚
+  step②（Mach-O parse begin）/step④（main dlopen probe begin + size）落日志
+  —— 后续冻结报告可精确到步。调用点换代 preflightPluginDylibs → watchdog
+  包装，回落链语义零改。
+- 根修（D 线·崩溃分析双通道收集，AmeTelemetry + SceneDelegate + PLCrashView +
+  worker.js）：用户钦定（Dec 10 原话「匿名收集系统能不能把崩溃分析报告搜集
+  呀，一个是意外完全崩溃的第二次启动会弹出来的弹窗，一个是游戏崩溃启动器
+  存活的时候的崩溃页面的分析收集一下」）。①新 API ame503_postCrashAnalysis
+  Kind:analysis:（异步 utility 队列 + @try 吞咽 + ame503_postJSON 内部总闸门
+  general.telemetry_enabled + 离线 telemetry_queue ≤20 FIFO）；②通道 A =
+  SceneDelegate ame273 弹窗呈现成功同点上报 kind=ame273_popup（source/
+  exitCode/category/category_cn/category_en/headline/fix/details≤10×300 字，
+  归档前同点 = 呈现失败不报不误收）；③通道 B = PLCrashView viewDidLoad
+  analyzeCrashType 后 ame507_postAnalysisIfWorthy kind=plcrashview（crashType
+  枚举/localized reason/crashDetail/signal/blamedRenderer/problematicFrame/
+  isOOM/customTitle/customReason；进程级 ame507_postedKey 去重防 dismiss/
+  重开重复报；Normal 退出零上报）；④worker.js crashEnvelope 增 analysis
+  字段（body.crash.analysis / body.analysis 双源合并 + 非对象守卫 null，
+  12KB 钳制同信封整体）+ 后台崩溃清单「分析（来源）：headline / 建议：fix /
+  细节行」可视化 + 契约文档行更新；node --check + crashEnvelope 四态单测
+  （顶层对象透传/坏类型 null/嵌套透传/缺省 null）全绿。
+- 门禁（电池 117→**119** ALL GREEN）：task507_selfcheck **24 门**（A 校验器五门
+  + B 台账五门 + C 看门狗四门 + D 遥测四门 + E worker 三门 + F 代际三门）+
+  selftest 三探针全红 ✓；换代 sweep task507_anchor_sweep.py **34 文件四形态**
+  （Task506 → Task507 · 2026-12-10，residual-zero）+ PROVENANCE Task507 零动轮
+  条目（dev261207/5d3081fa 指纹延续留档）+ BuildTag 重锚 `Task507 · 2026-12-10`。
+- 装机复验锚点（BuildTag = Task507 · 2026-12-10）：①26.4 任意后端进游戏不再
+  Unknown(13)（loadCriticalShaders 过，第一管 shader = core/gui 正常建管线）；
+  ②zink26 插件会话最迟 35s 出结果：成功 = preflight OK 行，挂死 = [Task507]
+  WATCHDOG timeout + 回落 toast + 内置 osm 会话继续（不再无声冻结）；③清空
+  隔离版本 mods/saves 后再启动：日志见 [Task507] isolation seed skip
+  (user-emptied, marker present) = 不再复活（升级首启见 Task506 首轮补种锚
+  后自停）；④崩溃弹窗/崩溃页出现即后台崩溃清单新增 ame273_popup/plcrashview
+  条目（带分析/建议/细节行），总闸门关闭即零上报；⑤[Task507] preflight
+  step②/step④ 分步日志 = 后续冻结报告定位锚。

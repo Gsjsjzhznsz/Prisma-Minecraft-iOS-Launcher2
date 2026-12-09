@@ -386,3 +386,35 @@
 - 门禁: task506_selfcheck（A SPIRV-Tools 六门 + B 播种队列六门 + C 扫描收口
   三门 + D 代际三门 = 18 门 + selftest 三探针）；换代 sweep 39 文件 →
   Task506 · 2026-12-09；电池 115 → 117。
+
+## Task507 · 2026-12-10 —— spvValidate NULL 诊断误杀根修（Unknown(13)）+ 播种台账 + preflight 看门狗 + 崩溃分析双通道收集（MobileGL 本体字节零动轮）
+
+- 轮次: MC 26.4 renderpearl PipelineValidator NULL 诊断指针误杀定谳根修
+  （Task507，本记录提交）+ 版本隔离失效（播种复活）根修 + zink26 dlopen
+  挂死看门狗 + 崩溃分析报告收集（ame273_popup / plcrashview 双通道）。
+- 变更面: Natives/spirv_tools_impl.c pDiagnostic 可选化（ame_spv_validate_words
+  + spvBinaryParse：NULL = 只返成败码不写诊断，非空语义保形——旧实现把
+  NULL 当调用错误返 AME_SPV_ERROR_INVALID_DIAGNOSTIC(13)）；ZL2GamePath.m
+  播种台账 versions/<vid>/.ame499_seeded/<item>（空目录合并补种加台账门：
+  台账在位 = 用户主动清空绝不复活，缺席 = 旧代搁浅补种一次 + 落台账）；
+  JavaLauncher.m preflight 35s 看门狗（侧队列 + dispatch_walltime 壁钟，
+  超时视同失败走 Task495-A 内置 osm 回落链）+ 分步取证锚（step②/step④）；
+  AmeTelemetry ame503_postCrashAnalysisKind 新 API（SceneDelegate 通道 A +
+  PLCrashView 通道 B，进程级去重，general.telemetry_enabled 总闸门）+
+  worker.js crashEnvelope analysis 字段 + 后台崩溃清单分析可视化 + 契约
+  文档行。MobileGL 本体字节零动轮。
+- 病历: mclo.gs/zO7aZjW（MobileGL auto → loadCriticalShaders →
+  ShaderCompileException VERTEX minecraft:core/gui SPIR-V failed validation
+  Unknown(13) → pipeline/gui_default 加载失败崩；shaderc shim cache HIT
+  spv=2012B = 合法 blob 被误杀，MobileGL/zink26 双后端共死）；用户判例
+  「版本隔离失效」（Task506 空目录合并补种复活主根联合集）；zink26 启动
+  冻结（latestlog.old 02:05：retag 后零 dep/dlerror 日志 = 主探针 dlopen
+  libOSMesa26 静态初始化挂死）。
+- 内置 MobileGL 指纹留档: 12 月版 dev261207
+  `5d3081fae448eff9…` / 18786176 B（Task497 CI 源码构建产物，Task498 对调
+  转正，Task499-507 代延续）；插件仓回滚通道 `mobilegl2611-dev261101.zip`
+  原样。
+- 门禁: task507_selfcheck（A 校验器五门 + B 台账五门 + C 看门狗四门 +
+  D 遥测四门 + E worker 三门 + F 代际三门 = 24 门 + selftest 三探针）；
+  换代 sweep 34 文件四形态 → Task507 · 2026-12-10（residual-zero）；
+  电池 117 → 119。

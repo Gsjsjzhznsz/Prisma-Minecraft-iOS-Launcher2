@@ -1139,6 +1139,9 @@ static BOOL ame495_preflightPluginDylibs(NSString *ame495_dir, NSString *ame495_
 
     // ② 主 dylib 依赖解析 + ③ 目录伴生库枚举
     NSMutableArray<NSString *> *ame495_deps = [NSMutableArray array];
+    // ★Task507 分步取证锚（冻结病历 latestlog.old.txt 02:05 判例：retag 后零
+    //   dep/sibling/dlerror 日志，冻结点无法定界）——后续冻结报告可精确到步。
+    NSLog(@"[Task507] preflight step② Mach-O parse begin (%@)", ame495_mainDylib.lastPathComponent);
     (void)ame495_readMachOSummary(ame495_main, ame495_deps);
     NSString *ame495_fwDir = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks"];
     // 依赖先行：插件目录同名优先，未命中落内置 Frameworks 同名
@@ -1169,6 +1172,8 @@ static BOOL ame495_preflightPluginDylibs(NSString *ame495_dir, NSString *ame495_
     struct stat ame495_st;
     NSString *ame495_sizeInfo = (stat(ame495_main, &ame495_st) == 0)
         ? [NSString stringWithFormat:@"size=%lld", (long long)ame495_st.st_size] : @"size=?";
+    // ★Task507 分步取证锚④：主探针 dlopen（Mesa 静态初始化挂死嫌疑点）
+    NSLog(@"[Task507] preflight step④ main dlopen probe begin (%@, NOW|GLOBAL)", ame495_sizeInfo);
     if (ame495_preloadDylib(ame495_main, @"main")) {
         NSLog(@"[Task495-A] plugin main dylib PRELOADED and handle kept (%@) -- LWJGL dlopen will dedupe by inode; GL.create clear", ame495_sizeInfo);
         return YES;
@@ -1177,6 +1182,43 @@ static BOOL ame495_preflightPluginDylibs(NSString *ame495_dir, NSString *ame495_
         *ame495_outError = [NSString stringWithFormat:@"dlopen failed on all endpoints (%@, see [Task495-A] dlerror/errno lines above)", ame495_sizeInfo];
     }
     return NO;
+}
+
+/// ★Task507 preflight 看门狗（mclo.gs latestlog.old.txt 02:05 zink26 冻结判例）：
+///   dlopen(libOSMesa26.dylib, RTLD_NOW|RTLD_GLOBAL) 在 Mesa 静态初始化里永久
+///   挂死（retag 已打、dep/sibling/dlerror 零日志、preflight OK/FAILED 行永不
+///   出现、启动线程卡死在 RENDERER 导出之前，UI 仍响应 >62s）。旧设计只防
+///   「失败」不防「挂死」。修法：preflight 整体下沉侧队列，启动线程带
+///   35s 壁钟上限等待；超时 = 视同失败 → 走既有 Task495-A 回落链（内置
+///   Mesa25 osm 档 + toast + 用户偏好不丢）。孤儿侧线程若事后完成 dlopen，
+///   句柄照常常驻（ame495_preloadHandles 仅本链写入，无跨线程读者，安全）；
+///   若事后果真 dyld 锁挂死，回落会话将在 JVM 侧 GL.create 处给出清晰日志
+///   终点（好于启动链无声冻结）。
+static BOOL ame495_preflightWithWatchdog(NSString *ame507_dir, NSString *ame507_mainDylib,
+                                         NSString **ame507_outError) {
+    __block BOOL ame507_ok = NO;
+    __block NSString *ame507_err = nil;
+    dispatch_semaphore_t ame507_sem = dispatch_semaphore_create(0);
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        @try {
+            ame507_ok = ame495_preflightPluginDylibs(ame507_dir, ame507_mainDylib, &ame507_err);
+        } @catch (NSException *ame507_e) {
+            ame507_ok = NO;
+            ame507_err = [NSString stringWithFormat:@"preflight exception: %@", ame507_e.name];
+        }
+        dispatch_semaphore_signal(ame507_sem);
+    });
+    dispatch_time_t ame507_deadline = dispatch_walltime(DISPATCH_TIME_NOW,
+                                                       (int64_t)35 * NSEC_PER_SEC);
+    if (dispatch_semaphore_wait(ame507_sem, ame507_deadline) != 0) {
+        NSLog(@"[Task507] plugin preflight WATCHDOG timeout (35s) -- dlopen of %@ stuck; "
+              @"diverting to builtin Mesa25 osm via Task495-A fallback chain (orphan probe thread left behind)",
+              ame507_mainDylib);
+        if (ame507_outError) *ame507_outError = @"preflight watchdog timeout (dlopen stuck >35s)";
+        return NO;
+    }
+    if (ame507_outError) *ame507_outError = ame507_err;
+    return ame507_ok;
 }
 
 void init_loadCustomJvmFlags(int* argc, const char** argv) {
@@ -4194,7 +4236,8 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
                     //   needsZinkRebind 路径照常触发）。
                     {
                         NSString *ame495_probeError = nil;
-                        if (!ame495_preflightPluginDylibs(ame429_entry.packageDir, ame429_dylib, &ame495_probeError)) {
+                        // ★Task507：看门狗包装（35s 超时 = 视同失败，走同一回落链）
+                        if (!ame495_preflightWithWatchdog(ame429_entry.packageDir, ame429_dylib, &ame495_probeError)) {
                             NSLog(@"[Task495-A] plugin session preflight FAILED (%@) -- diverting to builtin Mesa25 osm profile (renderer=%@); session continues, never abort (Task493 P0-1 launcher-side precedent)", ame495_probeError, @ RENDERER_NAME_VK_ZINK);
                             renderer = @ RENDERER_NAME_VK_ZINK;
                             ame429_rendererPluginLibDir = nil;

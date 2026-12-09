@@ -227,6 +227,11 @@ function crashEnvelope(body) {
     file: src.file ?? body.file ?? null,
     header: src.header ?? body.header ?? null,
     reason: src.reason ?? body.reason ?? null,
+    // ★Task507：结构化崩溃分析（ame273_popup 二次启动弹窗 / plcrashview 崩溃页
+    // 双通道实时上报；字段 = source/exitCode/category/category_cn/category_en/
+    // headline/fix/details[]/crashType/detail/signal/…；12KB 钳制同信封整体）
+    analysis: (src.analysis && typeof src.analysis === 'object' && !Array.isArray(src.analysis))
+      ? src.analysis : ((body.analysis && typeof body.analysis === 'object' && !Array.isArray(body.analysis)) ? body.analysis : null),
   };
 }
 
@@ -872,14 +877,21 @@ async function tabCrashes(env, auth, url) {
 
   const listHtml = list.map((r) => {
     const c = parseJsonSafe(r.crash) || {};
+    // ★Task507：分析字段可视化（ame273_popup / plcrashview 双通道实时分析）
+    const ame507a = (c.analysis && typeof c.analysis === 'object') ? c.analysis : null;
+    const ame507cat = ame507a ? String(ame507a.category || ame507a.category_en || ame507a.crashType || '') : '';
+    const ame507head = ame507a ? String(ame507a.headline || '') : '';
+    const ame507fix = ame507a ? String(ame507a.fix || '') : '';
     const line = typeTag('crash') + ' <b>#' + r.id + '</b> ' +
       esc((r.received_at || '').slice(5, 19).replace('T', ' ')) +
       ' · ' + esc(r.project || DEFAULT_PROJECT) + ' · v' + esc(r.app_version || '?') +
       ' · ' + esc(String(c.kind || '?')) + (c.signal ? ' · ' + esc(String(c.signal)) : '') +
-      (c.isOOM ? ' · OOM' : '');
+      (c.isOOM ? ' · OOM' : '') +
+      (ame507cat ? ' · ' + esc(ame507cat.slice(0, 48)) : '');
     return `<details style="background:rgba(255,84,112,.05);border:1px solid rgba(255,84,112,.15);border-radius:12px;padding:10px 14px;margin-top:8px"><summary>${line}</summary>
 ${c.reason ? '<div class="mut" style="margin-top:8px;word-break:break-all">' + esc(String(c.reason).slice(0, 400)) + '</div>' : ''}
 ${c.header ? '<div class="mut2" style="margin-top:4px;word-break:break-all">' + esc(String(c.header).slice(0, 160)) + '</div>' : ''}
+${ame507a ? '<div class="mut" style="margin-top:6px;word-break:break-all"><b>分析</b>' + (ame507a.source ? '（' + esc(String(ame507a.source)) + '）' : '') + '：' + esc(ame507head.slice(0, 240)) + (ame507fix ? '<br><b>建议</b>：' + esc(ame507fix.slice(0, 240)) : '') + (Array.isArray(ame507a.details) && ame507a.details.length ? '<br><b>细节</b>：' + esc(ame507a.details.slice(0, 6).map((x) => String(x).slice(0, 160)).join(' | ')) : '') + '</div>' : ''}
 <pre>${esc(prettyJson(r.crash, r.crash || '{}'))}</pre></details>`;
   }).join('');
 
@@ -1072,7 +1084,7 @@ function tabDocs(auth, url) {
 <tr><td><code>environment</code></td><td>object</td><td>1KB</td><td>环境快照：device / os / ramMB…</td></tr>
 <tr><td><code>language</code></td><td>object</td><td>256B</td><td>语言：app（应用内覆盖）/ system[]（系统偏好）</td></tr>
 <tr><td><code>settings</code></td><td>object</td><td>6KB</td><td>设置项白名单快照（仅布尔/数值/明确安全的短字符串）</td></tr>
-<tr><td><code>crash</code></td><td>object</td><td>12KB</td><td>type=crash 时：kind / signal / isOOM / blamedRenderer / problematicFrame / file / header / reason（顶层同名字段亦可，服务端合并）</td></tr>
+<tr><td><code>crash</code></td><td>object</td><td>12KB</td><td>type=crash 时：kind / signal / isOOM / blamedRenderer / problematicFrame / file / header / reason / analysis（结构化崩溃分析：Task507 双通道 ame273_popup 二次启动弹窗 + plcrashview 崩溃页；source/exitCode/category/headline/fix/details…；顶层同名字段亦可，服务端合并）</td></tr>
 <tr><td><code>extra</code></td><td>any</td><td>2KB</td><td>扩展槽（JSON 化存储）</td></tr></table>`;
 
   const apiRef = `<table><tr><th>端点</th><th>参数</th><th>返回</th></tr>
