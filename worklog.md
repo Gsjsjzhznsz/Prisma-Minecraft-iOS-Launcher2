@@ -6074,3 +6074,15 @@ Stage Summary:
 - 发布：v1.0.0 Release 三件资产原位换新（同 tag 同名 ipa/tipa/dSYM.zip，Task504 构建 = 遥测活体链上线包），CI 全绿后执行；网站 Pages 随 website/** 触发重部署。
 - 门禁（电池 111→113）：task504_selfcheck（T1 网站四门 + T2 README 五门 + T3 后端三门 + T4 代际双门 + selftest 三探针全红）；代际清扫 37 文件 → Task504 · 2026-12-09；PROVENANCE Task504 代条目（MobileGL 零动轮，dev261207/5d3081fa 指纹留档）。
 - 装机复验锚点（BuildTag = Task504 · 2026-12-09）：①启动日志 `[Task503] telemetry post -> HTTP 200 OK`（后端真通）+ `bootstrap done (crashes=N, session=sent)`；②开发者后台 = feedback.mysv.dpdns.org/admin + 后台密码（仅持有者持有，不随 IPA 分发）→ 分析台 v2 图表即现（含本机 session 行）；③欢迎完成页 / 设置→通用→隐私与诊断 关闭后重启 = `telemetry disabled by user -- idle (queue purged)`；④网站 hero = 正式版徽章 + 下载按钮直落 v1.0.0 资产（不再 404）。
+
+## Task505 —— 匿名遥测平台 v3 模块化多项目（projects/ingest_tokens 注册表 + 登录会话分析台六视图 + JSON API v1 + 接入文档 + 清理工具；电池 113→115）
+
+- 病历（用户指令原文）：「再升级一下匿名收集网站，模块化设计，也要更多功能，方便我后面接入其他项目」。
+- 根修（A 线·模块化多项目内核）：worker.js 整体换代 v3（单文件模块 Worker，M0-M10 分段）——projects(slug PK) + ingest_tokens(token PK, project, label, enabled) 双注册表；ingest 令牌→项目解析（legacy env 令牌 = prisma2 保形，表令牌按项目归属，客户端 payload 不可越权指定/伪造项目）；events 幂等迁移加列 project/app/build_tag（v2 遗留行回填 prisma2；依赖 ALTER 的 idx_events_project 排迁移后 = 遗留库自举序修复）；v2 丢弃的 app/buildTag 字段收编入列（子应用/构建谱系分析面）；默认项目 prisma2 删除保护。
+- 根修（B 线·分析台六视图，深色玻璃拟态零 CDN）：总览（KPI 七卡含全期崩溃率 + 三系列上报时间线 + 新设备/日 + 项目榜 + 四分布 + 设置画像 + 最近上报）、事件流（项目/类型/版本前缀/匿名ID/时间窗五维筛选 + 分页 + 单事件全 JSON 展开）、崩溃（kind/信号/OOM/归因渲染器/问题帧/版本聚类 + 崩溃清单展开）、设备（设备榜机型/系统/语言/首见/最近 + 单设备详情事件流与会话快照）、项目（项目卡 + 签发/吊销令牌，令牌仅创建时完整显示一次）、接入文档（三步走 + 契约字段字典 + curl/Node/Python/Swift/Java 五语言片段 + 匿名红线 + API 参考）。
+- 根修（C 线·鉴权与管理面）：后台三通道鉴权（?key= 直链 / Bearer API / 登录页 HttpOnly SameSite=Strict 会话 Cookie 7 天，Cookie 值 = ADMIN_KEY 派生 SHA-256 非原值）；管理 POST 五件套（创建项目/签发令牌/吊销令牌/删除项目/清理）；清理工具三档（selftest 前缀清除 + 按保留期清理 + 清空项目事件）。
+- 根修（D 线·JSON API v1 版本化消费面）：/api/v1/summary|events|devices|projects 四端点（鉴权同后台，令牌打码返回）——未来看板/脚本/其他项目消费面；全量 CSV/JSON 导出升级带筛选（project/type/days）。
+- 根修（E 线·活体上线）：①Cloudflare REST D1 迁移先行（注册表建表 + events 加列 + 172 行回填 prisma2，生产零中断）；②Worker API 部署（PUT scripts + DB/INGEST_TOKEN/ADMIN_KEY 三绑定保形，兼容日期 2026-01-15）；③活体 health = schema:3 · v3.0.0 · db up · projects 1。
+- 端到端实测：本地 task505_worker_harness.mjs（node:sqlite 模拟 D1 零依赖）55 断言双场景 ALL GREEN（空库自举全功能环 + v2 遗留库幂等迁移回填；含 fetch 规范 BOM 剥离实锚 → CSV 断言改原始字节 EF BB BF 验）；活体 task505_e2e_test.py 34 门 ALL GREEN（多项目接入环：建 demo505→签令牌→ingest 归属→吊销后 401→删除；登录会话；六视图；API v1；CSV 原始字节 BOM；崩溃信封 8 字段端到端保全；生产 168 纯真实数据保全——迁移时点 172 含 5 条 Task504 旧自测行，purge 后归零）；收尾 purge scope=selftest 清空全部自测行（含 Task504 旧账）= 生产库纯真实数据态。
+- 门禁（电池 113→115 ALL GREEN）：task505_selfcheck（T1 存档四门含密钥零入仓三面 legacy 令牌 8 字符前缀段分段装配防 task503 A2 全仓唯一门自伤 + T2 多项目内核五门 + T3 功能面五门 + T4 电池接线 + selftest 三探针全红）；BuildTag 保形 Task504 · 2026-12-09（锚门 ±1 判例：零 App 代码动轮不翻代）。
+- 运维锚点（BuildTag = Task504 · 2026-12-09 包零重建，客户端零改动直通 v3）：①后台 = feedback.mysv.dpdns.org/admin（登录页密码进入，或 /admin?key= 直链）→ 总览/事件流/崩溃/设备/项目/接入文档六视图；②新项目接入三步 = 项目页建项目 → 签发令牌（仅显示一次）→ 按接入文档契约 POST /ingest；③数据消费 = /api/v1/*（Bearer 后台密码）或 CSV/JSON 导出；④清理与删除集中在项目页危险区（selftest/按期/清空项目/删项目，均需确认字段）。

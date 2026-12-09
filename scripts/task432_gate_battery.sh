@@ -348,6 +348,8 @@ run_py task503     scripts/task503_selfcheck.py
 run_py task503_self scripts/task503_selfcheck.py --selftest
 run_py task504     scripts/task504_selfcheck.py
 run_py task504_self scripts/task504_selfcheck.py --selftest
+run_py task505     scripts/task505_selfcheck.py
+run_py task505_self scripts/task505_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"
