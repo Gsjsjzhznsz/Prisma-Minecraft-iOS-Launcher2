@@ -364,3 +364,25 @@
 - 门禁: task505_selfcheck（T1 存档四门 + T2 多项目内核五门 + T3 功能面五门 +
   T4 电池接线 + selftest 三探针）；代际清扫 38 文件 → Task505 · 2026-12-09
   （CI run 48269058219 task439 B3 anchor-behind 实锤翻代）；电池 113 → 115。
+
+## Task506 · 2026-12-09 —— zink26 SPV 崩溃双根修 + 模组页冻结/串页根修（MobileGL 本体零动轮）
+- 轮次: zink26（libOSMesa.8.dylib / Mesa 25.0.7 + MoltenVK，MC 26.4）SPV 绑定
+  NPE 定谳根修 + Task499 播种出主线程 + 模组扫描隔离收口（Task506，本记录提交）。
+- 变更面: Natives/spirv_tools_impl.c 新落盘（SPIRV-Tools C API 55 符号真实轻量
+  校验器：魔数 0x07230203 + 版本 + id-bound + schema + 指令流字长一致 walk；
+  上游 ABI 诊断布局 position×3 + char* error + bool isTextSource）→ 内嵌
+  libshaderc_impl.dylib（根 Makefile dep_shader_shims 链接行）+ libshaderc.dylib
+  shim re-export 透出 + JavaLauncher 钉 -Dorg.lwjgl.shaderc.spirv_tools.libname=
+  shaderc（LWJGL SPV 类配置键，piston lwjgl-shaderc-3.4.3-mojang.jar 常量池
+  55 符号逐名对照）。MobileGL 本体字节零动轮。
+- 病历: mclo.gs/eIVBKcO（Initializing game ExceptionInInitializerError ←
+  spvSoftwareVersionString required function missing → exit(-1)；尾部 GlslangToSpv
+  SIGSEGV = Task485 convertSwizzle 家族 java-21 旧存档重放非现症）；模组页
+  ~1min 冻结 = Task499 播种主线程内联；模组串页 = 隔离影子缺失回退共享根。
+- 内置 MobileGL 指纹留档: 12 月版 dev261207
+  `5d3081fae448eff9…` / 18786176 B（Task497 CI 源码构建产物，Task498 对调
+  转正，Task499-506 代延续）；插件仓回滚通道 `mobilegl2611-dev261101.zip`
+  原样。
+- 门禁: task506_selfcheck（A SPIRV-Tools 六门 + B 播种队列六门 + C 扫描收口
+  三门 + D 代际三门 = 18 门 + selftest 三探针）；换代 sweep 39 文件 →
+  Task506 · 2026-12-09；电池 115 → 117。

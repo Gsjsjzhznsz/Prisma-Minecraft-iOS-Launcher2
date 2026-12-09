@@ -162,7 +162,13 @@
     //    播种（主根 payload → 版本目录克隆）在启动链（JavaLauncher Task499 块）。
     //    实例自定义路径分支（②）优先级不变：用户显式配置 gameDir 时隔离不覆盖。
     if ([self ame499_isolationActiveForVersion:ame473_vid]) {
-        return [self ame499_prepareIsolatedShadowForVersion:ame473_vid root:[self gameHome]];
+        NSString *ame506_shadow = [self ame499_prepareIsolatedShadowForVersion:ame473_vid
+                                                                         root:[self gameHome]];
+        // ★Task506：播种异步入队（本函数可能在主线程被 UI 多次调用——
+        //   mclo.gs/eIVBKcO 判例「点模组页冻结 ~1min」根修；per-vid 去重，
+        //   启动链 Task499 块 dispatch_sync 排空保证启动前 payload 必齐）。
+        [self ame499_enqueueSeedForVersion:ame473_vid root:[self gameHome]];
+        return ame506_shadow;
     }
     // ④ 主游戏根（共享根）——Task484 扁平单根语义（非隔离版本行为零漂移）
     return [self gameHome];
@@ -338,14 +344,61 @@ static BOOL ame499_ensureSymlink(NSString *linkPath, NSString *target) {
     return [ame499_fm createSymbolicLinkAtPath:linkPath withDestinationPath:target error:nil];
 }
 
-// 播种步（缺项才播，已存在绝不覆盖——用户搁浅 jar / 显式空目录均原地保形）
+// 播种步（缺项才播，已存在非空目录绝不覆盖——用户搁浅 jar / 显式非空目录均原地保形）
 // 返回实际播种数。clonefile 同卷秒级，故 UI/启动两路均可安全调用。
+// ★Task506 扩口：existing 且为【空目录】时不再视为已播种——clonefile 失败回退
+//   copyItemAtPath 深拷贝会被 UI 线程感知（mclo.gs/eIVBKcO 判例「点模组页冻结
+//   ~1min」），历史代曾在播种前由 prepare ③ 先建空目录（旧版 prepare 无条件
+//   seedStep 在先，Task506 起播种入队），空目录存在但根目录有真实 payload 的
+//   状态必须补种（合并拷贝，绝不覆盖已有条目），否则 saves/截图永久搁浅主根。
+static BOOL ame499_dirExistsNonEmpty(NSString *p) {
+    NSFileManager *ame506_fm = [NSFileManager defaultManager];
+    BOOL isDir = NO;
+    if (![ame506_fm fileExistsAtPath:p isDirectory:&isDir] || !isDir) return NO;
+    return [ame506_fm contentsOfDirectoryAtPath:p error:nil].count > 0;
+}
+
+// 合并拷贝：src 树逐项拷入 dst（dst 必为已存在目录）；dst 已有同名项跳过（绝不覆盖）
+static BOOL ame499_mergeTree(NSString *src, NSString *dst) {
+    NSFileManager *ame506_fm = [NSFileManager defaultManager];
+    BOOL ame506_all = YES;
+    NSError *ame506_err = nil;
+    NSArray<NSString *> *ame506_kids = [ame506_fm contentsOfDirectoryAtPath:src error:&ame506_err];
+    if (ame506_err && ame506_kids == nil) return NO;
+    for (NSString *ame506_kid in ame506_kids) {
+        NSString *ame506_s = [src stringByAppendingPathComponent:ame506_kid];
+        NSString *ame506_d = [dst stringByAppendingPathComponent:ame506_kid];
+        if ([ame506_fm fileExistsAtPath:ame506_d]) continue; // 绝不覆盖已有条目
+        BOOL isDir = NO;
+        [ame506_fm fileExistsAtPath:ame506_s isDirectory:&isDir];
+        if (isDir) {
+            if ([ame506_fm createDirectoryAtPath:ame506_d withIntermediateDirectories:YES attributes:nil error:nil]) {
+                if (!ame499_mergeTree(ame506_s, ame506_d)) ame506_all = NO;
+            } else {
+                ame506_all = NO;
+            }
+        } else {
+            if (![[NSFileManager defaultManager] copyItemAtPath:ame506_s toPath:ame506_d error:nil]) ame506_all = NO;
+        }
+    }
+    return ame506_all;
+}
+
 static NSInteger ame499_seedStep(NSString *verDir, NSString *root) {
     NSFileManager *ame499_fm = [NSFileManager defaultManager];
     NSInteger ame499_seeded = 0;
     for (NSString *ame499_item in ame499_payloadDirs()) {
         NSString *ame499_verItem = [verDir stringByAppendingPathComponent:ame499_item];
-        if ([ame499_fm fileExistsAtPath:ame499_verItem]) continue;        // 已存在绝不覆盖
+        if ([ame499_fm fileExistsAtPath:ame499_verItem]) {
+            // ★Task506：存在且为空目录且源非空 → 合并补种（绝不覆盖已有条目）
+            BOOL isDir = NO;
+            if ([ame499_fm fileExistsAtPath:ame499_verItem isDirectory:&isDir] && isDir &&
+                [ame499_fm contentsOfDirectoryAtPath:ame499_verItem error:nil].count == 0 &&
+                ame499_dirExistsNonEmpty([root stringByAppendingPathComponent:ame499_item])) {
+                if (ame499_mergeTree([root stringByAppendingPathComponent:ame499_item], ame499_verItem)) ame499_seeded++;
+            }
+            continue; // 已存在非空目录绝不覆盖
+        }
         NSString *ame499_src = [root stringByAppendingPathComponent:ame499_item];
         BOOL ame499_isDir = NO;
         if (![ame499_fm fileExistsAtPath:ame499_src isDirectory:&ame499_isDir] || !ame499_isDir) continue;
@@ -390,10 +443,12 @@ static NSInteger ame499_seedStep(NSString *verDir, NSString *root) {
                                   attributes:nil error:nil];
         }
     }
-    // ① 播种（缺项才播；已存在绝不覆盖；clonefile 同卷秒级）
-    NSString *ame499_verDir = [root stringByAppendingPathComponent:
-        [NSString stringWithFormat:@"versions/%@", vid]];
-    NSInteger ame499_seeded = ame499_seedStep(ame499_verDir, root);
+    // ★Task506：步骤①播种已迁出本函数——本函数收窄为纯结构（幂等轻量建链）。
+    //   mclo.gs/eIVBKcO 判例：clonefile 跨卷失败时 copyItemAtPath 深拷贝 saves/
+    //   screenshots（GB 级）在主线程 gameDirForProfile 内直跑 = 点模组页冻结
+    //   ~1min（与模组数无关）。播种改经 ame506 串行种子队列（UI 路径异步入队、
+    //   启动路径 dispatch_sync 排空），空目录补种语义见 ame499_seedStep 扩口。
+    //   ① 播种（缺项才播；已存在绝不覆盖；clonefile 同卷秒级）—— 已迁移
     // ② 桥接三件（目标先确保存在 = 悬空链接零容忍）
     for (NSString *ame499_item in ame499_bridgeDirs()) {
         NSString *ame499_target = [root stringByAppendingPathComponent:ame499_item];
@@ -406,6 +461,8 @@ static NSInteger ame499_seedStep(NSString *verDir, NSString *root) {
                              ame499_target);
     }
     // ③ 版本轴 payload（版本夹即 .minecraft；确保版本目录目标存在后建链）
+    NSString *ame499_verDir = [root stringByAppendingPathComponent:
+        [NSString stringWithFormat:@"versions/%@", vid]];
     for (NSString *ame499_item in ame499_payloadDirs()) {
         NSString *ame499_verItem = [ame499_verDir stringByAppendingPathComponent:ame499_item];
         BOOL ame499_isDir = NO;
@@ -425,24 +482,71 @@ static NSInteger ame499_seedStep(NSString *verDir, NSString *root) {
         }
     }
     if (ame499_fresh) {
-        NSLog(@"[Task499] isolated shadow created: %@ (vid=%@, seeded=%ld)",
-              ame499_shadow, vid, (long)ame499_seeded);
-    } else if (ame499_seeded > 0) {
-        NSLog(@"[Task499] isolation seed: %ld payload item(s) -> versions/%@",
-              (long)ame499_seeded, vid);
+        NSLog(@"[Task499] isolated shadow created: %@ (vid=%@, seed=queued-Task506)",
+              ame499_shadow, vid);
     }
     return ame499_shadow;
 }
 
-+ (void)ame499_seedIsolatedPayloadForVersion:(NSString *)vid root:(NSString *)root {
+// ---------------------------------------------------------------------------
+// ★Task506：串行种子队列（播种出主线程的唯一通道）
+//   - UI 路径（gameDirForProfile）：ame499_enqueueSeedForVersion 异步入队，
+//     per-vid 去重 = 一次页面往返只播一次，重复 gameDirForProfile 调用零开销；
+//   - 启动路径（JavaLauncher Task499 块）：ame499_seedNowBlockingForVersion
+//     dispatch_sync 排空队列（含先前 UI 入队项）后再播本版本 → 游戏启动前
+//     payload 必齐，且与后台播种互斥零竞态；
+//   - 队列串行 = 两路播种天然互斥，seedStep 幂等（缺项才播 + 空目录合并补种）。
+// ---------------------------------------------------------------------------
+static dispatch_queue_t ame499_seedQueue(void) {
+    static dispatch_queue_t ame506_q;
+    static dispatch_once_t ame506_once;
+    dispatch_once(&ame506_once, ^{
+        ame506_q = dispatch_queue_create("ame.zl2gamepath.seed506", DISPATCH_QUEUE_SERIAL);
+    });
+    return ame506_q;
+}
+
+static NSMutableSet<NSString *> *ame499_seedRequestedSet(void) {
+    static NSMutableSet<NSString *> *ame506_requested;
+    static dispatch_once_t ame506_once;
+    dispatch_once(&ame506_once, ^{ ame506_requested = [NSMutableSet set]; });
+    return ame506_requested;
+}
+
++ (void)ame499_enqueueSeedForVersion:(NSString *)vid root:(NSString *)root {
     if (vid.length == 0 || root.length == 0) return;
-    NSString *ame499_verDir = [root stringByAppendingPathComponent:
-        [NSString stringWithFormat:@"versions/%@", vid]];
-    NSInteger ame499_seeded = ame499_seedStep(ame499_verDir, root);
-    if (ame499_seeded > 0) {
-        NSLog(@"[Task499] isolation seed: %ld payload item(s) -> versions/%@",
-              (long)ame499_seeded, vid);
+    NSMutableSet<NSString *> *ame506_requested = ame499_seedRequestedSet();
+    @synchronized (ame506_requested) {
+        if ([ame506_requested containsObject:vid]) return;   // per-vid 去重
+        [ame506_requested addObject:vid];
     }
+    dispatch_async(ame499_seedQueue(), ^{
+        NSString *ame506_verDir = [root stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"versions/%@", vid]];
+        NSInteger ame506_seeded = ame499_seedStep(ame506_verDir, root);
+        if (ame506_seeded > 0) {
+            NSLog(@"[Task506] isolation seed(async): %ld payload item(s) -> versions/%@",
+                  (long)ame506_seeded, vid);
+        }
+    });
+}
+
++ (void)ame499_seedNowBlockingForVersion:(NSString *)vid root:(NSString *)root {
+    if (vid.length == 0 || root.length == 0) return;
+    NSMutableSet<NSString *> *ame506_requested = ame499_seedRequestedSet();
+    dispatch_sync(ame499_seedQueue(), ^{
+        @synchronized (ame506_requested) { [ame506_requested addObject:vid]; }
+        NSString *ame506_verDir = [root stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"versions/%@", vid]];
+        NSInteger ame506_seeded = ame499_seedStep(ame506_verDir, root);
+        NSLog(@"[Task506] isolation seed(blocking, launch): %ld payload item(s) -> versions/%@",
+              (long)ame506_seeded, vid);
+    });
+}
+
++ (void)ame499_seedIsolatedPayloadForVersion:(NSString *)vid root:(NSString *)root {
+    // Task506 兼容门面：直调旧 API 的调用点收口为阻塞队列播种（语义升级）。
+    [self ame499_seedNowBlockingForVersion:vid root:root];
 }
 
 + (BOOL)ame499_isShadowPath:(NSString *)path {

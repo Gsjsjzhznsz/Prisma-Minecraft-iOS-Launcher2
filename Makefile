@@ -509,6 +509,7 @@ dep_shader_shims: dep_mg
 		-I$(SOURCEDIR)/Natives/external/MobileGlues/MobileGlues-cpp/3rdparty/glslang \
 		-o $(WORKINGDIR)/libshaderc_impl.dylib \
 		$(SOURCEDIR)/Natives/shaderc_impl_glue.c \
+		$(SOURCEDIR)/Natives/spirv_tools_impl.c \
 		"$$mg_spirv_a" \
 		"$$mg_glslang_a" \
 		"$$mg_rl_a" \

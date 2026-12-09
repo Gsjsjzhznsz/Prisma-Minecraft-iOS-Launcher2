@@ -273,7 +273,7 @@ def main():
 
     # S 代际锚（轻校验；完整执法在 task439_buildtag_anchor.py）
     tag = BUILD_TAG.read_text(encoding="utf-8", errors="replace")
-    if 'ame415_buildTag = @"Task505 · ' not in tag:
+    if 'ame415_buildTag = @"Task506 · ' not in tag:
         fails.append("S BuildTag 未进代 Task488")
 
     if fails:

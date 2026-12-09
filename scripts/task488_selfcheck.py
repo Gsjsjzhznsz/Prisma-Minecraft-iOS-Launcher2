@@ -28,7 +28,7 @@ C 线（内部键保形 + 代际）：
   C1 偏好键保形（mobileglues.fsr1_setting / mobileglues.mobilegl_backend
      消费点原样——改名 sweep 零误伤红线）
   C2 PLRendererPluginService 驱动键保形（kPL429DriverMobileGlues）
-  C3 BuildTag = Task505 · 2026-12-09
+  C3 BuildTag = Task506 · 2026-12-09
   C4 括号平衡（ZL2SettingPages.m + PLCrashView.m）
 用法: python3 scripts/task488_selfcheck.py [--selftest]
 """
@@ -127,8 +127,8 @@ def main():
     check('C2 驱动键白名单保形',
           'kPL429DriverMobileGlues    = @"mobileglues";' in ps,
           'driverType 键漂移 = 驱动面失联')
-    check('C3 BuildTag 代际 = Task505 · 2026-12-09',
-          'Task505 · 2026-12-09' in tag and 'Task487 · 2026-12-05' not in tag,
+    check('C3 BuildTag 代际 = Task506 · 2026-12-09',
+          'Task506 · 2026-12-09' in tag and 'Task487 · 2026-12-05' not in tag,
           'BuildTag 未进代')
     check('C4 括号平衡（ZL2SettingPages.m + PLCrashView.m）',
           settings.count('{') == settings.count('}')

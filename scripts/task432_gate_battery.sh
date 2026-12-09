@@ -351,6 +351,15 @@ run_py task504_self scripts/task504_selfcheck.py --selftest
 run_py task505     scripts/task505_selfcheck.py
 run_py task505_self scripts/task505_selfcheck.py --selftest
 
+# ★Task506 zink26 SPV 崩溃双根修（MC 26.4 renderpearl PipelineValidator
+#   spvSoftwareVersionString NPE → SPIRV-Tools C API 55 符号内嵌 libshaderc_impl
+#   + JavaLauncher 钉 org.lwjgl.shaderc.spirv_tools.libname）+ Task499 播种出主
+#   线程（模组页 ~1min 冻结根修：串行种子队列 + per-vid 去重 + 空目录合并补种）
+#   + 模组扫描隔离收口（串页根修：影子根禁共享根回退 + ③⑤ 豁免 + 解析路径
+#   去重）；MobileGL 本体零动轮；电池 115→117
+run_py task506     scripts/task506_selfcheck.py
+run_py task506_self scripts/task506_selfcheck.py --selftest
+
 echo
 echo "════════ 电池总裁决 ════════"
 fails=0

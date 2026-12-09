@@ -433,9 +433,16 @@ static BOOL ame329_moveEntry(NSFileManager *fm, NSString *src, NSString *dstDir,
         if ([fm fileExistsAtPath:modsPath isDirectory:&isDir] && isDir) {
             return modsPath;
         }
+        // ★Task506（mclo.gs/1KFH8ep 判例「所有模组都串了」根修）：隔离影子根
+        //   的 mods 尚未播种/悬空时【不】回退共享根 POJAV_GAME_DIR/mods——
+        //   该共享根积了 Task495-C 迁移 + 旧实例搁浅的全部 jar，回退等于把
+        //   所有实例的模组泄进每个隔离实例的列表；隔离实例缺失 = 空（真实态）。
+        if ([ZL2GamePath ame499_isShadowPath:resolvedGameDir]) {
+            return nil;
+        }
     }
 
-    // 回退到 POJAV_GAME_DIR/mods
+    // 回退到 POJAV_GAME_DIR/mods（仅非隔离形态；Task506 隔离影子已在上方收口）
     const char *gameDirC = getenv("POJAV_GAME_DIR");
     if (gameDirC) {
         NSString *gameDir = [NSString stringWithUTF8String:gameDirC];
@@ -610,7 +617,11 @@ static NSArray<NSString *> *ame474_payloadItems(void) {
     void (^ame371_push)(NSString *) = ^(NSString *dir) {
         if (dir.length == 0) return;
         NSString *std = [dir stringByStandardizingPath];
-        if (![ame371_roots containsObject:std]) [ame371_roots addObject:std];
+        // ★Task506：去重键用解析真实路径（影子根 mods 是指向 versions/<vid>/mods
+        //   的符号链接——不解析则同一物理目录以两个字符串身份被扫两遍）
+        NSString *ame506_real = [std stringByResolvingSymlinksInPath];
+        if ([ame371_roots containsObject:ame506_real]) return;
+        [ame371_roots addObject:ame506_real];
     };
 
     // ① 主根：Task219 隔离优先解析（可能尚不存在——联合扫描里跳过不存在的根，
@@ -638,7 +649,17 @@ static NSArray<NSString *> *ame474_payloadItems(void) {
         }
     }
 
-    if (ame371_vid.length > 0) {
+    // ★Task506（mclo.gs/1KFH8ep 判例「所有模组都串了」根修）：隔离影子已作主根时，
+    //   ③⑤ 全局/版本轴补充根整段豁免——③ 的 ame353 版本根与影子 mods 本就是同一
+    //   物理目录（去重已挡），⑤ 的全局根是 Task495-C 迁移 + 旧实例搁浅 jar 的
+    //   汇集地，隔离实例联合扫描吃进去 = 全实例模组串页。非隔离形态行为零漂移。
+    //   判定面 = 主根 OR 解析后 gameDir 任一为影子形态（覆盖 mods 尚未播种时
+    //   primary=nil 的空窗，防 ③⑤ 在空窗期把全局根泄进列表）。
+    BOOL ame371_isolated =
+        [ZL2GamePath ame499_isShadowPath:ame371_primary] ||
+        [ZL2GamePath ame499_isShadowPath:[self resolveAbsoluteGameDirForProfile:profileName]];
+
+    if (ame371_vid.length > 0 && !ame371_isolated) {
         NSFileManager *ame371_fm = [NSFileManager defaultManager];
         BOOL (^ame371_dirExists)(NSString *) = ^BOOL(NSString *p) {
             BOOL isDir = NO;

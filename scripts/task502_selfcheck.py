@@ -87,10 +87,10 @@ def _probe_body(hook):
 
 def gate_c(tag, prov, battery):
     ok = True
-    ok &= check("C1 BuildTag = Task505 · 2026-12-09（前代残留清零）",
-                "Task505 · 2026-12-09" in tag and "Task501 · 2026-12-09" not in tag)
+    ok &= check("C1 BuildTag = Task506 · 2026-12-09（前代残留清零）",
+                "Task506 · 2026-12-09" in tag and "Task501 · 2026-12-09" not in tag)
     ok &= check("C2 PROVENANCE Task502 代条目在场（零动轮声明 + dev261207 指纹）+ Task501 历史留档",
-                "## Task505 · 2026-12-09" in prov
+                "## Task506 · 2026-12-09" in prov
                 and "## Task501 · 2026-12-09" in prov
                 and "dev261207" in prov.split("## Task502")[1]
                 and "5d3081fae448eff9" in prov.split("## Task502")[1])
@@ -118,8 +118,8 @@ def selftest():
     tag = rd(TAG)
 
     # 探针1：BuildTag 翻旧代 → C1 必须红
-    mutated = tag.replace("Task505 · ", "Task504 · ")
-    ok1 = ("Task505 · 2026-12-09" in mutated) is False
+    mutated = tag.replace("Task506 · ", "Task505 · ")
+    ok1 = ("Task506 · 2026-12-09" in mutated) is False
     check("P1 BuildTag 变异（Task502→Task501）翻红 C1 判据", ok1)
 
     # 探针2：电池摘除 task502 → C4 正则必须失配

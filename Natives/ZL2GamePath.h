@@ -73,6 +73,9 @@ typedef NS_ENUM(NSInteger, ZL2IsolationType) {
 ///   （同卷 APFS clonefile 秒级零占用，回落 copyItemAtPath）；版本目录已存在的
 ///   项绝不覆盖（用户搁浅 jar 原地保形——Task484 一次性上提门封后新落盘件不丢）。
 + (void)ame499_seedIsolatedPayloadForVersion:(NSString *)vid root:(NSString *)root;
+// ★Task506：播种出主线程——UI 路径异步入队（per-vid 去重），启动路径阻塞排空
++ (void)ame499_enqueueSeedForVersion:(NSString *)vid root:(NSString *)root;
++ (void)ame499_seedNowBlockingForVersion:(NSString *)vid root:(NSString *)root;
 /// ★Task499：路径是否影子根形态（.prisma_isolated/ 段判定）
 + (BOOL)ame499_isShadowPath:(NSString *)path;
 @end

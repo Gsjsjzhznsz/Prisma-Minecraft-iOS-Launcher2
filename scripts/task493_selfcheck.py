@@ -42,7 +42,7 @@ D 线（★Task493 新锚十三门）：
   D12 包名 prisma2 全形（Info.plist/entitlements×3/Makefile/os_log 子系统）
   D13 官网 MD3 统一文档站五页 + md3.css 在场
 C 线（结构与代际）：
-  C1 BuildTag = Task505 · 2026-12-09
+  C1 BuildTag = Task506 · 2026-12-09
   C2 括号平衡（main.m / JavaLauncher.m / ZL2GamePath.m / DataTransferService.m）
   C3 --selftest 反向探针（变异样本必红）
 用法: python3 scripts/task493_selfcheck.py [--selftest]
@@ -310,7 +310,7 @@ def main():
           '文档站五页或 md3.css 缺席')
 
     print('══ C 线：结构与代际 ══')
-    check('C1 BuildTag 代际', 'Task505 · 2026-12-09' in tag, 'BuildTag 未进代')
+    check('C1 BuildTag 代际', 'Task506 · 2026-12-09' in tag, 'BuildTag 未进代')
     bal_bad = []
     for p in ('Natives/main.m', 'Natives/JavaLauncher.m', 'Natives/ZL2GamePath.m',
               'Natives/DataTransferService.m', 'Natives/ModService.m', 'Natives/PLProfiles.m',

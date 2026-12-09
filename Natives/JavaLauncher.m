@@ -4653,7 +4653,12 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
                 ? launchTarget[@"id"] : @"";
             if ([ZL2GamePath ame499_isolationActiveForVersion:ame499_vid]) {
                 NSString *ame499_root = [ZL2GamePath gameHome];
-                [ZL2GamePath ame499_seedIsolatedPayloadForVersion:ame499_vid root:ame499_root];
+                // ★Task506：播种统一经串行种子队列阻塞收口——UI 路径
+                //   gameDirForProfile 已把播种异步入队（clonefile 失败时的
+                //   copyItemAtPath 深拷贝绝不落主线程，mclo.gs/eIVBKcO 判例
+                //   「点模组页冻结 ~1min」根修）；启动线程在此 dispatch_sync
+                //   排空队列 = 游戏启动前 payload 必齐，且与后台播种互斥零竞态。
+                [ZL2GamePath ame499_seedNowBlockingForVersion:ame499_vid root:ame499_root];
                 NSString *ame499_shadow = [ZL2GamePath ame499_prepareIsolatedShadowForVersion:ame499_vid
                                                                                           root:ame499_root];
                 if (ame499_shadow.length > 0) {
@@ -5491,6 +5496,17 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
         // 会对 libname 加 "lib" 前缀和 ".dylib" 后缀，得到 "libspirv-cross-c-shared.0.dylib"，
         // 从 library.path（Frameworks）找到该文件。
         PUSH_MARGV_LITERAL("-Dorg.lwjgl.spvc.libname=spirv-cross-c-shared.0");
+
+        // ★Task506：SPIRV-Tools 绑定库名固定（MC 26.4 renderpearl
+        // PipelineValidator.validateSPIRV 必经）。LWJGL SPV 类的配置键为
+        // org.lwjgl.shaderc.spirv_tools.libname；不设时默认同样解析到
+        // "shaderc"，这里显式钉死 = 对未来 LWJGL 默认漂移免疫。SPIRV-Tools
+        // C API（spvContextCreate/spvValidateBinary/spvSoftwareVersionString
+        // 等 55 符号）自 Task506 起由 from-source libshaderc_impl.dylib
+        // 内嵌实现（Natives/spirv_tools_impl.c，轻量结构校验器），经
+        // libshaderc.dylib shim re-export 透出；mclo.gs/eIVBKcO 判例
+        // "A required function is missing: spvSoftwareVersionString" 结构性闭合。
+        PUSH_MARGV_LITERAL("-Dorg.lwjgl.shaderc.spirv_tools.libname=shaderc");
     }
 
       // 添加authlib-injector参数以支持第三方认证账户的皮肤显示
