@@ -11,7 +11,7 @@ T4: 代际门。
 执法核心：① 网站零「公测」残留（badge 🚀 正式版 + JS 无 Beta 后缀 + 兜底
 v1.0.0）；② 二代 README shields/releases 锚全 Launcher2 + v1.0 发布段；③
 worker.js 源码随仓存档且密钥零入仓（ift_f77e 仅 AmeTelemetry.m 唯一）；④
-BuildTag 翻代 Task504 · 2026-12-09。
+BuildTag 翻代 Task505 · 2026-12-09。
 """
 from pathlib import Path
 
@@ -91,8 +91,8 @@ def gate_t3(tel, wj):
 
 def gate_t4(tag):
     ok = True
-    ok &= check("T4-1 BuildTag 翻代 Task504 · 2026-12-09",
-                "Task504 · 2026-12-09" in tag)
+    ok &= check("T4-1 BuildTag 翻代 Task505 · 2026-12-09",
+                "Task505 · 2026-12-09" in tag)
     ok &= check("T4-2 前代负锚清零（BuildTag.h 无 Task503 残留）",
                 "Task503 · 2026-12-09" not in tag)
     return ok
@@ -125,7 +125,7 @@ def selftest():
         ("S2 hero 徽章公测回潮 → T1-2 必红",
          lambda: rd(ASTRO).replace("1.0 正式发布", "二代公测进行中")),
         ("S3 翻代变异（Task504 → Task503）→ T4 必红",
-         lambda: rd(TAG).replace("Task504 · 2026-12-09", "Task503 · 2026-12-09")),
+         lambda: rd(TAG).replace("Task505 · 2026-12-09", "Task503 · 2026-12-09")),
     ]
     for name, mut in mutations:
         try:

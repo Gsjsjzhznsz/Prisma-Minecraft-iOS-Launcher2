@@ -44,7 +44,7 @@ E 线（CI/站点/卫生）：
   E4 i18n：ame483 + Task494 新键全表落地（54/54）
   E5 二代站 PPT 泡泡糖幻灯 + Task496 构建标注
 F 线（结构与代际）：
-  F1 BuildTag = Task504 · 2026-12-09
+  F1 BuildTag = Task505 · 2026-12-09
   F2 括号平衡（奇偶哨兵，本轮触面文件）
   F3 --selftest 反向探针（变异样本必红）
 用法: python3 scripts/task494_selfcheck.py [--selftest]
@@ -216,7 +216,7 @@ def main():
           'PPT 新页或标注缺席')
 
     print('══ F 线：结构与代际 ══')
-    check('F1 BuildTag 代际锚', 'Task504 · 2026-12-09' in tag, 'BuildTag 未重锚 Task494')
+    check('F1 BuildTag 代际锚', 'Task505 · 2026-12-09' in tag, 'BuildTag 未重锚 Task494')
     bal_bad = []
     for p in ('Natives/main.m', 'Natives/JavaLauncher.m', 'Natives/ZL2GamePath.m',
               'Natives/PLProfiles.m', 'Natives/egl_bridge.m',

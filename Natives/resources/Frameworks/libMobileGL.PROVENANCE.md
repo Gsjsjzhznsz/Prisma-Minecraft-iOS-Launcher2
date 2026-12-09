@@ -350,3 +350,17 @@
 - 门禁: task504_selfcheck（T 网站三探针四门 + README 五门 + 后端接通三门 +
   代际双门 + selftest 反向门三探针）；代际清扫 37 文件 → Task504 · 2026-12-09；
   电池 111 → 113。
+
+## Task505 · 2026-12-09 —— 匿名遥测平台 v3 模块化多项目（MobileGL 本体零动轮，客户端零改动直通）
+- 轮次: 匿名遥测平台 v3 模块化多项目（Task505，提交 9e1f8f38a + 重锚轮）。
+- 变更面: worker.js 换代 v3（projects/ingest_tokens 注册表 + 令牌→项目归属 +
+  分析台六视图 + JSON API v1 + 接入文档 + 清理工具三档）+ D1 幂等迁移加列
+  回填（172 行 → prisma2）+ Cloudflare API 活体部署（schema:3 · v3.0.0 ·
+  db up）+ 本地 harness 55 断言/活体 E2E 34 门双 ALL GREEN。
+- 内置 MobileGL 指纹留档: 12 月版 dev261207
+  `5d3081fae448eff9…` / 18786176 B（Task497 CI 源码构建产物，Task498 对调
+  转正，Task499-505 代延续）；插件仓回滚通道 `mobilegl2611-dev261101.zip`
+  原样。App 本体零动轮（客户端零改动直通遥测 v3）。
+- 门禁: task505_selfcheck（T1 存档四门 + T2 多项目内核五门 + T3 功能面五门 +
+  T4 电池接线 + selftest 三探针）；代际清扫 38 文件 → Task505 · 2026-12-09
+  （CI run 48269058219 task439 B3 anchor-behind 实锤翻代）；电池 113 → 115。
