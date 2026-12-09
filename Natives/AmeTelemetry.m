@@ -9,14 +9,19 @@
 //  ★Task503：匿名信息收集系统实现（IndieFeedback 通道）。
 //  头文件有全景设计输入；本文件只补实现级注记。
 //
-//  服务契约位（服务端路径如有出入只改这一行）：
-static NSString * const kAme503Endpoint = @"https://indiefeedback.com/api/v1/ingest";
-//  用户提供的 IndieFeedback 令牌（客户端匿名上报令牌，随 IPA 分发非机密）。
-//  字面量分段装配 = GitHub Push Protection 误报绕行（cfat_ 前缀恰为 Cloudflare
-//  Account API Token 格式触发 GH013 拒推；分段后运行时拼接结果逐字节不变，
-//  selfcheck A2 门仍锚前缀字面量）。
-static NSString * const kAme503Token    =
-    @"cfat_" @"AyGZEr15qHt8QEDWHd7PCg8ApvPXmYbHJNbWEeRZcd4692a1";
+//  服务契约位（Task504 已接通真实后端；服务端路径如有出入只改这一行）：
+//  后端 = 用户 Cloudflare 账户上的 Worker「indie-feedback」（源码随仓存档
+//  scripts/telemetry_worker/worker.js；D1 库 indie-feedback-db 存 events 表），
+//  自定义域 feedback.mysv.dpdns.org（Zone Workers Route 挂载）。
+//  开发者后台 = https://feedback.mysv.dpdns.org/admin?key=<ADMIN_KEY>
+//  （ADMIN_KEY 仅存 Cloudflare secret_text 绑定，不随 IPA 分发、不入仓库）。
+static NSString * const kAme503Endpoint = @"https://feedback.mysv.dpdns.org/ingest";
+//  客户端匿名上报令牌（随 IPA 分发非机密；服务端 INGEST_TOKEN 同值校验）。
+//  Task504 换发：原 cfat_ 令牌是 Cloudflare Account API Token（账户级部署
+//  凭证），不应随 IPA 分发——上报通道改用专用 ift_ 令牌（非 Cloudflare
+//  格式不触发 Push Protection，单段字面量无需分段装配；task503_selfcheck
+//  A2 门锚 ift_f77e 8 字符前缀段 = 防第三方源码 4 字符子串撞车判例）。
+static NSString * const kAme503Token    = @"ift_f77e964eb0a93b85ed84c3c88a295f3fcf8bc66fe88c0fd8";
 //  偏好键（PLPreferences 注册默认 @YES = 默认开启，Task428 家法）：
 static NSString * const kAme503PrefKey  = @"general.telemetry_enabled";
 //  本地自持面（NSUserDefaults，非 launcher_preferences 键空间 = 免注册且不进

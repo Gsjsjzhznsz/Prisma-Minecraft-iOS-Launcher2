@@ -23,7 +23,7 @@ const ame291EnvTag = (import.meta.env.PUBLIC_LATEST_TAG || '').trim();
 const ame291TagOk = /^v?\d+(\.\d+)*(-[A-Za-z0-9.]+)?$/.test(ame291EnvTag);
 const FALLBACK_TAG = ame291TagOk
   ? (ame291EnvTag.charAt(0) === 'v' ? ame291EnvTag : 'v' + ame291EnvTag)
-  : 'v6.5.0';
+  : 'v1.0.0';
 const FALLBACK_TAG_SHORT = FALLBACK_TAG.replace(/^v/, '');
 
 const releaseUrl = (tag) => `${REPO}/releases/tag/${tag}`;
@@ -159,7 +159,7 @@ const docsCards = [
 
       <!-- ② Hero -->
       <section class="hero wrap">
-        <span class="badge">🅑 Beta <span class="ver" id="hero-ver">{FALLBACK_TAG}</span> · 二代公测进行中</span>
+        <span class="badge">🚀 正式版 <span class="ver" id="hero-ver">{FALLBACK_TAG}</span> · 1.0 正式发布</span>
         <h1 class="md-display">Prisma <span class="ii">Ⅱ</span></h1>
         <p class="lead">
           二代启动器 · Material Design 3 全新界面。渲染器插件仓库、内置 MobileGL、
@@ -350,16 +350,17 @@ const docsCards = [
         var REPO_API = 'https://api.github.com/repos/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/releases/latest';
         var KEY = 'prisma2-latest-release';
         var TAG_RE = /^v?\d+(\.\d+)*(-\S+)?$/;
-        var BUILD_TAG = (document.body && document.body.getAttribute('data-build-tag')) || 'v6.5.0';
+        var BUILD_TAG = (document.body && document.body.getAttribute('data-build-tag')) || 'v1.0.0';
         var REPO_DL = 'https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/releases/download/';
         function tag(v) { return v && typeof v === 'string' && TAG_RE.test(v) ? (v.charAt(0) === 'v' ? v : 'v' + v) : null; }
-        function ipa(t) { return REPO_DL + t + '/com.prisma-devs.prisma-' + t.slice(1) + '-ios.ipa'; }
-        function tipa(t) { return REPO_DL + t + '/com.prisma-devs.prisma-' + t.slice(1) + '-ios-trollstore.tipa'; }
+        // ★Task504：Release 资产为固定名（不含 tag），版本号拼名 = 下载按钮 404 实锤修复
+        function ipa(t) { return REPO_DL + t + '/com.prisma-devs.prisma2-ios.ipa'; }
+        function tipa(t) { return REPO_DL + t + '/com.prisma-devs.prisma2-ios-trollstore.tipa'; }
         function rel(t) { return 'https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/releases/tag/' + t; }
         function setText(id, text) { var el = document.getElementById(id); if (el) el.textContent = text; }
         function apply(t) {
           setText('dl-tag', t);
-          setText('hero-ver', t + ' Beta');
+          setText('hero-ver', t);
           setText('nav-cta', '下载 ' + t.slice(1));
           var map = { 'dl-ipa-btn': ipa(t), 'dl-tipa-btn': tipa(t), 'dl-release-btn': rel(t) };
           Object.keys(map).forEach(function (id) {

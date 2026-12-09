@@ -32,7 +32,7 @@ B 线（退役代码面）：
 C 线（版本体系 + 代际）：
   C1 mobileglues 版本正则 faces（双 index + 双 manifest）= 2.0.x
   C2 版本钦定留档（dev26xxxx 形态 = 未来 MobileGL 包语义，打包器留档）
-  C3 BuildTag 代际 = Task503 · 2026-12-09
+  C3 BuildTag 代际 = Task504 · 2026-12-09
   C4 PROVENANCE Task490 通道收敛条目
 用法: python3 scripts/task490_selfcheck.py [--selftest]
 """
@@ -167,8 +167,8 @@ def main():
     check('C2 版本钦定留档（dev26xxxx 未来 MobileGL 包语义 + 版本单一事实源）', c2_ok,
           '打包器留档语义缺失')
     tag = rd('Natives/BuildTag.h')
-    check('C3 BuildTag 代际 = Task503 · 2026-12-09',
-          'Task503 · 2026-12-09' in tag and 'Task489 · 2026-12-05' not in tag,
+    check('C3 BuildTag 代际 = Task504 · 2026-12-09',
+          'Task504 · 2026-12-09' in tag and 'Task489 · 2026-12-05' not in tag,
           'BuildTag 未进代')
     prov = rd('Natives/resources/Frameworks/libMobileGL.PROVENANCE.md')
     check('C4 PROVENANCE Task490 通道收敛条目',

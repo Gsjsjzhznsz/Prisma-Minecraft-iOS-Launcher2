@@ -329,3 +329,24 @@
   退役让位）。
 - 门禁: task503_selfcheck（A 模块七门 + B 接线五门 + C 代际四门 + selftest
   反向门三探针）；代际清扫 36 文件 → Task503 · 2026-12-09；电池 109 → 111。
+
+## Task504 · 2026-12-09（代际锚）—— 1.0 正式版发布收尾轮（MobileGL 零动轮）
+
+- 病历（用户指令原文）：「为什么网站还是显示公测，好有这个匿名收集系统的后台
+  怎么进去。还有更新一下2个仓库的readme，特别是1代要说明不维护了，去二代」。
+- 变更面: ① 二代网站 hero 徽章正式版化（🅑 Beta/公测退役 → 🚀 正式版 1.0）+
+  hero JS Beta 后缀退役 + 兜底标签 v6.5.0 → v1.0.0；② 双仓 README：二代
+  v1.0 发布段 + shields/Releases/Actions/Fork 谱系全锚 Launcher2（一代残链
+  清零），一代仓顶部双语停止维护横幅；③ 一代公告墙 gen2-1-0 双语置顶条目
+  （根 + website/public 双处同步，旧置顶让位）；④ 遥测后端接通：Cloudflare
+  Worker「indie-feedback」（源码随仓 scripts/telemetry_worker/worker.js）+
+  D1 库 indie-feedback-db + 自定义域 feedback.mysv.dpdns.org（Zone Workers
+  Route），客户端 ift_ 专用上报令牌换发（cfat_ 账户级令牌退役出客户端面，
+  ADMIN_KEY 仅存 Cloudflare secret_text 零入仓零分发）。
+- 内置 MobileGL 指纹留档: 12 月版 dev261207
+  `5d3081fae448eff9…` / 18786176 B（Task497 CI 源码构建产物，Task498 对调
+  转正，Task499-504 代延续）；插件仓回滚通道 `mobilegl2611-dev261101.zip`
+  原样。
+- 门禁: task504_selfcheck（T 网站三探针四门 + README 五门 + 后端接通三门 +
+  代际双门 + selftest 反向门三探针）；代际清扫 37 文件 → Task504 · 2026-12-09；
+  电池 111 → 113。

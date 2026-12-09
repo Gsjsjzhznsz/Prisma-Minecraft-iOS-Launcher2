@@ -11,7 +11,7 @@ C: i18n + 公告 + 代际档案。
 
 匿名红线（本轮执法核心）：随机 UUID 匿名 ID + 设置项白名单采集（无枚举无泛扫）+
 路径消毒（POJAV_HOME 打码）+ hs_err 只出站 CrashAnalyzer 结构化摘要（原文不出站）
-+ 令牌单文件 containment（cfat_ 字面量全仓唯一 AmeTelemetry.m）+ 发送前闸门
++ 令牌单文件 containment（ift_f77e 令牌前缀段全仓唯一 AmeTelemetry.m）+ 发送前闸门
 （用户随时关 = 停发 + 队列清空）。
 """
 import re
@@ -50,9 +50,10 @@ def gate_a(tel, telh, cmake):
     ok = True
     ok &= check("A1 模块三件套：AmeTelemetry.h/.m 落盘 + CMakeLists 注册行在位",
                 tel and telh and "  AmeTelemetry.m" in cmake)
-    # 令牌 containment：cfat_ 字面量全仓唯一 AmeTelemetry.m（防泄漏 worklog/公告/脚本）
+    # 令牌 containment：ift_f77e 令牌前缀段全仓唯一 AmeTelemetry.m（防泄漏 worklog/公告/脚本；
+    #   probe 取 8 字符防第三方源码 shift_/softfloat 类 4 字符子串撞车）
     leak = []
-    token_probe = "cfat_"
+    token_probe = "ift_f77e"
     for p in ROOT.rglob("*"):
         rel = str(p.relative_to(ROOT))
         if ".git/" in rel or rel.startswith("work/"):
@@ -60,19 +61,21 @@ def gate_a(tel, telh, cmake):
         if p.is_file() and rel != "Natives/AmeTelemetry.m" and not rel.startswith(
                 "scripts/task503_selfcheck.py") and not rel.endswith(
                 "scripts/task503_l10n_append.py") and not rel.endswith(
-                "scripts/task503_announce.py"):
+                "scripts/task503_announce.py") and not rel.endswith(
+                "scripts/task504_selfcheck.py") and not rel.endswith(
+                "scripts/task504_anchor_sweep.py"):
             try:
                 if p.stat().st_size < 4_000_000 and token_probe in p.read_text(
                         encoding="utf-8", errors="ignore"):
                     leak.append(rel)
             except Exception:
                 pass
-    ok &= check("A2 令牌 containment：cfat_ 全仓唯一 AmeTelemetry.m（泄漏面 = 0）",
+    ok &= check("A2 令牌 containment：ift_f77e 全仓唯一 AmeTelemetry.m（泄漏面 = 0）",
                 token_probe in tel and not leak)
     if leak:
         print(f"         leak: {leak}")
     ok &= check("A3 服务契约位：端点常量 + Bearer/X-IndieFeedback-Token 双头",
-                "kAme503Endpoint" in tel and "https://indiefeedback.com/api/v1/ingest" in tel
+                "kAme503Endpoint" in tel and "https://feedback.mysv.dpdns.org/ingest" in tel
                 and "Bearer " in tel and "X-IndieFeedback-Token" in tel)
     ok &= check("A4 白名单纪律：NumKeys/StrKeys 常量在位 + 无枚举无泛扫（零 ame366/curseforge/accounts）",
                 "kAme503NumKeys" in tel and "kAme503StrKeys" in tel
@@ -129,8 +132,8 @@ def gate_c(tag, battery, res, ann_root, ann_site):
     ok &= check("C2 公告入库：v1-0-official-2026-12-09 双面（根 announcements.json + website）",
                 "v1-0-official-2026-12-09" in ann_root
                 and "v1-0-official-2026-12-09" in ann_site)
-    ok &= check("C3 代际锚：BuildTag = Task503 · 2026-12-09（旧代负锚清零）",
-                'ame415_buildTag = @"Task503 · 2026-12-09"' in tag
+    ok &= check("C3 代际锚：BuildTag = Task504 · 2026-12-09（旧代负锚清零）",
+                'ame415_buildTag = @"Task504 · 2026-12-09"' in tag
                 and "Task502 · 2026-12-09" not in tag)
     ok &= check("C4 电池扩行：task503 + task503_self 双行在位",
                 "run_py task503     scripts/task503_selfcheck.py" in battery
@@ -166,7 +169,7 @@ def selftest():
     print("── task503 selftest（三探针全必红）──")
     mutations = [
         ("S1 翻代变异（BuildTag Task503 → Task502）→ C3 必红",
-         lambda: rd(TAG).replace("Task503 · 2026-12-09", "Task502 · 2026-12-09")),
+         lambda: rd(TAG).replace("Task504 · 2026-12-09", "Task502 · 2026-12-09")),
         ("S2 摘 CMake 注册行 → A1 必红",
          lambda: rd(CMAKE).replace("  AmeTelemetry.m\n", "")),
         ("S3 摘发送前闸门行 → A5 必红",

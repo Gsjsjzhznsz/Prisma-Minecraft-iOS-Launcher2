@@ -22,7 +22,10 @@ NS_ASSUME_NONNULL_BEGIN
 //       opt-out）；发送全程 @try 吞咽 + NSLog [Task503] 锚，永不阻塞主线程、
 //       永不让启动器因遥测而崩。
 //
-//  服务契约：IndieFeedback（用户提供的 token 见 AmeTelemetry.m 常量区）。
+//  服务契约：IndieFeedback（Task504 接通真实后端：用户 Cloudflare 账户上的
+//  Worker「indie-feedback」+ D1 库，自定义域 feedback.mysv.dpdns.org；开发者
+//  后台 = /admin?key=<ADMIN_KEY>，密钥仅存 Cloudflare secret_text 绑定不随
+//  IPA 分发。Worker 源码随仓存档 scripts/telemetry_worker/worker.js）。
 //  端点/令牌仅存 AmeTelemetry.m 单文件（task503_selfcheck A2 令牌 containment
 //  门执法：令牌字面量全仓唯一文件——本头文件注释亦不携带令牌前缀字面量）；载荷 = 自描述 JSON（type 字段区分
 //  session/crash），Authorization: Bearer + X-IndieFeedback-Token 双头兼容。

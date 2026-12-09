@@ -342,8 +342,12 @@ run_py task502_self scripts/task502_selfcheck.py --selftest
 
 # ★Task503 匿名信息收集系统（IndieFeedback 通道；默认开 + 欢迎页/设置页双关闭
 #   入口）+ i18n 终检 + 1.0 正式版发布链；电池 109→111
+# ★Task504：网站正式版文案（公测退役）+ 双仓 README（一代停止维护/二代 1.0）+
+#   一代公告双语置顶 + 遥测后端接通（Worker+D1+ift_ 换发）；电池 111→113
 run_py task503     scripts/task503_selfcheck.py
 run_py task503_self scripts/task503_selfcheck.py --selftest
+run_py task504     scripts/task504_selfcheck.py
+run_py task504_self scripts/task504_selfcheck.py --selftest
 
 echo
 echo "════════ 电池总裁决 ════════"

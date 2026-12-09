@@ -2,16 +2,16 @@
   <img src="Natives/Assets.xcassets/AppIcon-Light.appiconset/1024x1024.png" alt="Prisma 图标" width="120" style="border-radius: 24px;">
 </div>
 
-<h1 align="center">Prisma</h1>
-<p align="center"><b>一款面向国际用户（不对中国大陆地区开放）深度优化的 iOS Minecraft: Java Edition 启动器</b></p>
-<p align="center"><sub>派生自 <a href="https://github.com/herbrine8403/Amethyst-iOS-MyRemastered">Amethyst-iOS-MyRemastered</a></sub></p>
+<h1 align="center">Prisma Ⅱ</h1>
+<p align="center"><b>二代 · 面向国际用户（不对中国大陆地区开放）深度优化的 iOS Minecraft: Java Edition 启动器 · Material Design 3 全新界面</b></p>
+<p align="center"><sub>一代 <a href="https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher">Prisma</a> 的继任者 · 源自 <a href="https://github.com/herbrine8403/Amethyst-iOS-MyRemastered">Amethyst-iOS-MyRemastered</a></sub></p>
 
 <div align="center">
-  <img alt="构建状态" src="https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher/actions/workflows/development.yml/badge.svg?branch=main">
-  <img alt="下载量" src="https://img.shields.io/github/downloads/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher/total?label=Downloads&style=flat">
-  <img alt="版本" src="https://img.shields.io/github/v/release/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher?style=flat">
-  <img alt="许可证" src="https://img.shields.io/github/license/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher?style=flat">
-  <img alt="最后提交" src="https://img.shields.io/github/last-commit/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher?color=c78aff&label=last%20commit&style=flat">
+  <img alt="构建状态" src="https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/actions/workflows/development.yml/badge.svg?branch=main">
+  <img alt="下载量" src="https://img.shields.io/github/downloads/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/total?label=Downloads&style=flat">
+  <img alt="版本" src="https://img.shields.io/github/v/release/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2?style=flat">
+  <img alt="许可证" src="https://img.shields.io/github/license/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2?style=flat">
+  <img alt="最后提交" src="https://img.shields.io/github/last-commit/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2?color=c78aff&label=last%20commit&style=flat">
 </div>
 
 <p align="center">
@@ -39,7 +39,7 @@
 </table>
 
 <p align="center">
-  ⭐️ <b>如果没钱可以点个 <a href="https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher">Star</a> 支持一下</b> ——
+  ⭐️ <b>如果没钱可以点个 <a href="https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2">Star</a> 支持一下</b> ——
   每一个 Star 都是持续更新的动力（关于页同款入口）。
 </p>
 
@@ -49,11 +49,23 @@
 
 ---
 
+## 🎉 v1.0 正式版已发布（2026-12-08）
+
+二代首个正式版 **[v1.0.0](https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/releases/tag/v1.0.0)** 已发布，公测期收官。相对 Beta 的主要收敛：
+
+- **Iris/渲染链根治**：内置 MobileGL 12 月版（dev261207）+ irisbridge agent（ASM 9.11.1，Java 25 类文件全支持）—— NeoForge/Iris 整合包字体烘焙链 NoSuchMethodError 崩溃根修；
+- **UI 三探针自愈网**：越界自动滚动包裹 + 遮挡取证探针 + 饿死取证探针 + 版本详情页头卡自适应 —— 「板块占满屏幕挡住另一板块」类病理全链收口；
+- **版本隔离默认开启**：FCL 风格版本隔离，模组/存档/配置落版本目录；
+- **Material Design 3 全新界面** + 渲染器插件仓库一键安装（MobileGlues 2.0.x 与 Zink 26.x 并存，不内置）；
+- **匿名信息收集（可关）**：匿名收集设置档位、运行环境、语言与崩溃分型摘要，用于定位问题与改进方向。**默认开启；欢迎完成页与 设置 → 通用 → 隐私与诊断 均有一键关闭**。仅随机匿名 ID —— 不含账号、文件路径或任何个人数据。
+
+---
+
 ## Prisma 是什么？
 
-**Prisma** 是 [Amethyst-iOS-MyRemastered](https://github.com/herbrine8403/Amethyst-iOS-MyRemastered) 的定制 Fork，一款面向 iOS 和 iPadOS 的 Minecraft: Java Edition 高端启动器。本 Fork 面向**国际用户（不含中国大陆地区）**深度优化 -- 提供完整的中文本地化、应用内中英文切换、iOS 26+ JIT 直接启动优化，以及来自上游议题审计的 Bug 修复。中国大陆地区不在本启动器的服务范围内（见上方服务地区声明）。
+**Prisma Ⅱ（二代）** 是一代 [Prisma](https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher) 的继任者（谱系源头为 [Amethyst-iOS-MyRemastered](https://github.com/herbrine8403/Amethyst-iOS-MyRemastered)），一款面向 iOS 和 iPadOS 的 Minecraft: Java Edition 高端启动器，面向**国际用户（不含中国大陆地区）**深度优化 -- Material Design 3 全新界面、单根数据架构自动迁移、渲染器插件仓库（MobileGlues 2.0.x / Zink 26.x 一键安装）、FCL 风格版本隔离、JS 插件系统、控件布局仓库、内置联机与 AI 助手、全链自研诊断。中国大陆地区不在本启动器的服务范围内（见上方服务地区声明）。
 
-> **不知道该用哪个 Fork？** 请查看下方的 [Fork 网络](#fork-网络) 章节，了解各活跃 Fork 的功能对比。
+> **不知道该用哪个 Fork？** 请查看下方的 [Fork 谱系](#fork-谱系) 章节，了解各代际关系。
 
 ---
 
@@ -107,8 +119,12 @@ herbrine8403/Amethyst-iOS-MyRemastered       (主要重制版 Fork - UI 重构�
                                             BMCLAPI 支持、多账户、自动渲染器/JVM)
         |
         v
-Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher       (本仓库 - 国际版体验（不对大陆开放）、JIT 优化、
-                                            应用内语言切换、Bug 修复、LWJGL 3.4.1)
+Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher       (一代 Prisma · 已停止维护，功能冻结，
+                                            仅保留存档 —— 新特性请前往二代)
+        |
+        v
+Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2      (本仓库 - 二代 Prisma Ⅱ · MD3 全新界面、
+                                            渲染器仓库、版本隔离、UI 自愈网、匿名遥测)
 ```
 
 ---
@@ -178,14 +194,14 @@ Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher       (本仓库 - 国际版体验（�
 <details>
 <summary><b>正式版（TrollStore 渠道）</b></summary>
 
-1. 前往 [Releases](https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher/releases) 下载 `.tipa` 安装包。
+1. 前往 [Releases](https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/releases) 下载 `.tipa` 安装包。
 2. 通过系统分享菜单，选择用 TrollStore 打开，即可自动完成安装。
 </details>
 
 <details>
 <summary><b>正式版（AltStore / SideStore 渠道）</b></summary>
 
-1. 前往 [Releases](https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher/releases) 下载 `.ipa` 安装包。
+1. 前往 [Releases](https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/releases) 下载 `.ipa` 安装包。
 2. 按照侧载工具的标准流程导入 IPA 完成安装。
 </details>
 
@@ -195,7 +211,7 @@ Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher       (本仓库 - 国际版体验（�
 > [!CAUTION]
 > 测试版可能包含崩溃、无法启动等严重缺陷，仅限开发测试使用。
 
-1. 前往 [GitHub Actions](https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher/actions) 页面下载最新 IPA 构建产物。
+1. 前往 [GitHub Actions](https://github.com/Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2/actions) 页面下载最新 IPA 构建产物。
 2. 在侧载工具（AltStore、SideStore 等）中导入 IPA 完成安装。
 </details>
 
@@ -276,10 +292,10 @@ JIT（即时编译）是流畅运行游戏的关键。请根据自身环境选�
 
 ## Star History
 
-<a href="https://star-history.com/#Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher&Date">
+<a href="https://star-history.com/#Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2&Date">
  <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher&type=Date&theme=dark" />
-  <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher&type=Date" />
-  <img alt="Star history" src="https://api.star-history.com/svg?repos=Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher&type=Date" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2&type=Date&theme=dark" />
+  <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2&type=Date" />
+  <img alt="Star history" src="https://api.star-history.com/svg?repos=Gsjsjzhznsz/Prisma-Minecraft-iOS-Launcher2&type=Date" />
  </picture>
 </a>
