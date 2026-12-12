@@ -16,7 +16,7 @@ modilegl 放到插件仓库」——Task497 的 mobilegl2612 CI 源码构建本�
        与 index 一致 + 包内 dylib = 11 月代原字节（9eafd764…/16507104）+
        Task487 二进制重放补丁字对账（0x536AC4 cbz x1）+ GIT@45ed759 在场 +
        双仓 payload 字节级一致
-  D 线 档案与退役：PROVENANCE Task498 代条目 + BuildTag = Task507 · 2026-12-10 +
+  D 线 档案与退役：PROVENANCE Task498 代条目 + BuildTag = Task508 · 2026-12-12 +
        mobilegl2612-build.yml workflow 摘除 + 发布器退役注记在场 + 对调器在场
 
 用法: python3 scripts/task498_selfcheck.py [--selftest]
@@ -164,14 +164,14 @@ def main():
     print("══ D 线：档案与退役 ══")
     prov = PROV.read_text(encoding="utf-8") if PROV.exists() else ""
     check("D1 PROVENANCE Task498 代条目（sha + 版本语义 + 回滚通道）",
-          "## Task507 · 2026-12-10" in prov
+          "## Task508 · 2026-12-12" in prov
           and "5d3081fae448eff9" in prov and "dev261207" in prov
           and "mobilegl2611-dev261101.zip" in prov
           and "9eafd764c0becd0c" in prov,
           "Task498 代条目锚缺席")
     tag = (ROOT / "Natives/BuildTag.h").read_text(encoding="utf-8")
-    check("D2 BuildTag 代际 = Task507 · 2026-12-10",
-          "Task507 · 2026-12-10" in tag and "Task496 · 2026-12-08" not in tag,
+    check("D2 BuildTag 代际 = Task508 · 2026-12-12",
+          "Task508 · 2026-12-12" in tag and "Task496 · 2026-12-08" not in tag,
           "BuildTag 未进代")
     check("D3 mobilegl2612-build.yml workflow 摘除（publish 通道退役）",
           not (ROOT / ".github/workflows/mobilegl2612-build.yml").is_file())

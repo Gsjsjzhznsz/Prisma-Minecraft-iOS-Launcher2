@@ -418,3 +418,19 @@
   D 遥测四门 + E worker 三门 + F 代际三门 = 24 门 + selftest 三探针）；
   换代 sweep 34 文件四形态 → Task507 · 2026-12-10（residual-zero）；
   电池 117 → 119。
+
+## Task508 · 2026-12-12
+
+- 本轮主题: zink26「35s 后永远未响应」家族根治（preflight 判决缓存 + dyld
+  毒锁探测 + 完成侧判决落账 + step②③④ 耗时锚）。判例: Dec 12 latestlog
+  e285e63 —— Task507 看门狗超时后回落链撞孤儿 probe 线程持有的 dyld runtime
+  lock（Mesa 静态初始化器不返回 = 锁永持 = 本会话一切后续 dlopen 连环冻死；
+  亦解 7 条旧日志同段 hs_err_pid41740 家族取证）。
+- 内置 MobileGL 指纹留档: 12 月版 dev261207
+  `5d3081fae448eff9…` / 18786176 B（Task497 CI 源码构建产物，Task498 对调
+  转正，Task499-508 代延续；**本轮零动轮**——libMobileGL 二进制指纹不变）；
+  插件仓回滚通道 `mobilegl2611-dev261101.zip` 原样。
+- 门禁: task508_selfcheck（A 缓存四门 + B 命中四门 + C 衰减四门 + D 毒锁
+  四门 + E 落账三门 + F 锚四门 + G Task507 保形四门 + H 代际三门 = 31 门 +
+  selftest 三探针）；换代 sweep 41 文件四形态 → Task508 · 2026-12-12
+  （residual-zero）；电池 119 → 121。

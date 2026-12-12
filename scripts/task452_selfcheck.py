@@ -88,7 +88,7 @@ check("A4-4 清扫挂点随 449 退役判例（BackgroundManager 无 ame449_swee
       "ame449_sweep" not in bg_m)
 
 # ---- A5 BuildTag 重锚 ----
-check("A5 BuildTag Task507 · 2026-12-10（启动链恢复首预发行版轮代际重锚）", 'Task507 · 2026-12-10' in tag_h)
+check("A5 BuildTag Task508 · 2026-12-12（启动链恢复首预发行版轮代际重锚）", 'Task508 · 2026-12-12' in tag_h)
 
 print()
 if fails:

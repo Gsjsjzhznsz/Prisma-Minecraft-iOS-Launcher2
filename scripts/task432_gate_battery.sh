@@ -368,6 +368,16 @@ run_py task506_self scripts/task506_selfcheck.py --selftest
 run_py task507     scripts/task507_selfcheck.py
 run_py task507_self scripts/task507_selfcheck.py --selftest
 
+# ★Task508 zink26「35s 后永远未响应」家族根治（Dec 12 latestlog e285e63 判例：
+#   Task507 看门狗超时后回落链撞孤儿 probe 线程持有的 dyld runtime lock——
+#   Mesa 静态初始化器不返回 = 锁永持 = 本会话一切后续 dlopen 连环冻死。
+#   修法：verdict 缓存（hang/inflight-stale 零 dlopen 跳探）+ dyld 毒锁探测
+#   （5s 探 libz.1；毒锁 = 判决落账 + 干净 exit(0)，绝不带毒会话发射）+
+#   完成侧判决落账（fast-fail 清账可重试 + 迟到完成补记）+ step②③④ 耗时锚）；
+#   MobileGL 本体零动轮；电池 119→121
+run_py task508     scripts/task508_selfcheck.py
+run_py task508_self scripts/task508_selfcheck.py --selftest
+
 echo
 echo "════════ 电池总裁决 ════════"
 fails=0

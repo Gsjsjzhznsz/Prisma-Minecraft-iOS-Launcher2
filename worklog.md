@@ -6181,3 +6181,52 @@ Stage Summary:
   后自停）；④崩溃弹窗/崩溃页出现即后台崩溃清单新增 ame273_popup/plcrashview
   条目（带分析/建议/细节行），总闸门关闭即零上报；⑤[Task507] preflight
   step②/step④ 分步日志 = 后续冻结报告定位锚。
+
+## Task508 —— zink26「35s 后永远未响应」家族根治（preflight 判决缓存 + dyld 毒锁探测 + 分步锚补全）+ 7 条旧日志分诊定谳（电池 119→121）
+
+- 判例（Dec 12 latestlog e285e63 装机，Task507 构建）：zink26 依旧「启动之后
+  程序未响应」——[Task507] preflight step② Mach-O parse begin 后零日志
+  （log 截止 t+26s，watchdog 35s 未及开火）。病理定性 = Task507 看门狗只治
+  「探针线程卡死」未治「回落链撞锁」：孤儿 probe 线程卡死在 dlopen 静态初始
+  化器内 = dyld runtime lock 永持 → 本会话一切后续 dlopen（内置 osm 回落 +
+  LWJGL 链 + JVM 自身库链）连环冻死 =「35s 后永远未响应」家族。
+- 7 条旧日志（mclo.gs）分诊定谳：①eIVBKcO/iwgaoIa（fafddfc 代）=
+  spvContextCreate ExceptionInInitializerError + hs_err GlslangToSpv SIGSEGV
+  —— Task506/507 双根修已覆盖，待新构建复测；②U4ydZNC/zO7aZjW（0a529b3 =
+  Task506 代）= pipeline/gui_default IllegalStateException —— Task507
+  spvValidate 根修目标面，待新构建复测；③1KFH8ep（fafddfc 代）= Fabric 去重
+  清单实锤 versions/<vid>/mods 跨代混装（Fabric API 26.4+1.21.11 同夹）——
+  Task506 串页根修 + Task507 播种台账覆盖面；④Seg1BMv（436529a 代）= Iris
+  NoSuchMethodError —— Task500-A irisbridge 已修（现行日志 armed 锚实证）；
+  ⑤Zp77dRj（ff50b36 代）最老代，UI 面 Task500-504 收口。七条均含同段陈旧
+  hs_err_pid41740 残段（历史崩取证残留，非本会话崩）。
+- 根修（JavaLauncher.m，三层）：①**判决缓存** ame508_pfVerdictKey/pfPrefGet/
+  pfPrefSet —— key = ame508.pf.{verdict,inflight}.<lastPathComponent>-<size>
+  （size 入键而非 mtime：retag pass 原地补平台位改 mtime，mtime 入键判决永
+  失配；重装换文件 size 变化自动出新探）；verdict = ok | hang:<unixts>，hang
+  7 天衰减（604800s）；inflight 探针发射前先行落账，残留 >120s = 上一会话
+  死于探针途中 → 视同 hang 落账；hang 命中 = 零 dlopen 跳探（verdict cache
+  HIT + probe SKIPPED entirely 锚）→ 本会话回落发射在干净 dyld 上。②**dyld
+  毒锁探测** ame508_dyldLockAlive —— 看门狗 35s 超时后 5s 探 libz.1 缓存
+  命中路（已载图快速返回仍需短暂过锁 = 有效探针）；毒锁 = hang 判决落账 +
+  synchronize + 干净 exit(0)（绝不带毒会话发射，下次启动判决缓存零延迟回落）；
+  非毒（孤儿卡非 dyld 资源）= 本会话照常回落。③**完成侧判决落账** —— 探针
+  块内 inflight 清账 + ok 补记（fast-fail 清账可重试：dyld 拒载非挂死；超时
+  后迟到的完成同点生效，下一次启动不再误判 hang）。Task507 看门狗保形
+  （semaphore + walltime 35s + WATCHDOG timeout (35s) + preflight watchdog
+  timeout 出参 + 调用点包装零改）。
+- 取证锚补全（同文件）：step② done（summary+deps+ms）/ step③ sibling
+  enumeration（candidates）/ step③ done（preloaded+ms）/ step④ done（ms）
+  —— 下一份冻结日志精确定界到步内。
+- 门禁（电池 119→**121** ALL GREEN）：task508_selfcheck **31 门**（A 缓存四门
+  + B 命中四门 + C 衰减四门 + D 毒锁四门 + E 落账三门 + F 锚四门 + G Task507
+  保形四门 + H 代际三门）+ selftest 三探针全红 ✓；换代 sweep
+  task508_anchor_sweep.py **41 文件四形态**（Task507 → Task508 · 2026-12-12，
+  residual-zero）+ PROVENANCE Task508 零动轮条目（dev261207/5d3081fa 指纹
+  实测延续：18786176 B sha 前缀比对一致）+ BuildTag 重锚 `Task508 · 2026-12-12`。
+- 装机复验锚点（BuildTag = Task508 · 2026-12-12）：①zink26 首次挂死后本会话
+  最迟 40s 内干净退出（[Task508] dyld lock POISONED + exit），下一次启动见
+  [Task508] preflight verdict cache HIT (hang) 零延迟回落内置 Mesa25 ——
+  绝不再出现「35s 后永远未响应」；②非毒超时会话见 [Task508] dyld lock alive
+  锚 + 回落照常；③正常路径见 step② done → ③ → ④ done 全链 ms 耗时锚；
+  ④Task507 五点复验（Unknown(13)/播种台账/双通道收集）随新包复测。

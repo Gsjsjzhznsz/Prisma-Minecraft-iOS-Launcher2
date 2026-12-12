@@ -1142,7 +1142,11 @@ static BOOL ame495_preflightPluginDylibs(NSString *ame495_dir, NSString *ame495_
     // ★Task507 分步取证锚（冻结病历 latestlog.old.txt 02:05 判例：retag 后零
     //   dep/sibling/dlerror 日志，冻结点无法定界）——后续冻结报告可精确到步。
     NSLog(@"[Task507] preflight step② Mach-O parse begin (%@)", ame495_mainDylib.lastPathComponent);
-    (void)ame495_readMachOSummary(ame495_main, ame495_deps);
+    CFAbsoluteTime ame508_t0 = CFAbsoluteTimeGetCurrent();
+    NSString *ame508_summary = ame495_readMachOSummary(ame495_main, ame495_deps);
+    NSLog(@"[Task508] preflight step② done: summary=%@ deps=%lu (%.0fms)",
+          ame508_summary ?: @"<nil>", (unsigned long)ame495_deps.count,
+          (CFAbsoluteTimeGetCurrent() - ame508_t0) * 1000.0);
     NSString *ame495_fwDir = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks"];
     // 依赖先行：插件目录同名优先，未命中落内置 Frameworks 同名
     for (NSString *ame495_dep in ame495_deps) {
@@ -1161,6 +1165,9 @@ static BOOL ame495_preflightPluginDylibs(NSString *ame495_dir, NSString *ame495_
     }
     // 目录伴生库（运行时 dlopen 形态，如随包 MoltenVK；主 dylib 自身排除）
     NSArray<NSString *> *ame495_children = [fm contentsOfDirectoryAtPath:ame495_dir error:nil];
+    int ame508_preloadBefore = ame495_preloadCount;
+    NSLog(@"[Task508] preflight step③ sibling enumeration: %lu candidates",
+          (unsigned long)ame495_children.count);
     for (NSString *ame495_child in [ame495_children sortedArrayUsingSelector:@selector(compare:)]) {
         if (![ame495_child hasSuffix:@".dylib"]) continue;
         if ([ame495_child isEqualToString:ame495_mainDylib.lastPathComponent]) continue;
@@ -1168,6 +1175,9 @@ static BOOL ame495_preflightPluginDylibs(NSString *ame495_dir, NSString *ame495_
         NSLog(@"[Task495-A] sibling dylib preload: %@", ame495_full);
         (void)ame495_preloadDylib(ame495_full.UTF8String, @"sibling");
     }
+    NSLog(@"[Task508] preflight step③ done: preloaded=%d (%.0fms)",
+          ame495_preloadCount - ame508_preloadBefore,
+          (CFAbsoluteTimeGetCurrent() - ame508_t0) * 1000.0);
     // ④ 主 dylib 终探（ame495_preloadDylib 内含 NOW→LAZY 双档 + 双 endpoint）
     struct stat ame495_st;
     NSString *ame495_sizeInfo = (stat(ame495_main, &ame495_st) == 0)
@@ -1176,6 +1186,7 @@ static BOOL ame495_preflightPluginDylibs(NSString *ame495_dir, NSString *ame495_
     NSLog(@"[Task507] preflight step④ main dlopen probe begin (%@, NOW|GLOBAL)", ame495_sizeInfo);
     if (ame495_preloadDylib(ame495_main, @"main")) {
         NSLog(@"[Task495-A] plugin main dylib PRELOADED and handle kept (%@) -- LWJGL dlopen will dedupe by inode; GL.create clear", ame495_sizeInfo);
+        NSLog(@"[Task508] preflight step④ done (%.0fms since step② begin): main handle kept", (CFAbsoluteTimeGetCurrent() - ame508_t0) * 1000.0);
         return YES;
     }
     if (ame495_outError) {
@@ -1194,8 +1205,92 @@ static BOOL ame495_preflightPluginDylibs(NSString *ame495_dir, NSString *ame495_
 ///   句柄照常常驻（ame495_preloadHandles 仅本链写入，无跨线程读者，安全）；
 ///   若事后果真 dyld 锁挂死，回落会话将在 JVM 侧 GL.create 处给出清晰日志
 ///   终点（好于启动链无声冻结）。
+/// ★Task508 verdict 缓存 + dyld 毒锁探测辅助（preflight 挂死档案化）：
+///   key = "ame508.pf.{verdict,inflight}.<lastPathComponent>-<size>"（size 入键
+///   而非 mtime——retag pass 会原地补平台位改 mtime，mtime 入键则判决永失配；
+///   重装/换文件 size 变化自动出新探 + hang 7 天衰减双保险）。verdict 值 =
+///   "ok" | "hang:<unixts>"；inflight 值 = "<unixts>"（进程死于探针途中时
+///   残留 >120s 即视同 hang——探针永不完成 = 孤儿线程永持 dyld 锁家族）。
+static NSString *ame508_pfVerdictKey(NSString *ame508_path) {
+    struct stat ame508_st;
+    NSString *ame508_id = ame508_path.lastPathComponent;
+    if (ame508_path.fileSystemRepresentation &&
+        stat(ame508_path.fileSystemRepresentation, &ame508_st) == 0) {
+        ame508_id = [NSString stringWithFormat:@"%@-%lld",
+                     ame508_id, (long long)ame508_st.st_size];
+    }
+    return ame508_id;
+}
+
+static NSString *ame508_pfPrefGet(NSString *ame508_key) {
+    return [[NSUserDefaults standardUserDefaults] stringForKey:ame508_key];
+}
+
+static void ame508_pfPrefSet(NSString *ame508_key, NSString *ame508_val) {
+    NSUserDefaults *ame508_d = [NSUserDefaults standardUserDefaults];
+    if (ame508_val) [ame508_d setObject:ame508_val forKey:ame508_key];
+    else [ame508_d removeObjectForKey:ame508_key];
+}
+
+/// ★Task508 dyld 毒锁探测：孤儿 probe 线程若卡死在 dlopen 的 Mesa 静态初始
+///   化器内 = dyld runtime lock 被无限期持有 —— 本进程后续一切 dlopen（内置
+///   osm 回落、LWJGL 链、JVM 自身库链）必连环冻死。5s 探 libz.1 缓存命中路
+///   （已载图快速返回仍需短暂过锁 = 有效探针）；超时 = 毒锁实锤。
+static BOOL ame508_dyldLockAlive(void) {
+    dispatch_semaphore_t ame508_sem = dispatch_semaphore_create(0);
+    __block BOOL ame508_ok = NO;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        void *ame508_h = dlopen("/usr/lib/libz.1.dylib", RTLD_LAZY | RTLD_LOCAL);
+        ame508_ok = (ame508_h != NULL);
+        if (ame508_h) dlclose(ame508_h);
+        dispatch_semaphore_signal(ame508_sem);
+    });
+    BOOL ame508_got = dispatch_semaphore_wait(ame508_sem,
+        dispatch_time(DISPATCH_TIME_NOW, (int64_t)5 * NSEC_PER_SEC)) == 0;
+    return ame508_got && ame508_ok;
+}
+
 static BOOL ame495_preflightWithWatchdog(NSString *ame507_dir, NSString *ame507_mainDylib,
                                          NSString **ame507_outError) {
+    // ★Task508 档案化判决缓存（判例：Dec 12 latestlog e285e63 —— Task507
+    //   看门狗已把探针下沉侧队列，但超时后回落链仍撞孤儿线程持有的 dyld
+    //   全局锁：「35s 后永远未响应」家族。修法三层：①verdict 缓存——
+    //   hang/inflight-stale 即零 dlopen 跳探（本会话回落发射在干净 dyld 上，
+    //   次起零延迟）；②超时后 dyld 毒锁探测——毒锁 = 判决落账 + 干净
+    //   exit(0)（绝不带毒会话发射，下次启动判决缓存直落回落）；③探针完成
+    //   侧同步落判决（成功=ok，fast-fail 清账可重试——dyld 拒载非挂死）。
+    NSString *ame508_id = ame508_pfVerdictKey(ame507_mainDylib);
+    NSString *ame508_vkey = [NSString stringWithFormat:@"ame508.pf.verdict.%@", ame508_id];
+    NSString *ame508_ikey = [NSString stringWithFormat:@"ame508.pf.inflight.%@", ame508_id];
+    time_t ame508_now = time(NULL);
+    NSString *ame508_verdict = ame508_pfPrefGet(ame508_vkey);
+    if (ame508_verdict && ![ame508_verdict hasPrefix:@"ok"]) {
+        long long ame508_ts = 0;
+        sscanf(ame508_verdict.UTF8String, "hang:%lld", &ame508_ts);
+        if (ame508_now - (time_t)ame508_ts > 604800) {
+            NSLog(@"[Task508] preflight hang verdict decayed (>7d) -- probe will be retried this session");
+            ame508_pfPrefSet(ame508_vkey, nil);
+            ame508_verdict = nil;
+        }
+    }
+    NSString *ame508_inflight = ame508_pfPrefGet(ame508_ikey);
+    if (ame508_inflight) {
+        long long ame508_its = 0;
+        sscanf(ame508_inflight.UTF8String, "%lld", &ame508_its);
+        if (ame508_now - (time_t)ame508_its > 120) {
+            NSLog(@"[Task508] stale inflight marker (%llds old, prior session died mid-probe) -- recording hang verdict",
+                  (long long)(ame508_now - (time_t)ame508_its));
+            ame508_pfPrefSet(ame508_vkey, [NSString stringWithFormat:@"hang:%lld", (long long)ame508_now]);
+            ame508_verdict = [NSString stringWithFormat:@"hang:%lld", (long long)ame508_now];
+        }
+    }
+    if (ame508_verdict && ![ame508_verdict hasPrefix:@"ok"]) {
+        NSLog(@"[Task508] preflight verdict cache HIT (hang) for %@ -- probe SKIPPED entirely (zero dlopen, clean dyld lock) -- builtin Mesa25 osm fallback engages this session (plugin preference kept)",
+              ame507_mainDylib.lastPathComponent);
+        if (ame507_outError) *ame507_outError = @"prior hang verdict (Task508 cache) -- probe skipped";
+        return NO;
+    }
+    ame508_pfPrefSet(ame508_ikey, [NSString stringWithFormat:@"%lld", (long long)ame508_now]);
     __block BOOL ame507_ok = NO;
     __block NSString *ame507_err = nil;
     dispatch_semaphore_t ame507_sem = dispatch_semaphore_create(0);
@@ -1206,6 +1301,10 @@ static BOOL ame495_preflightWithWatchdog(NSString *ame507_dir, NSString *ame507_
             ame507_ok = NO;
             ame507_err = [NSString stringWithFormat:@"preflight exception: %@", ame507_e.name];
         }
+        // ★Task508 探针完成侧判决落账（超时后迟到的完成同点生效：inflight
+        //   清账 + verdict 补记——孤儿若事后真完成，下一次启动不再误判 hang）
+        ame508_pfPrefSet(ame508_ikey, nil);
+        ame508_pfPrefSet(ame508_vkey, ame507_ok ? @"ok" : nil);
         dispatch_semaphore_signal(ame507_sem);
     });
     dispatch_time_t ame507_deadline = dispatch_walltime(DISPATCH_TIME_NOW,
@@ -1214,6 +1313,16 @@ static BOOL ame495_preflightWithWatchdog(NSString *ame507_dir, NSString *ame507_
         NSLog(@"[Task507] plugin preflight WATCHDOG timeout (35s) -- dlopen of %@ stuck; "
               @"diverting to builtin Mesa25 osm via Task495-A fallback chain (orphan probe thread left behind)",
               ame507_mainDylib);
+        // ★Task508 毒锁分诊：毒锁 = 判决落账 + 干净退出（下一启判决缓存零
+        //   延迟回落）；非毒（孤儿卡在非 dyld 资源上）= 本会话照常回落发射。
+        if (!ame508_dyldLockAlive()) {
+            NSLog(@"[Task508] dyld lock POISONED by orphan probe thread -- hang verdict persisted, exiting cleanly this session (never launch a poisoned session; next launch falls back instantly via verdict cache)");
+            ame508_pfPrefSet(ame508_vkey, [NSString stringWithFormat:@"hang:%lld", (long long)time(NULL)]);
+            [[NSUserDefaults standardUserDefaults] synchronize];
+            sleep(1);
+            exit(0);
+        }
+        NSLog(@"[Task508] dyld lock alive (orphan stuck on non-dyld resource) -- builtin fallback may proceed on this session");
         if (ame507_outError) *ame507_outError = @"preflight watchdog timeout (dlopen stuck >35s)";
         return NO;
     }

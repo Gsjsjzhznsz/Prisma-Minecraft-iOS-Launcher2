@@ -152,15 +152,15 @@ def gate_e(wjs):
 
 def gate_f(tag, prov, battery):
     ok = True
-    ok &= check("F1 BuildTag = Task507 · 2026-12-10（Task506 全形残留清零）",
-                'ame415_buildTag = @"Task507 · 2026-12-10"' in tag
+    ok &= check("F1 BuildTag = Task508 · 2026-12-12（Task506 全形残留清零）",
+                'ame415_buildTag = @"Task508 · 2026-12-12"' in tag
                 and "Task506 · 2026-12-09" not in tag)
     import re as _re
     ok &= check("F2 电池登记：task507 + task507_self 双门入 task432_gate_battery",
                 _re.search(r"run_py\s+task507\s+scripts/task507_selfcheck\.py", battery)
                 and _re.search(r"run_py\s+task507_self\s+scripts/task507_selfcheck\.py\s+--selftest", battery))
     ok &= check("F3 PROVENANCE Task507 条目（NULL 诊断根修 + 零动轮留档）",
-                "## Task507 · 2026-12-10" in prov and "Unknown(13)" in prov)
+                "## Task508 · 2026-12-12" in prov and "Unknown(13)" in prov)
     return ok
 
 
