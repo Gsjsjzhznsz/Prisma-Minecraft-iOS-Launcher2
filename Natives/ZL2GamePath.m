@@ -4,7 +4,7 @@
 #import "ZL2GamePath.h"
 #import "PLProfiles.h"
 #import "LauncherPreferences.h"
-#import "ModService.h"   // ★Task511：版本感知播种读 jar 声明依赖（无环：ModService.h 仅引 Foundation+ModItem）
+#import "UZKArchive.h"   // ★Task511 r1：版本感知播种直用解压原语（ModService.h 新门在 CI 缓存陈旧接口面不可见判例：同 commit 远程 blob 含新门、main.m/PLWorldBackupService.m 同头编译过，唯新 selector 调用点齐炸 → 新依赖面绕行）
 #include <sys/clonefile.h>   // ★Task499：同卷 APFS 克隆（COW 秒级零占用播种）
 
 @implementation ZL2GamePath
@@ -593,11 +593,21 @@ static BOOL ame511_rangeMatches(NSString *range, NSString *mc) {
     return NO;
 }
 
+// jar 单条目读取（★Task511 r1：直用 UZKArchive 原语，语义同 ModService
+//   readFileFromJar 家法——逐次新建 archive，池 jar 量级 30~100，仅 mods_v2
+//   台账缺席时跑一次，成本可忽略）。
+static NSData *ame511_jarEntry(NSString *ame511_jar, NSString *ame511_entry) {
+    if (!ame511_jar || !ame511_entry) return nil;
+    NSError *ame511_err = nil;
+    UZKArchive *ame511_arc = [[UZKArchive alloc] initWithPath:ame511_jar error:&ame511_err];
+    if (!ame511_arc || ame511_err) return nil;
+    return [ame511_arc extractDataFromFile:ame511_entry error:&ame511_err];
+}
+
 // jar 声明的 MC 依赖是否兼容目标版本；outModId 供同 modId 去重（声明缺席 = 不兼容不播种）
 static BOOL ame511_jarSupportsMc(NSString *jarPath, NSString *mc, NSString **outModId) {
     if (mc.length == 0) return NO;
-    NSData *ame511_fabric = [[ModService sharedService] ame511_readJarEntry:jarPath
-                                                                  entryName:@"fabric.mod.json"];
+    NSData *ame511_fabric = ame511_jarEntry(jarPath, @"fabric.mod.json");
     if (ame511_fabric) {
         id ame511_json = [NSJSONSerialization JSONObjectWithData:ame511_fabric options:0 error:nil];
         if ([ame511_json isKindOfClass:[NSDictionary class]]) {
@@ -620,8 +630,7 @@ static BOOL ame511_jarSupportsMc(NSString *jarPath, NSString *mc, NSString **out
         return NO;   // fabric jar 缺 minecraft 声明 = 不播种（诚实边界）
     }
     for (NSString *ame511_toml in @[@"META-INF/mods.toml", @"META-INF/neoforge.mods.toml"]) {
-        NSData *ame511_d = [[ModService sharedService] ame511_readJarEntry:jarPath
-                                                                 entryName:ame511_toml];
+        NSData *ame511_d = ame511_jarEntry(jarPath, ame511_toml);
         if (!ame511_d) continue;
         NSString *ame511_text = [[NSString alloc] initWithData:ame511_d encoding:NSUTF8StringEncoding];
         if (!ame511_text) continue;

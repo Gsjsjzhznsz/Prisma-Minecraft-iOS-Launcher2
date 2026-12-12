@@ -20,8 +20,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 JL = ROOT / "Natives" / "JavaLauncher.m"
 GP = ROOT / "Natives" / "ZL2GamePath.m"
-MS_H = ROOT / "Natives" / "ModService.h"
-MS_M = ROOT / "Natives" / "ModService.m"
 TAG = ROOT / "Natives" / "BuildTag.h"
 BAT = ROOT / "scripts" / "task432_gate_battery.sh"
 PROV = ROOT / "Natives" / "resources" / "Frameworks" / "libMobileGL.PROVENANCE.md"
@@ -74,11 +72,12 @@ def gate_b(gp):
     return ok
 
 
-def gate_c(ms_h, ms_m):
+def gate_c(gp):
     ok = True
-    ok &= check("C1 jar 条目类面包装（.h 声明 + .m 委托实现）",
-                "ame511_readJarEntry" in ms_h and "ame511_readJarEntry" in ms_m
-                and "readFileFromJar:jarPath entryName:entryName" in ms_m)
+    ok &= check("C1 解压原语直用（UZKArchive import + ame511_jarEntry 包装，ModService.h 新门 r1 摘除）",
+                '#import "UZKArchive.h"' in gp and "ame511_jarEntry" in gp
+                and "extractDataFromFile:ame511_entry" in gp
+                and "ame511_readJarEntry" not in gp)
     return ok
 
 
@@ -98,8 +97,6 @@ def gate_d(tag, bat, prov):
 def main():
     jl = rd(JL)
     gp = rd(GP)
-    ms_h = rd(MS_H)
-    ms_m = rd(MS_M)
     tag = rd(TAG)
     bat = rd(BAT)
     prov = rd(PROV)
@@ -107,7 +104,7 @@ def main():
     ok = True
     ok &= gate_a(jl)
     ok &= gate_b(gp)
-    ok &= gate_c(ms_h, ms_m)
+    ok &= gate_c(gp)
     ok &= gate_d(tag, bat, prov)
     print(("ALL GREEN" if ok else "RED") + "（本 selfcheck 源 = Task511 · 2026-12-12）")
     return 0 if ok else 1

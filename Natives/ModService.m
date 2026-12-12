@@ -191,13 +191,6 @@
     return AMEIconCachePathForURL(urlString, @"mod_icons");
 }
 
-// ★Task511：类面包装（ZL2GamePath 版本感知播种消费点；实现委托实例 readFileFromJar
-//   原语，零新增解压面）。UZKArchive 逐次新建读取——池 jar 量级 30~100，仅
-//   mods_v2 台账缺席时跑一次，成本可忽略。
-+ (nullable NSData *)ame511_readJarEntry:(NSString *)jarPath entryName:(NSString *)entryName {
-    return [[ModService sharedService] readFileFromJar:jarPath entryName:entryName];
-}
-
 - (nullable NSData *)readFileFromJar:(NSString *)jarPath entryName:(NSString *)entryName {
     if (!jarPath || !entryName) return nil;
     NSError *err = nil;

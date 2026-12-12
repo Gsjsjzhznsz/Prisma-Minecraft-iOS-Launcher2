@@ -6398,3 +6398,15 @@ Stage Summary:
    26.4 系 jar（`[Task511] version-aware mods seed: N compatible jar(s)` +
    逐 jar `seed jar:` 行）；1.21.11 jar 不回归。
 3. 清空实例 mods 再启动：不再复活（mods_v2 台账门）。
+
+### r1 addendum（02909e7b6 CI 红 → 旁路修复）
+- 判例：CI（CMake 全量 + smoke 双腿）`ZL2GamePath.m:599/623 no visible
+  @interface for 'ModService' declares the selector 'ame511_readJarEntry:'`
+  ——同 commit 远程 blob 含新门（contents API 实证）、同头消费面
+  main.m/PLWorldBackupService.m 编译过、唯【新 selector 调用点】齐炸；
+  本地 gcc -E 预处理全 TU 三处可见，无法复现。判定 = CI 侧陈旧接口缓存面
+  （PCH/module-cache/构建目录缓存对 ModService.h 改动失配），无现场可深查。
+- r1 修法：新依赖面绕行——ZL2GamePath.m 直用 UZKArchive 原语
+  （ame511_jarEntry 包装，语义同 readFileFromJar 家法）；
+  ModService.h/.m 回到 Task510 原样零动（新门摘除）；task511_selfcheck
+  C1 重锚（UZK 直用 + ModService.h 残留反锚）；电池重跑 ALL GREEN。

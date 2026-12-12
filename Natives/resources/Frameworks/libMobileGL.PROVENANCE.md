@@ -478,6 +478,7 @@
   保形）+ 回落 toast 携带预检原因 + ame511_preflight 判决出站遥测；
   ZL2GamePath.m mods 播种粒度 vid → MC 版本（版本感知播种：源池 jar 读
   fabric.mod.json depends.minecraft / mods.toml versionRange，仅兼容者
-  播种，同 modId 去重，mods_v2 台账换代一次性迁移治愈）；ModService
-  ame511_readJarEntry 类面包装。
+  播种，同 modId 去重，mods_v2 台账换代一次性迁移治愈）；r1 = 解压原语
+  直用 UZKArchive（ModService.h 新门在 CI 缓存陈旧接口面不可见判例摘除，
+  ModService.h/.m 回到 Task510 原样零动）。
 - 指纹延续：dev26xxxx / MobileGlues 2.0.x / 装机锚 Task510 顺延 Task511。
