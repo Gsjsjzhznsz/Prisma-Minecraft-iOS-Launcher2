@@ -344,6 +344,27 @@ static BOOL ame499_ensureSymlink(NSString *linkPath, NSString *target) {
     return [ame499_fm createSymbolicLinkAtPath:linkPath withDestinationPath:target error:nil];
 }
 
+// ★Task510 跨版本播种收窄（版本局部 payload）：mods/shaderpacks 不再自主根
+//   播种进新隔离版本。判例链：①用户复诉「版本隔离问题依旧」（Dec 12，
+//   IMG_0870：1.21.11 fabric 档模组页 99 jar）＋ ②mclo.gs/1KFH8ep：26.4 启动
+//   吃到 YACL/Zoomify/Alternate Current（1.21.11 fabric 依赖集）全量版本校验
+//   炸——根因 = payload 救援语义把主根 mods 联合集整体克隆进每个新隔离版本
+//   （Task507 台账只防「用户清空后被复活」，不防「新版本天生带着跨版本
+//   模组」）。mods/shaderpacks 强版本绑定（fabric mods 带 minecraft 依赖
+//   区间），克隆进新版本 = 隔离失效感实锤。本轮起：新隔离版本 = 干净空
+//   mods（版本夹结构位照建，prepare ③ 建链不变）；saves/config/
+//   resourcepacks/texturepacks/screenshots/options/servers 救援语义保形
+//   （用户数据面，跨版本无冲突）。已存在数据绝不摘除（真实数据保护判例
+//   同口径）；台账保形：首见即落 .ame499_seeded/<item>（老代补种窗口关闭）。
+static NSArray<NSString *> *ame499_noSeedDirs(void) {
+    static NSArray<NSString *> *ame510_dirs;
+    static dispatch_once_t ame510_once;
+    dispatch_once(&ame510_once, ^{
+        ame510_dirs = @[@"mods", @"shaderpacks"];
+    });
+    return ame510_dirs;
+}
+
 // 播种步（缺项才播，已存在非空目录绝不覆盖——用户搁浅 jar / 显式非空目录均原地保形）
 // 返回实际播种数。clonefile 同卷秒级，故 UI/启动两路均可安全调用。
 // ★Task506 扩口：existing 且为【空目录】时不再视为已播种——clonefile 失败回退
@@ -404,8 +425,20 @@ static void ame499_writeSeedMarker(NSString *verDir, NSString *item) {
 static NSInteger ame499_seedStep(NSString *verDir, NSString *root) {
     NSFileManager *ame499_fm = [NSFileManager defaultManager];
     NSInteger ame499_seeded = 0;
+    NSInteger ame510_narrowed = 0;
     for (NSString *ame499_item in ame499_payloadDirs()) {
         NSString *ame499_verItem = [verDir stringByAppendingPathComponent:ame499_item];
+        // ★Task510 版本局部 payload 收窄：mods/shaderpacks 只保结构位，绝不
+        //   跨版本克隆/合并（空目录 = 干净隔离实例的诚实起点）。
+        if ([ame499_noSeedDirs() containsObject:ame499_item]) {
+            if (![ame499_fm fileExistsAtPath:ame499_verItem]) {
+                [ame499_fm createDirectoryAtPath:ame499_verItem
+                                      withIntermediateDirectories:YES attributes:nil error:nil];
+                ame510_narrowed++;
+            }
+            ame499_writeSeedMarker(verDir, ame499_item);   // 首见即落台账（补种窗口关闭）
+            continue;
+        }
         if ([ame499_fm fileExistsAtPath:ame499_verItem]) {
             // ★Task506：存在且为空目录且源非空 → 合并补种（绝不覆盖已有条目）
             //   ★Task507：台账门——在位台账 = 用户主动清空的隔离版本，绝不复活；
@@ -439,6 +472,10 @@ static NSInteger ame499_seedStep(NSString *verDir, NSString *root) {
             ame499_seeded++;
             ame499_writeSeedMarker(verDir, ame499_item);   // 首播即落台账
         }
+    }
+    if (ame510_narrowed > 0) {
+        NSLog(@"[Task510] isolation seed narrowed: %ld version-local payload dir(s) left CLEAN in versions/%@ (mods/shaderpacks no cross-version copy; userdata rescue unchanged)",
+              (long)ame510_narrowed, [verDir lastPathComponent]);
     }
     for (NSString *ame499_item in ame499_payloadFiles()) {
         NSString *ame499_verItem = [verDir stringByAppendingPathComponent:ame499_item];

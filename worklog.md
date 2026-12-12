@@ -6264,3 +6264,70 @@ Stage Summary:
   清单该行 environment 列出 device/os/ramMB（不再是 null）；②hs_err 崩的
   signal 列落 SIGSEGV/SIGBUS 等真值；③双通道 ame273_popup/plcrashview 行
   同样带 environment；④sigkill_like/jit26 分型统计随真数据继续累积。
+
+## Task510 —— zink26 挂死分型定界 + 版本隔离收窄 + 模组页风暴根修（电池 123→125）
+
+**日期**: 2026-12-12。**触发**: 用户复诉三连（「zink26加载失败」「版本隔离问题依旧」
++ 附件 IMG_0870 / latestlog(.old).txt 双日志）；并行 7 条 mclo.gs 台账日志合并分诊
+（eIVBKcO / iwgaoIa / 1KFH8ep / U4ydZNC / zO7aZjW / Seg1BMv / Zp77dRj）。
+
+### 分诊定谳（本轮判例底座）
+- **①②⑧⑨（eIVBKcO/iwgaoIa/U4ydZNC/zO7aZjW）同一崩溃**：libMobileGL.dylib
+  GlslangToSpv+0x1e670 四实例同 PC 同线程 id——26.4 vk/gl 家族归一；构建代际
+  fafddfc(Task502)×2 + 0a529b3(Task506)×2 = **全部来自 Task507 修复之前**，
+  修复后无新证 → 「已修待复验」，本轮不再追打 libMobileGL 本体。
+- **⑥/⑦（1KFH8ep）**：26.4 启动吃到 YACL/Zoomify/Alternate Current（1.21.11
+  fabric 依赖集）全量版本校验炸 = 跨版本播种行为根因实锤（Task507 台账只防
+  「用户清空后复活」，不防「新版本天生带跨版本模组」）。
+- **Seg1BMv/Zp77dRj**：NeoForge 26.3/26.4 上 Iris mixin 调已移除的 renderpearl
+  API（iris$getGlId / iris$setCustomPass NoSuchMethodError）= 模组不兼容，
+  用户教育面非启动器 bug（崩溃收集弹窗分析已覆盖 mod 不兼容分型）。
+- **latestlog.old（da5b23a，装机最新）**：zink26 preflight step② begin 后零回执
+  直落 35s 外层看门狗 → 解析 vs dlopen 挂死无法分型（Task507/508 残余盲区）；
+  回落链正常（builtin Mesa25 osm 接管 = 用户视角「zink26 加载失败」）。
+- **latestlog.txt（da5b23a）**：模组页打开 ~250 行 CurseForge keyless 告警洪泛；
+  IMG_0870 Fabric API ×2 = 重复 modId（loader 侧致命形态）。
+
+### 变更（四文件 + 门禁三代）
+1. **Natives/JavaLauncher.m**（zink26 分型定界三件套）：
+   - step② 有界化：ame510_readMachOSummaryBounded（8s 内嵌看门狗 + done 三态
+     防 fopen-fail 误判）；解析挂死即 skip ③④ 直接回落（孤儿不再陪跑 27s）。
+   - 挂死分型 ame510_pfHangKind（1=解析 / 2=dlopen 家族）：解析挂死 → verdict
+     持久落账（次起零探针）；外层 35s 超时改述 kind=step%d（下一份冻结日志
+     当场分型）。
+   - 主探针 LAZY 先行（ame510_preloadDylibLazyFirst）：LWJGL MacOSXLibraryDL
+     同形，NOW|GLOBAL 全量绑定风暴退居复验（Mesa 26 大库挂死家族嫌疑档）。
+2. **Natives/ZL2GamePath.m**（版本隔离行为根修）：跨版本播种收窄
+   ame499_noSeedDirs = @[@"mods", @"shaderpacks"]——版本局部 payload 只保结构位
+   （空目录 = 干净隔离实例），绝不自主根克隆/合并；saves/config/resourcepacks/
+   texturepacks/screenshots/options/servers 救援语义保形；首见即落
+   .ame499_seeded 台账（老代补种窗口关闭）；已存在数据绝不摘除。
+3. **Natives/ZL2VersionPages.m**（模组页 1min 冻结根修 + 重复治理）：
+   - ameV13_applyFilterCoalesced：150ms 尾随合并（99 jar × 4 类回调逐次全量
+     rebuildCards ≈400 次主线程重排 → ≤每 150ms 一次，终态一致）。
+   - 重复 modId 治理：ameV13_onlineIdOwnerByPath 身份持有 + (duplicate) 卡片
+     尾标（两 jar 均可见可删 = 诚实地图）+ 重复 jar 双源反查豁免（流量减半）。
+4. **Natives/installer/modpack/CurseForgeAPI.m**：keyless 告警每会话一行
+   （ame510_keyWarnCount 静默计数；headers/MCIM mirror 语义分毫不动）。
+
+### 门禁（电池 123→**125** ALL GREEN）
+- task510_selfcheck **18 门**（A preflight 五门 + B 播种收窄四门 + C 模组页四门
+  + D 告警降频二门 + E 代际三门）+ selftest 三探针全红 ✓。
+- 换代 sweep task510_anchor_sweep.py **43 文件四形态**（Task509 → Task510 ·
+  2026-12-12，residual-zero，含 task509_selfcheck 门靶顺延）+ 前代门顺延两处
+  （task507 B3 台账四→五点；task508 E2 fast-fail → 分型落账语义）。
+- PROVENANCE Task510 条目（MobileGL 本体零动轮）+ BuildTag 重锚
+  `Task510 · 2026-12-12` + task439 ALL GREEN。
+- 7 条 mclo.gs 台账账面：⑥⑦⑧⑨①② 归档（隔离根修 + glslang 待复验）；
+  Seg1BMv/Zp77dRj 转用户教育面；③⑩ zink26 本轮分型定界待新日志收口。
+
+### 装机复验锚点（BuildTag = Task510 · 2026-12-12）
+1. 选 zink26 启动：若仍挂死，日志必现 `[Task510] preflight step② PARSE HANG`
+   （解析侧）或 `WATCHDOG timeout ... kind=step2`（dlopen 侧）——分型即定界；
+   且次起 verdict 缓存直落回落（零 35s 等待）。
+2. 新建任意版本 → 模组页应为空（mods/shaderpacks 不再跨版本克隆）；旧版本
+   数据分毫不动。
+3. 打开 99 jar 档模组页：秒开不冻结；Fabric API 第二 jar 带 `(duplicate)` 尾标；
+   日志一行 mod dedup + keyless 告警仅一行。
+4. 26.4（GL 路径）若再崩 GlslangToSpv：请带 Task510 构建新日志——Task507 修复
+   复验面（四条旧证均为 Task506 前构建，不作数）。

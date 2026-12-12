@@ -387,6 +387,17 @@ run_py task508_self scripts/task508_selfcheck.py --selftest
 run_py task509     scripts/task509_selfcheck.py
 run_py task509_self scripts/task509_selfcheck.py --selftest
 
+# ★Task510 zink26 挂死分型定界 + 版本隔离收窄 + 模组页风暴根修（Dec 12 双日志
+#   + IMG_0870 + 7 条 mclo.gs 合并分诊判例：step② 解析挂死 vs dlopen 挂死
+#   无法分型 → 8s 有界化 + ame510_pfHangKind 分型落账 + 主探针 LAZY 先行；
+#   跨版本播种把主根 mods 克隆进每个新隔离版本 = 「版本隔离依旧」行为根因
+#   → mods/shaderpacks 版本局部化收窄；模组页 99 jar × 4 回调全量 rebuildCards
+#   ≈400 次主线程重排 = 1min 冻结另一半真身 → 150ms 尾随合并 + 重复 modId
+#   (duplicate) 尾标 + 双源反查豁免；CurseForge keyless 告警 ~250 行洪泛 →
+#   每会话一行；MobileGL 本体零动轮；电池 123→125）
+run_py task510     scripts/task510_selfcheck.py
+run_py task510_self scripts/task510_selfcheck.py --selftest
+
 echo
 echo "════════ 电池总裁决 ════════"
 fails=0

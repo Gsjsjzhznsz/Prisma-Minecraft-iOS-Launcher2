@@ -261,7 +261,14 @@ static NSString *CFA169NormalizeGameVersion(NSString *v) {
               infoPlistKey.length >= 8 ? [infoPlistKey substringToIndex:8] : infoPlistKey);
         return infoPlistKey;
     }
-    NSLog(@"[CurseForgeAPI] Warning: API Key not configured!");
+    // ★Task510 告警降频（latestlog.txt da5b23a 判例：模组页打开一次 99 jar
+    //   触发 ~250 行同文告警 = 日志洪泛，取证面被淹没）。首见完整语义一行 +
+    //   后续静默计数；headers 语义分毫不动（keyless MCIM mirror 照常放行）。
+    static NSInteger ame510_keyWarnCount = 0;
+    if (ame510_keyWarnCount == 0) {
+        NSLog(@"[CurseForgeAPI] Warning: API Key not configured! (keyless requests go to the MCIM mirror; further identical warnings suppressed this session)");
+    }
+    ame510_keyWarnCount++;
     return @"";
 }
 

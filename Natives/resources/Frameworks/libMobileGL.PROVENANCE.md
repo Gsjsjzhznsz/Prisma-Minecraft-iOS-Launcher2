@@ -449,3 +449,18 @@
 - 门禁: task509_selfcheck（A environment 四门 + B signal 三门 + C worker
   保形三门 + D 代际三门 = 13 门 + selftest 三探针）；换代 sweep 42 文件
   四形态 → Task509 · 2026-12-12（residual-zero）；电池 121 → 123。
+
+## Task510 · 2026-12-12
+
+**MobileGL 本体零动轮**（vendored dylib 分毫不动；本轮全为启动器侧治理）。
+
+- 判例：da5b23a latestlog.old（zink26 preflight step② 零回执 35s）+ 7 条
+  mclo.gs 合并分诊（eIVBKcO/iwgaoIa/U4ydZNC/zO7aZjW = 同一 GlslangToSpv
+  +0x1e670 判例，全部来自 Task506 及更早构建，Task507 修复后无新证 = 待
+  复验非在逃；1KFH8ep = 跨版本播种证据）。
+- 变更：JavaLauncher.m preflight step② 有界化（8s）+ 挂死分型
+  （ame510_pfHangKind）+ 主探针 LAZY 先行；ZL2GamePath.m 跨版本播种收窄
+  （mods/shaderpacks no cross-version copy）；ZL2VersionPages.m 模组页
+  applyFilter 150ms 尾随合并 + 重复 modId 尾标；CurseForgeAPI.m keyless
+  告警每会话一行。
+- 指纹延续：dev26xxxx / MobileGlues 2.0.x / 装机锚 Task509 顺延 Task510。

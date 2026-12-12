@@ -1848,6 +1848,13 @@ static NSString *ZL2V13ModSHA1ForFile(NSString *path) {
 @property (nonatomic, assign) BOOL ameV13_updateBusy;
 @property (nonatomic, assign) NSInteger ameV13_filterMode;   // 0 全部 1 启用 2 禁用
 @property (nonatomic, assign) NSInteger ameV13_sortMode;     // 0 名称 1 修改时间
+// ★Task510 重复 modId 面（IMG_0870 判例 Fabric API ×2）：owner 映射（身份→首
+//   个持有 jar 路径）+ 重复集 + 日志去重键；卡片标题打 (duplicate) 尾标。
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *ameV13_onlineIdOwnerByPath;
+@property (nonatomic, strong) NSMutableSet<NSString *> *ameV13_duplicatePaths;
+@property (nonatomic, copy) NSString *ameV13_lastDupLogId;
+// ★Task510 applyFilter 合并调度态（150ms 尾随合并，风暴期内至多一充）
+@property (nonatomic, assign) BOOL ameV13_filterScheduled;
 @end
 
 @implementation ZL2VersionModsPage
@@ -1858,6 +1865,9 @@ static NSString *ZL2V13ModSHA1ForFile(NSString *path) {
     _ameV13_mtimeByPath = [NSMutableDictionary dictionary];
     _ameV13_displayNameByPath = [NSMutableDictionary dictionary];
     _ameV13_onlineIdByPath = [NSMutableDictionary dictionary];
+    _ameV13_onlineIdOwnerByPath = [NSMutableDictionary dictionary];   // ★Task510
+    _ameV13_duplicatePaths = [NSMutableSet set];                       // ★Task510
+    _ameV13_lastDupLogId = nil;                                        // ★Task510
     _ameV13_projectIdByPath = [NSMutableDictionary dictionary];     // ★Task413
     _ameV13_projectSourceByPath = [NSMutableDictionary dictionary]; // ★Task413
     _ameV13_homepageByPath = [NSMutableDictionary dictionary];      // ★Task413
@@ -2043,7 +2053,7 @@ static NSString *ZL2V13ModSHA1ForFile(NSString *path) {
             __strong typeof(wself) strongSelf = wself;
             if (!strongSelf) return;
             [strongSelf.ameV13_mtimeByPath addEntriesFromDictionary:mtimes];
-            [strongSelf ameV13_applyFilter];   // mtime 到位后重排一次
+            [strongSelf ameV13_applyFilterCoalesced];   // mtime 到位后重排一次（★Task510 合并调度）
         });
     });
     for (ModItem *mod in mods) {
@@ -2056,12 +2066,27 @@ static NSString *ZL2V13ModSHA1ForFile(NSString *path) {
                 }
                 if (item.onlineID.length > 0) {
                     strongSelf.ameV13_onlineIdByPath[item.filePath] = item.onlineID;
+                    // ★Task510 重复 modId 标记（Fabric loader 对同 id 多 jar 报
+                    //   Duplicate mod id 致命错；IMG_0870 判例 Fabric API ×2）——
+                    //   首 jar 持有身份，后续同名身份 jar 打 (duplicate) 尾标
+                    //   + NSLog 定位，两 jar 都可见可删（诚实地图，不隐藏）。
+                    NSString *ame510_owner = strongSelf.ameV13_onlineIdOwnerByPath[item.onlineID];
+                    if (ame510_owner.length == 0) {
+                        strongSelf.ameV13_onlineIdOwnerByPath[item.onlineID] = item.filePath;
+                    } else if (![ame510_owner isEqualToString:item.filePath]) {
+                        [strongSelf.ameV13_duplicatePaths addObject:item.filePath];
+                        if (![strongSelf.ameV13_lastDupLogId isEqualToString:item.onlineID]) {
+                            strongSelf.ameV13_lastDupLogId = item.onlineID;
+                            NSLog(@"[Task510] mod dedup: %@ carries duplicate modId '%@' (first=%@) -- card tagged (duplicate); consider removing one jar",
+                                  item.filePath.lastPathComponent, item.onlineID, ame510_owner.lastPathComponent);
+                        }
+                    }
                 }
                 // ★Task413 jar 内链接入路由缓存（cardTapped 非 cf/modrinth 域外跳源）
                 if (item.homepage.length > 0) {
                     strongSelf.ameV13_homepageByPath[item.filePath] = item.homepage;
                 }
-                [strongSelf ameV13_applyFilter];   // 元数据到位即增量重排（卡片标题升级）
+                [strongSelf ameV13_applyFilterCoalesced];   // 元数据到位即增量重排（卡片标题升级；★Task510 合并调度）
                 // ★Task412 在线信息查询（第 20 轮复诉⑤「模组信息在线查询替代
                 // 文件名和图标还有模组信息」——v1/ZL2 设计回归）：jar 内嵌元数据
                 // 之后再走双源哈希反查（Modrinth SHA1/CF 指纹）拉在线
@@ -2070,6 +2095,9 @@ static NSString *ZL2V13ModSHA1ForFile(NSString *path) {
                 // ★Task413 在线信息查询 completion 增补 source（1=Modrinth 2=CF）：
                 //   命中身份+来源入路由缓存 = 卡片点按直接推入内建版本列表页
                 //   （第 22 轮「模组链接请在启动器完成，直接跳转对应的模组列表」）
+                // ★Task510 重复 jar 不再走双源在线反查（身份已判重，零增量信息
+                //   纯流量 + 告警洪泛源减半）；正式 jar 照旧。
+                if (![strongSelf.ameV13_duplicatePaths containsObject:item.filePath]) {
                 [[ModUpdateService sharedService] fetchProjectInfoForMod:item projectType:@"mod" completion:^(NSString *title, NSString *summary, NSString *iconURL, NSString *projectID, NSNumber *source) {
                     dispatch_async(dispatch_get_main_queue(), ^{
                         __strong typeof(wself) strongSelf2 = wself;
@@ -2084,7 +2112,7 @@ static NSString *ZL2V13ModSHA1ForFile(NSString *path) {
                         if (summary.length > 0) {
                             strongSelf2.ameV13_descByPath[item.filePath] = summary;
                         }
-                        [strongSelf2 ameV13_applyFilter];   // 名称/介绍升级重排
+                        [strongSelf2 ameV13_applyFilterCoalesced];   // 名称/介绍升级重排（★Task510 合并调度）
                         if (iconURL.length > 0) {
                             dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
                                 UIImage *ame412_icon = [strongSelf2 ameV13_loadIconForURL:iconURL];
@@ -2092,18 +2120,37 @@ static NSString *ZL2V13ModSHA1ForFile(NSString *path) {
                                     __strong typeof(wself) strongSelf3 = wself;
                                     if (!strongSelf3 || !item.filePath.length || !ame412_icon) return;
                                     strongSelf3.ameV13_iconByPath[item.filePath] = ame412_icon;
-                                    [strongSelf3 ameV13_applyFilter];   // 图标到位重排
+                                    [strongSelf3 ameV13_applyFilterCoalesced];   // 图标到位重排（★Task510 合并调度）
                                 });
                             });
                         }
                     });
                 }];
+                }   // ★Task510 duplicate-gate 收口
             });
         }];
     }
 }
 
 #pragma mark 过滤 / 排序 / 重建
+
+// ★Task510 applyFilter 合并风暴（模组页 1min 无响应根修第二刀）：99 jar ×
+//   4 类回调（mtime/元数据/在线信息/图标）逐次全量 rebuildCards = 主线程
+//   重排 ~400 次（eIVBKcO 判例「点模组页冻结 ~1min」的另一半真身——播种
+//   已 Task506 异步化，风暴真身在卡片重建）。150ms 尾随合并：风暴期内
+//   applyFilter 至多每 150ms 一次，终态一致（最后一次全量落地），回调
+//   序语义不变（每回调仍入队一次，只是执行合并）。
+- (void)ameV13_applyFilterCoalesced {
+    if (_ameV13_filterScheduled) return;
+    _ameV13_filterScheduled = YES;
+    __weak typeof(self) wself = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(150 * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{
+        __strong typeof(wself) sself = wself;
+        if (!sself) return;
+        sself->_ameV13_filterScheduled = NO;
+        [sself ameV13_applyFilter];
+    });
+}
 
 - (void)ameV13_applyFilter {
     NSString *needle = _ameV13_searchBar.text ?: @"";
@@ -2162,7 +2209,13 @@ static NSString *ZL2V13ModSHA1ForFile(NSString *path) {
 
 - (NSString *)ameV13_displayNameFor:(ModItem *)mod {
     NSString *display = _ameV13_displayNameByPath[mod.filePath];
-    return (display.length > 0) ? display : (mod.basename ?: mod.fileName ?: @"?");
+    NSString *base = (display.length > 0) ? display : (mod.basename ?: mod.fileName ?: @"?");
+    // ★Task510 重复 modId 尾标（两 jar 均可见可删 = 诚实地图；loader 侧同 id
+    //   多 jar 本就致命/忽略，尾标即治理指引）
+    if ([_ameV13_duplicatePaths containsObject:mod.filePath]) {
+        base = [base stringByAppendingString:@" (duplicate)"];
+    }
+    return base;
 }
 
 #pragma mark 卡片重建

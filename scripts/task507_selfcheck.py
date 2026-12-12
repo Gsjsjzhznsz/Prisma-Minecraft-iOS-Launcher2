@@ -90,8 +90,8 @@ def gate_b(gpath, gpath_h, jlaunch):
     ok &= check("B2 台账门先行（marker 存在性判 + user-emptied 跳过日志）",
                 "[ame499_fm fileExistsAtPath:ame507_marker]" in gpath
                 and "user-emptied" in gpath)
-    ok &= check("B3 台账四点计数（定义 + 非空补记 + merge 后 + clone 后）",
-                gpath.count("ame499_writeSeedMarker(") == 4)
+    ok &= check("B3 台账五点计数（定义 + noSeed 首见★Task510顺延 + 非空补记 + merge 后 + clone 后）",
+                gpath.count("ame499_writeSeedMarker(") == 5)
     ok &= check("B4 Task506 播种队列保形（seed506 串行队列 + seedStep 三态计数 + 排空）",
                 'dispatch_queue_create("ame.zl2gamepath.seed506"' in gpath
                 and gpath.count("ame499_seedStep(") == 3
@@ -152,15 +152,15 @@ def gate_e(wjs):
 
 def gate_f(tag, prov, battery):
     ok = True
-    ok &= check("F1 BuildTag = Task509 · 2026-12-12（Task506 全形残留清零）",
-                'ame415_buildTag = @"Task509 · 2026-12-12"' in tag
+    ok &= check("F1 BuildTag = Task510 · 2026-12-12（Task506 全形残留清零）",
+                'ame415_buildTag = @"Task510 · 2026-12-12"' in tag
                 and "Task506 · 2026-12-09" not in tag)
     import re as _re
     ok &= check("F2 电池登记：task507 + task507_self 双门入 task432_gate_battery",
                 _re.search(r"run_py\s+task507\s+scripts/task507_selfcheck\.py", battery)
                 and _re.search(r"run_py\s+task507_self\s+scripts/task507_selfcheck\.py\s+--selftest", battery))
     ok &= check("F3 PROVENANCE Task507 条目（NULL 诊断根修 + 零动轮留档）",
-                "## Task509 · 2026-12-12" in prov and "Unknown(13)" in prov)
+                "## Task510 · 2026-12-12" in prov and "Unknown(13)" in prov)
     return ok
 
 

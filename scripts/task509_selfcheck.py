@@ -14,7 +14,7 @@
   A environment 三路补挂（hs_err / fatal_trace / postCrashAnalysis 各一锚）
   B signal 键对齐（读 @"n" + n→signal→(unknown) 回退链 + 判例锚）
   C worker 保形（crashEnvelope + rec.environment 透传 + MAX.environment 不回退）
-  D 代际（BuildTag Task509 · 2026-12-12 + 电池登记 task509 双 runner +
+  D 代际（BuildTag Task510 · 2026-12-12 + 电池登记 task509 双 runner +
     PROVENANCE Task509 条目）
 """
 import sys
@@ -65,14 +65,14 @@ def gate_c(w):
 
 def gate_d(tag, bat, prov):
     ok = True
-    ok &= check("D1 BuildTag = Task509 · 2026-12-12（Task508 全形残留清零）",
-                'ame415_buildTag = @"Task509 · 2026-12-12"' in tag
+    ok &= check("D1 BuildTag = Task510 · 2026-12-12（Task508 全形残留清零）",
+                'ame415_buildTag = @"Task510 · 2026-12-12"' in tag
                 and "Task508 · 2026-12-12" not in tag)
     ok &= check("D2 电池登记 task509 双 runner",
                 "run_py task509     scripts/task509_selfcheck.py" in bat
                 and "run_py task509_self scripts/task509_selfcheck.py --selftest" in bat)
     ok &= check("D3 PROVENANCE Task509 条目（指纹延续 + 判例关键词）",
-                "## Task509 · 2026-12-12" in prov and "environment" in prov)
+                "## Task510 · 2026-12-12" in prov and "environment" in prov)
     return ok
 
 def main():
@@ -87,7 +87,7 @@ def main():
     ok &= gate_b(tm)
     ok &= gate_c(w)
     ok &= gate_d(tag, bat, prov)
-    print(("ALL GREEN" if ok else "RED") + f"（本 selfcheck 源 = Task509 · 2026-12-12）")
+    print(("ALL GREEN" if ok else "RED") + f"（本 selfcheck 源 = Task510 · 2026-12-12）")
     return 0 if ok else 1
 
 def selftest():
