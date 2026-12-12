@@ -132,8 +132,8 @@ def gate_c(tag, battery, res, ann_root, ann_site):
     ok &= check("C2 公告入库：v1-0-official-2026-12-09 双面（根 announcements.json + website）",
                 "v1-0-official-2026-12-09" in ann_root
                 and "v1-0-official-2026-12-09" in ann_site)
-    ok &= check("C3 代际锚：BuildTag = Task508 · 2026-12-12（旧代负锚清零）",
-                'ame415_buildTag = @"Task508 · 2026-12-12"' in tag
+    ok &= check("C3 代际锚：BuildTag = Task509 · 2026-12-12（旧代负锚清零）",
+                'ame415_buildTag = @"Task509 · 2026-12-12"' in tag
                 and "Task502 · 2026-12-09" not in tag)
     ok &= check("C4 电池扩行：task503 + task503_self 双行在位",
                 "run_py task503     scripts/task503_selfcheck.py" in battery
@@ -169,7 +169,7 @@ def selftest():
     print("── task503 selftest（三探针全必红）──")
     mutations = [
         ("S1 翻代变异（BuildTag Task503 → Task502）→ C3 必红",
-         lambda: rd(TAG).replace("Task508 · 2026-12-12", "Task502 · 2026-12-09")),
+         lambda: rd(TAG).replace("Task509 · 2026-12-12", "Task502 · 2026-12-09")),
         ("S2 摘 CMake 注册行 → A1 必红",
          lambda: rd(CMAKE).replace("  AmeTelemetry.m\n", "")),
         ("S3 摘发送前闸门行 → A5 必红",

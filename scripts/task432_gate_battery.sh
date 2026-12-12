@@ -378,6 +378,15 @@ run_py task507_self scripts/task507_selfcheck.py --selftest
 run_py task508     scripts/task508_selfcheck.py
 run_py task508_self scripts/task508_selfcheck.py --selftest
 
+# ★Task509 匿名崩溃数据修复闭环（Dec 12 后台全量扫描判例：1336 crash 行
+#   environment 100% null = 客户端四路 crash 载荷漏挂，worker 透传早已就绪；
+#   hs_err.signal 225/225 (unknown) = CrashAnalyzer 信号键 @"n" 旧读
+#   @"signal" 恒落兜底。修法：hs_err/fatal_trace/postCrashAnalysis 三路
+#   补挂 environment + signal 读 n 键回退链保形；MobileGL 本体零动轮；
+#   电池 121→123）
+run_py task509     scripts/task509_selfcheck.py
+run_py task509_self scripts/task509_selfcheck.py --selftest
+
 echo
 echo "════════ 电池总裁决 ════════"
 fails=0

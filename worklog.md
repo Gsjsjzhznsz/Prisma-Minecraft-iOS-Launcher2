@@ -6230,3 +6230,37 @@ Stage Summary:
   绝不再出现「35s 后永远未响应」；②非毒超时会话见 [Task508] dyld lock alive
   锚 + 回落照常；③正常路径见 step② done → ③ → ④ done 全链 ms 耗时锚；
   ④Task507 五点复验（Unknown(13)/播种台账/双通道收集）随新包复测。
+
+## Task509 —— 匿名崩溃数据修复闭环（crash 信封 environment 三路补挂 + hs_err signal 键对齐）+ 后台 1336 条全量分析定谳（电池 121→123）
+
+- 数据分析（Dec 12 后台全量扫描 /api/v1/events 28 页 1336 crash 行 + summary
+  KPI）：7 日 3279 事件 / 183 设备 / 1943 会话 / 1336 崩溃；通道分布 =
+  fatal_trace 749（56%，75 设备）+ hs_err 225（17%，36 设备）+ ame273_popup
+  245（18%，35 设备，**245/245 全带分析 headline/category/fix**）+
+  plcrashview 117（9%，29 设备，analysis.reason/detail/crashType 全带）——
+  Task507 双通道上线后弹窗/崩溃页回传占比升至 27%。分代：Task507 构建 888 +
+  Task504 303 + Task506 85。弹窗分析分型 = sigkill_like 131（系统强杀/冻结
+  被杀，含 zink26 冻结受害者——Task508 判决缓存直接治其子集）+
+  jit26_mapping_shadow 83（JIT26 映射假阳性第五层病灶，StubRoutines::
+  call_stub 首取指崩，调试器侧外部依赖）+ jvm_fatal 15 + oom 4。崩溃页
+  crashType 12/11/10/1 = Java 层 MC 崩（mod 不兼容 30 条居首 = 用户教育面）。
+- 收集系统两缺陷定谳并根修（AmeTelemetry.m，worker.js 零动）：①**crash 信封
+  environment 100% null**（1336/1336，session 行有值）—— 四路 crash 载荷
+  漏挂；修 = hs_err/fatal_trace/postCrashAnalysis 三路补挂 ame503_environment
+  （worker rec.environment 透传 str(body.environment, MAX.environment) 早已
+  就绪 = 纯客户端缺陷；后台崩溃清单自此可按设备/系统聚类）。②**hs_err
+  signal 225/225 "(unknown)"** —— CrashAnalyzer ame218_out 信号键 = @"n"
+  （头部 # SIGxxx 行），旧读 @"signal" 恒落兜底；修 = 回退链 n → signal →
+  (unknown) 双兼容保形。
+- 数据噪声登记：4 条 "Task508 · 2026-12-11"（Dec 11 07:22-07:32Z，单设备
+  F1707BE3）= 开发者本机自装构建噪声（远端无对应 CI 构建），不影响大盘。
+- 门禁（电池 121→**123** ALL GREEN）：task509_selfcheck **13 门**（A
+  environment 四门 + B signal 三门 + C worker 保形三门 + D 代际三门）+
+  selftest 三探针全红 ✓；换代 sweep task509_anchor_sweep.py **42 文件四形态**
+  （Task508 → Task509 · 2026-12-12，residual-zero，含 task508_selfcheck 门靶
+  顺延）+ PROVENANCE Task509 零动轮条目（dev261207/5d3081fa 指纹实测延续）
+  + BuildTag 重锚 `Task509 · 2026-12-12`。
+- 装机复验锚点（BuildTag = Task509 · 2026-12-12）：①任意崩溃发生后后台崩溃
+  清单该行 environment 列出 device/os/ramMB（不再是 null）；②hs_err 崩的
+  signal 列落 SIGSEGV/SIGBUS 等真值；③双通道 ame273_popup/plcrashview 行
+  同样带 environment；④sigkill_like/jit26 分型统计随真数据继续累积。

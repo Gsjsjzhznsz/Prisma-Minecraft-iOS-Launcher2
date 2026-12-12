@@ -434,3 +434,18 @@
   四门 + E 落账三门 + F 锚四门 + G Task507 保形四门 + H 代际三门 = 31 门 +
   selftest 三探针）；换代 sweep 41 文件四形态 → Task508 · 2026-12-12
   （residual-zero）；电池 119 → 121。
+
+## Task509 · 2026-12-12
+
+- 本轮主题: 匿名崩溃数据修复闭环（crash 信封 environment 三路补挂 + hs_err
+  signal 键对齐）。判例: Dec 12 后台全量扫描 1336 crash 行 environment 100%
+  null（worker rec.environment 透传早已就绪 = 纯客户端四路载荷漏挂）；
+  hs_err.signal 225/225 (unknown)（CrashAnalyzer 信号键 @"n" 旧读 @"signal"
+  恒落兜底）。
+- 内置 MobileGL 指纹留档: 12 月版 dev261207
+  `5d3081fae448eff9…` / 18786176 B（Task497 CI 源码构建产物，Task498 对调
+  转正，Task499-509 代延续；**本轮零动轮**——libMobileGL 二进制指纹不变）；
+  插件仓回滚通道 `mobilegl2611-dev261101.zip` 原样。
+- 门禁: task509_selfcheck（A environment 四门 + B signal 三门 + C worker
+  保形三门 + D 代际三门 = 13 门 + selftest 三探针）；换代 sweep 42 文件
+  四形态 → Task509 · 2026-12-12（residual-zero）；电池 121 → 123。

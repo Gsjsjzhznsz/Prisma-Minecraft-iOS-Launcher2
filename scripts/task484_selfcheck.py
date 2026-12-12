@@ -37,7 +37,7 @@ B 线（启动/功能链去 instances 十二门）：
   B11 i18n：ai.instance.* 三键全表零在场 + single_root_hint 值含 Documents/minecraft
   B12 ame471/ame480/482-B/Task288/Task481 保形（零误删红线）
 C 线（结构与代际）：
-  C1 BuildTag = Task508 · 2026-12-12
+  C1 BuildTag = Task509 · 2026-12-12
   C2 括号平衡（main.m / JavaLauncher.m / ZL2GamePath.m / DataTransferService.m）
   C3 --selftest 反向探针（变异样本必红）
 用法: python3 scripts/task484_selfcheck.py [--selftest]
@@ -217,7 +217,7 @@ def main():
           '保形块被误删')
 
     print('══ C 线：结构与代际 ══')
-    check('C1 BuildTag 代际', 'Task508 · 2026-12-12' in tag, 'BuildTag 未进代')
+    check('C1 BuildTag 代际', 'Task509 · 2026-12-12' in tag, 'BuildTag 未进代')
     bal_bad = []
     for p in ('Natives/main.m', 'Natives/JavaLauncher.m', 'Natives/ZL2GamePath.m',
               'Natives/DataTransferService.m', 'Natives/ModService.m', 'Natives/PLProfiles.m'):

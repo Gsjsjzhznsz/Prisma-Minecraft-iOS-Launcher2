@@ -84,8 +84,8 @@ check('C2 init 裸调用双站在场（v1.0 直达形态）',
 
 print('== S 组：代际锚 ==')
 
-check('S1 BuildTag Task508 · 2026-12-12（恢复轮代际重锚）',
-      'ame415_buildTag = @"Task508 · 2026-12-12"' in buildtag)
+check('S1 BuildTag Task509 · 2026-12-12（恢复轮代际重锚）',
+      'ame415_buildTag = @"Task509 · 2026-12-12"' in buildtag)
 
 print()
 print(f'== task451_selfcheck: {len(passed)} passed, {len(fails)} failed ==')

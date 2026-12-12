@@ -214,10 +214,22 @@ static NSString * const kAme503StrKeys = @"general.app_language|general.mod_mirr
         NSMutableDictionary *ame503_p = [[AmeTelemetry ame503_commonFields] mutableCopy];
         ame503_p[@"type"] = @"crash";
         ame503_p[@"kind"] = @"hs_err";
+        // ★Task509：crash 信封补 environment（device/os/ramMB）——后台崩溃清单
+        //   按设备/系统聚类的前提（判例：全量扫描 1336 条 crash 行 environment
+        //   100% null，session 行有值 = 客户端四路 crash 载荷漏挂）。worker 端
+        //   rec.environment 透传早已就绪（str(body.environment, MAX.environment)）。
+        ame503_p[@"environment"] = [AmeTelemetry ame503_environment];
         ame503_p[@"file"] = [ame503_f stringByReplacingOccurrencesOfString:@"hs_err_pid"
                                                                 withString:@"hs_err"];
-        ame503_p[@"signal"] = ([ame503_a[@"signal"] isKindOfClass:[NSString class]]
-                               ? ame503_a[@"signal"] : @"(unknown)");
+        // ★Task509：signal 键对齐——CrashAnalyzer ame218_out 的信号键是 @"n"
+        //   （头部 # SIGxxx 行提取），旧读 @"signal" 恒落 "(unknown)" 兜底
+        //   （后台全量 hs_err.signal = 225/225 (unknown) 实锤）。回退链
+        //   n → signal → (unknown) 保形双兼容。
+        NSString *ame509_sig = ([ame503_a[@"n"] isKindOfClass:[NSString class]]
+                                ? ame503_a[@"n"] : nil)
+            ?: ([ame503_a[@"signal"] isKindOfClass:[NSString class]]
+                ? ame503_a[@"signal"] : nil);
+        ame503_p[@"signal"] = (ame509_sig.length > 0 ? ame509_sig : @"(unknown)");
         ame503_p[@"isOOM"] = @([ame503_a[@"isOOM"] boolValue]);
         ame503_p[@"blamedRenderer"] = ([ame503_a[@"blamedRenderer"] isKindOfClass:[NSString class]]
                                        ? ame503_a[@"blamedRenderer"] : @"");
@@ -272,6 +284,7 @@ static NSString * const kAme503StrKeys = @"general.app_language|general.mod_mirr
         NSMutableDictionary *ame503_p = [[AmeTelemetry ame503_commonFields] mutableCopy];
         ame503_p[@"type"] = @"crash";
         ame503_p[@"kind"] = @"fatal_trace";
+        ame503_p[@"environment"] = [AmeTelemetry ame503_environment];   // ★Task509
         ame503_p[@"header"] = [AmeTelemetry ame503_sanitize:ame503_hdr];
         ame503_p[@"reason"] = [AmeTelemetry ame503_sanitize:
             (ame503_l.length > 300 ? [ame503_l substringToIndex:300] : ame503_l)];
@@ -296,6 +309,7 @@ static NSString * const kAme503StrKeys = @"general.app_language|general.mod_mirr
             NSMutableDictionary *ame507_p = [[AmeTelemetry ame503_commonFields] mutableCopy];
             ame507_p[@"type"] = @"crash";
             ame507_p[@"kind"] = (kind.length > 0 ? kind : @"crash_analysis");
+            ame507_p[@"environment"] = [AmeTelemetry ame503_environment];   // ★Task509
             if ([analysis isKindOfClass:[NSDictionary class]] && analysis.count > 0) {
                 ame507_p[@"analysis"] = analysis;
             }
