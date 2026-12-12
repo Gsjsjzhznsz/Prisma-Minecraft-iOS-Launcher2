@@ -77,7 +77,7 @@ NOV_SUMMARY_BASE = (
 MIRROR_SUFFIX = "（插件仓库同源镜像：安装走「渲染器仓库」页安装链）"
 
 PROV_SECTION = """
-## Task510 · 2026-12-12 —— MobileGL 渠道对调：内置升 12 月最新 dev261207，11 月版 dev261101 转插件仓回滚通道
+## Task511 · 2026-12-12 —— MobileGL 渠道对调：内置升 12 月最新 dev261207，11 月版 dev261101 转插件仓回滚通道
 
 - 钦定: 用户原话「不是上架，是替换内置的 modilegl，把之前 11 月的 modilegl 放到
   插件仓库」——Task497 的 mobilegl2612 插件条目（12 月版）转正为内置 vendored
@@ -249,7 +249,7 @@ def main():
 
     # ── ④ PROVENANCE 留档（幂等）──
     prov_text = PROV.read_text(encoding="utf-8")
-    if "## Task510 · 2026-12-12" not in prov_text:
+    if "## Task511 · 2026-12-12" not in prov_text:
         PROV.write_text(prov_text.rstrip("\n") + "\n" + PROV_SECTION,
                         encoding="utf-8")
         print("[task498] PROVENANCE Task498 代条目已追加")

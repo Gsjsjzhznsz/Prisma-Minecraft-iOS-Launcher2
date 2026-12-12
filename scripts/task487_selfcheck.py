@@ -36,7 +36,7 @@ B 线（守卫代际归属源码面）：
 C 线（指纹重锚 + 代际）：
   C1 ame468 S10 指纹重锚（★Task496 换代 9eafd764… + PROVENANCE 双代互证）
   C2 PROVENANCE Task487 代条目（sha + 崩点 0x52c8c0 + 补丁语义链）
-  C3 BuildTag = Task510 · 2026-12-12
+  C3 BuildTag = Task511 · 2026-12-12
   C4 括号平衡（JavaLauncher.m）
 用法: python3 scripts/task487_selfcheck.py [--selftest]
 """
@@ -166,8 +166,8 @@ def main():
           and 'dev261101' in prov
           and '5d3081fae448eff9' in prov and 'dev261207' in prov,
           'PROVENANCE 代际条目缺失')
-    check('C3 BuildTag 代际 = Task510 · 2026-12-12',
-          'Task510 · 2026-12-12' in tag and 'Task487 · 2026-12-05' not in tag,
+    check('C3 BuildTag 代际 = Task511 · 2026-12-12',
+          'Task511 · 2026-12-12' in tag and 'Task487 · 2026-12-05' not in tag,
           'BuildTag 未进代')
     check('C4 括号平衡（JavaLauncher.m）',
           jl.count('{') == jl.count('}'),

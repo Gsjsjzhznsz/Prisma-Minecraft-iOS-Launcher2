@@ -4,6 +4,7 @@
 #import "ZL2GamePath.h"
 #import "PLProfiles.h"
 #import "LauncherPreferences.h"
+#import "ModService.h"   // ★Task511：版本感知播种读 jar 声明依赖（无环：ModService.h 仅引 Foundation+ModItem）
 #include <sys/clonefile.h>   // ★Task499：同卷 APFS 克隆（COW 秒级零占用播种）
 
 @implementation ZL2GamePath
@@ -356,6 +357,17 @@ static BOOL ame499_ensureSymlink(NSString *linkPath, NSString *target) {
 //   resourcepacks/texturepacks/screenshots/options/servers 救援语义保形
 //   （用户数据面，跨版本无冲突）。已存在数据绝不摘除（真实数据保护判例
 //   同口径）；台账保形：首见即落 .ame499_seeded/<item>（老代补种窗口关闭）。
+// ★Task511 版本感知播种恢复（「模组不见了」复诉根修）：Task510 收窄把
+//   mods 跨【版本实例】一刀切停，但用户同 MC 版本的合法 jar（sodium/
+//   fabric-api 26.4 系）也被同刀带走 = 新隔离实例天生空 mods，用户读感
+//   「模组全部不见了」（Dec 12 复诉）。修法 = 播种粒度从 vid 细化到 MC 版
+//   本：源池 jar 逐个读声明依赖（fabric.mod.json depends.minecraft /
+//   mods.toml versionRange），仅与目标 MC 版本兼容者播种；跨版本 jar
+//   （1KFH8ep 的 1.21.11 家族）结构性进不来 = Task510 止画面保形。
+//   同 modId 只播首个（Fabric Duplicate mod id 判例，Task510 尾标同源）。
+//   台账换代 mods_v2：Task510 代的空 mods 是收窄产物非用户清空，本轮补
+//   一次版本感知播种（迁移治愈，一次性）；此后用户清空 = v2 台账在位
+//   绝不复活（Task507 语义保形）。
 static NSArray<NSString *> *ame499_noSeedDirs(void) {
     static NSArray<NSString *> *ame510_dirs;
     static dispatch_once_t ame510_once;
@@ -422,15 +434,319 @@ static void ame499_writeSeedMarker(NSString *verDir, NSString *item) {
     [@"" writeToFile:ame507_file atomically:YES encoding:NSUTF8StringEncoding error:nil];
 }
 
+// ---------- ★Task511 版本感知播种 helpers ----------
+
+// 目标实例的 MC 版本：① 权威 = versions/<vid>/<vid>.json 的 inheritsFrom ?: id；
+// ② 回落 = vid 数字号 token 取首分量最大者（fabric-loader-0.20.1-26.4-cb4018f4 → 26.4）
+static NSString *ame511_mcVersionFromVersionDir(NSString *verDir) {
+    NSString *ame511_vid = [verDir lastPathComponent];
+    NSString *ame511_jsonPath = [[verDir stringByAppendingPathComponent:ame511_vid]
+        stringByAppendingPathExtension:@"json"];
+    NSData *ame511_data = [NSData dataWithContentsOfFile:ame511_jsonPath];
+    if (ame511_data) {
+        id ame511_json = [NSJSONSerialization JSONObjectWithData:ame511_data options:0 error:nil];
+        if ([ame511_json isKindOfClass:[NSDictionary class]]) {
+            for (NSString *ame511_key in @[@"inheritsFrom", @"id"]) {
+                id ame511_v = ((NSDictionary *)ame511_json)[ame511_key];
+                if ([ame511_v isKindOfClass:[NSString class]] &&
+                    ((NSString *)ame511_v).length > 0 &&
+                    [((NSString *)ame511_v) rangeOfString:@"/"].location == NSNotFound) {
+                    return ame511_v;
+                }
+            }
+        }
+    }
+    NSArray<NSString *> *ame511_toks = [ame511_vid componentsSeparatedByString:@"-"];
+    NSString *ame511_best = nil;
+    NSInteger ame511_bestMajor = -1;
+    for (NSString *ame511_t in ame511_toks) {
+        if (ame511_t.length < 3) continue;   // 数字号至少 x.y
+        NSString *ame511_head = [ame511_t componentsSeparatedByString:@"."].firstObject ?: @"";
+        NSInteger ame511_major = ame511_head.integerValue;
+        BOOL ame511_dotted = [ame511_t rangeOfString:@"."].location != NSNotFound;
+        if (ame511_dotted && ame511_major > ame511_bestMajor) {
+            ame511_bestMajor = ame511_major;
+            ame511_best = ame511_t;
+        }
+    }
+    return ame511_best;
+}
+
+static NSArray<NSNumber *> *ame511_versionComponents(NSString *v) {
+    NSMutableArray<NSNumber *> *ame511_c = [NSMutableArray array];
+    for (NSString *ame511_p in [v componentsSeparatedByString:@"."]) {
+        NSScanner *ame511_s = [NSScanner scannerWithString:ame511_p ?: @""];
+        NSInteger ame511_n = 0;
+        (void)[ame511_s scanInteger:&ame511_n];   // 26.4-alpha → 26,4(alpha 吃 0)
+        [ame511_c addObject:@(ame511_n)];
+    }
+    return [ame511_c copy];
+}
+
+static NSComparisonResult ame511_compareVersions(NSString *a, NSString *b) {
+    NSArray<NSNumber *> *ame511_ca = ame511_versionComponents(a);
+    NSArray<NSNumber *> *ame511_cb = ame511_versionComponents(b);
+    NSUInteger ame511_n = MAX(ame511_ca.count, ame511_cb.count);
+    for (NSUInteger ame511_i = 0; ame511_i < ame511_n; ame511_i++) {
+        NSInteger ame511_va = ame511_i < ame511_ca.count ? ame511_ca[ame511_i].integerValue : 0;
+        NSInteger ame511_vb = ame511_i < ame511_cb.count ? ame511_cb[ame511_i].integerValue : 0;
+        if (ame511_va < ame511_vb) return NSOrderedAscending;
+        if (ame511_va > ame511_vb) return NSOrderedDescending;
+    }
+    return NSOrderedSame;
+}
+
+static BOOL ame511_samePrefix(NSArray<NSNumber *> *a, NSArray<NSNumber *> *b, NSUInteger depth) {
+    for (NSUInteger ame511_i = 0; ame511_i < depth; ame511_i++) {
+        NSInteger ame511_va = ame511_i < a.count ? a[ame511_i].integerValue : 0;
+        NSInteger ame511_vb = ame511_i < b.count ? b[ame511_i].integerValue : 0;
+        if (ame511_va != ame511_vb) return NO;
+    }
+    return YES;
+}
+
+// 单子句：op ∈ >=,<=,==,=,>,<,~,^（空 = 精确/通配 26.x / 1.20.x）
+static BOOL ame511_clauseMatches(NSString *clause, NSString *mc) {
+    NSString *ame511_c = [clause stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+    if (ame511_c.length == 0) return YES;
+    NSString *ame511_op = @"";
+    if ([ame511_c hasPrefix:@">="]) { ame511_op = @">="; ame511_c = [ame511_c substringFromIndex:2]; }
+    else if ([ame511_c hasPrefix:@"<="]) { ame511_op = @"<="; ame511_c = [ame511_c substringFromIndex:2]; }
+    else if ([ame511_c hasPrefix:@"=="]) { ame511_op = @"="; ame511_c = [ame511_c substringFromIndex:2]; }
+    else if ([ame511_c hasPrefix:@">"])  { ame511_op = @">";  ame511_c = [ame511_c substringFromIndex:1]; }
+    else if ([ame511_c hasPrefix:@"<"])  { ame511_op = @"<";  ame511_c = [ame511_c substringFromIndex:1]; }
+    else if ([ame511_c hasPrefix:@"~"])  { ame511_op = @"~";  ame511_c = [ame511_c substringFromIndex:1]; }
+    else if ([ame511_c hasPrefix:@"^"])  { ame511_op = @"^";  ame511_c = [ame511_c substringFromIndex:1]; }
+    else if ([ame511_c hasPrefix:@"="])  { ame511_op = @"=";  ame511_c = [ame511_c substringFromIndex:1]; }
+    ame511_c = [ame511_c stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+    if (ame511_c.length == 0) return YES;
+    NSArray<NSNumber *> *ame511_cc = ame511_versionComponents(ame511_c);
+    if (ame511_op.length == 0 || [ame511_op isEqualToString:@"="]) {
+        // 通配组件（26.x / 1.20.x / 1.x / *）：前缀等值
+        NSArray<NSString *> *ame511_parts = [ame511_c componentsSeparatedByString:@"."];
+        NSUInteger ame511_wildAt = NSNotFound;
+        for (NSUInteger ame511_i = 0; ame511_i < ame511_parts.count; ame511_i++) {
+            NSString *ame511_p = ame511_parts[ame511_i];
+            if ([ame511_p caseInsensitiveCompare:@"x"] == NSOrderedSame ||
+                [ame511_p isEqualToString:@"*"]) { ame511_wildAt = ame511_i; break; }
+        }
+        if (ame511_wildAt != NSNotFound) {
+            if (ame511_wildAt == 0) return YES;
+            NSArray<NSNumber *> *ame511_mcC = ame511_versionComponents(mc);
+            if (ame511_mcC.count < ame511_wildAt) return NO;
+            for (NSUInteger ame511_i = 0; ame511_i < ame511_wildAt; ame511_i++) {
+                if (ame511_mcC[ame511_i].integerValue != ame511_cc[ame511_i].integerValue) return NO;
+            }
+            return YES;
+        }
+        return ame511_compareVersions(mc, ame511_c) == NSOrderedSame;
+    }
+    NSComparisonResult ame511_ord = ame511_compareVersions(mc, ame511_c);
+    if ([ame511_op isEqualToString:@">="]) return ame511_ord != NSOrderedAscending;
+    if ([ame511_op isEqualToString:@"<="]) return ame511_ord != NSOrderedDescending;
+    if ([ame511_op isEqualToString:@">"])  return ame511_ord == NSOrderedDescending;
+    if ([ame511_op isEqualToString:@"<"])  return ame511_ord == NSOrderedAscending;
+    if ([ame511_op isEqualToString:@"~"]) return (ame511_ord != NSOrderedAscending) &&
+        ame511_samePrefix(ame511_versionComponents(mc), ame511_cc, 2);
+    if ([ame511_op isEqualToString:@"^"]) return (ame511_ord != NSOrderedAscending) &&
+        ame511_samePrefix(ame511_versionComponents(mc), ame511_cc, 1);
+    return NO;
+}
+
+// 区间串：|| 分支（OR）→ forge 方括号半开区间 → 空格多子句（AND，fabric）
+static BOOL ame511_rangeMatches(NSString *range, NSString *mc) {
+    if (!range || range.length == 0) return NO;
+    NSString *ame511_r = [range stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+    for (NSString *ame511_alt in [ame511_r componentsSeparatedByString:@"||"]) {
+        NSString *ame511_a = [ame511_alt stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if (ame511_a.length == 0) continue;
+        unichar ame511_open = [ame511_a characterAtIndex:0];
+        if (ame511_open == '[' || ame511_open == '(') {
+            unichar ame511_close = [ame511_a characterAtIndex:ame511_a.length - 1];
+            if (ame511_close == ']' || ame511_close == ')') {
+                NSString *ame511_inner = [ame511_a substringWithRange:NSMakeRange(1, ame511_a.length - 2)];
+                NSArray<NSString *> *ame511_parts = [ame511_inner componentsSeparatedByString:@","];
+                NSString *ame511_lo = [ame511_parts.firstObject stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+                NSString *ame511_hi = ame511_parts.count > 1
+                    ? [ame511_parts[1] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] : @"";
+                BOOL ame511_ok = YES;
+                if (ame511_lo.length > 0) {
+                    NSComparisonResult ame511_o = ame511_compareVersions(mc, ame511_lo);
+                    ame511_ok = (ame511_open == '[') ? (ame511_o != NSOrderedAscending) : (ame511_o == NSOrderedDescending);
+                }
+                if (ame511_ok && ame511_hi.length > 0) {
+                    NSComparisonResult ame511_o = ame511_compareVersions(mc, ame511_hi);
+                    ame511_ok = (ame511_close == ']') ? (ame511_o != NSOrderedDescending) : (ame511_o == NSOrderedAscending);
+                }
+                if (ame511_ok) return YES;
+                continue;
+            }
+        }
+        BOOL ame511_all = YES;
+        for (NSString *ame511_clause in [ame511_a componentsSeparatedByString:@" "]) {
+            NSString *ame511_cl = [ame511_clause stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+            if (ame511_cl.length == 0) continue;
+            if (!ame511_clauseMatches(ame511_cl, mc)) { ame511_all = NO; break; }
+        }
+        if (ame511_all) return YES;
+    }
+    return NO;
+}
+
+// jar 声明的 MC 依赖是否兼容目标版本；outModId 供同 modId 去重（声明缺席 = 不兼容不播种）
+static BOOL ame511_jarSupportsMc(NSString *jarPath, NSString *mc, NSString **outModId) {
+    if (mc.length == 0) return NO;
+    NSData *ame511_fabric = [[ModService sharedService] ame511_readJarEntry:jarPath
+                                                                  entryName:@"fabric.mod.json"];
+    if (ame511_fabric) {
+        id ame511_json = [NSJSONSerialization JSONObjectWithData:ame511_fabric options:0 error:nil];
+        if ([ame511_json isKindOfClass:[NSDictionary class]]) {
+            NSDictionary *ame511_dict = (NSDictionary *)ame511_json;
+            if (outModId) {
+                id ame511_id = ame511_dict[@"id"];
+                if ([ame511_id isKindOfClass:[NSString class]]) *outModId = ame511_id;
+            }
+            id ame511_dep = ame511_dict[@"depends"];
+            if ([ame511_dep isKindOfClass:[NSDictionary class]]) {
+                id ame511_mcDep = ((NSDictionary *)ame511_dep)[@"minecraft"];
+                NSArray<NSString *> *ame511_ranges = nil;
+                if ([ame511_mcDep isKindOfClass:[NSString class]]) ame511_ranges = @[ame511_mcDep];
+                else if ([ame511_mcDep isKindOfClass:[NSArray class]]) ame511_ranges = ame511_mcDep;
+                for (NSString *ame511_r in ame511_ranges) {
+                    if ([ame511_r isKindOfClass:[NSString class]] && ame511_rangeMatches(ame511_r, mc)) return YES;
+                }
+            }
+        }
+        return NO;   // fabric jar 缺 minecraft 声明 = 不播种（诚实边界）
+    }
+    for (NSString *ame511_toml in @[@"META-INF/mods.toml", @"META-INF/neoforge.mods.toml"]) {
+        NSData *ame511_d = [[ModService sharedService] ame511_readJarEntry:jarPath
+                                                                 entryName:ame511_toml];
+        if (!ame511_d) continue;
+        NSString *ame511_text = [[NSString alloc] initWithData:ame511_d encoding:NSUTF8StringEncoding];
+        if (!ame511_text) continue;
+        BOOL ame511_inMc = NO;
+        for (NSString *ame511_raw in [ame511_text componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]]) {
+            NSString *ame511_L = [ame511_raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+            if ([ame511_L hasPrefix:@"[[dependencies"]) { ame511_inMc = NO; continue; }
+            if ([ame511_L hasPrefix:@"modId="]) {
+                ame511_inMc = ([ame511_L rangeOfString:@"\"minecraft\""].location != NSNotFound);
+                continue;
+            }
+            if (ame511_inMc && [ame511_L hasPrefix:@"versionRange="]) {
+                NSRange ame511_q1 = [ame511_L rangeOfString:@"\""];
+                NSRange ame511_q2 = [ame511_L rangeOfString:@"\"" options:NSBackwardsSearch];
+                if (ame511_q1.location != NSNotFound && ame511_q2.location > ame511_q1.location) {
+                    NSString *ame511_r = [ame511_L substringWithRange:
+                        NSMakeRange(ame511_q1.location + 1, ame511_q2.location - ame511_q1.location - 1)];
+                    if (ame511_rangeMatches(ame511_r, mc)) return YES;
+                }
+            }
+        }
+    }
+    return NO;
+}
+
+// 版本感知 mods 播种：源池 = 主根 mods（第一优先）+ 同 MC 版本兄弟实例 mods（补缺）
+static NSInteger ame511_seedVersionLocalMods(NSString *verDir, NSString *root) {
+    NSFileManager *ame511_fm = [NSFileManager defaultManager];
+    NSString *ame511_mc = ame511_mcVersionFromVersionDir(verDir);
+    if (ame511_mc.length == 0) return 0;
+    NSString *ame511_dst = [verDir stringByAppendingPathComponent:@"mods"];
+    if (![ame511_fm fileExistsAtPath:ame511_dst]) {
+        [ame511_fm createDirectoryAtPath:ame511_dst withIntermediateDirectories:YES attributes:nil error:nil];
+    }
+    NSString *ame511_dstReal = [ame511_dst stringByResolvingSymlinksInPath];
+    NSMutableArray<NSString *> *ame511_srcs = [NSMutableArray array];
+    NSString *ame511_pool = [[root stringByAppendingPathComponent:@"mods"] stringByResolvingSymlinksInPath];
+    if (ame511_pool.length > 0 && [ame511_fm fileExistsAtPath:ame511_pool] &&
+        ![ame511_pool isEqualToString:ame511_dstReal]) {
+        [ame511_srcs addObject:ame511_pool];
+    }
+    NSString *ame511_versionsDir = [[root stringByAppendingPathComponent:@"versions"] stringByResolvingSymlinksInPath];
+    for (NSString *ame511_sib in [ame511_fm contentsOfDirectoryAtPath:ame511_versionsDir error:nil]) {
+        if ([ame511_sib isEqualToString:verDir.lastPathComponent]) continue;
+        NSString *ame511_sibMods = [ame511_versionsDir stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"%@/mods", ame511_sib]];
+        NSString *ame511_sibReal = [ame511_sibMods stringByResolvingSymlinksInPath];
+        if ([ame511_sibReal isEqualToString:ame511_dstReal]) continue;
+        if (![ame511_fm fileExistsAtPath:ame511_sibReal]) continue;
+        NSString *ame511_sibMc = ame511_mcVersionFromVersionDir(
+            [ame511_versionsDir stringByAppendingPathComponent:ame511_sib]);
+        if (ame511_sibMc.length == 0 || ![ame511_sibMc isEqualToString:ame511_mc]) continue;
+        if (![ame511_srcs containsObject:ame511_sibReal]) [ame511_srcs addObject:ame511_sibReal];
+    }
+    NSMutableSet<NSString *> *ame511_taken = [NSMutableSet set];
+    NSMutableSet<NSString *> *ame511_takenIds = [NSMutableSet set];
+    NSInteger ame511_n = 0;
+    for (NSString *ame511_src in ame511_srcs) {
+        for (NSString *ame511_f in [ame511_fm contentsOfDirectoryAtPath:ame511_src error:nil]) {
+            if (!([ame511_f hasSuffix:@".jar"] || [ame511_f hasSuffix:@".jar.disabled"])) continue;
+            NSString *ame511_key = ame511_f.lowercaseString;
+            if ([ame511_taken containsObject:ame511_key]) continue;
+            [ame511_taken addObject:ame511_key];
+            NSString *ame511_from = [ame511_src stringByAppendingPathComponent:ame511_f];
+            NSString *ame511_to = [ame511_dst stringByAppendingPathComponent:ame511_f];
+            if ([ame511_fm fileExistsAtPath:ame511_to]) continue;
+            NSString *ame511_modId = nil;
+            if (!ame511_jarSupportsMc(ame511_from, ame511_mc, &ame511_modId)) continue;
+            if (ame511_modId.length > 0) {
+                NSString *ame511_idKey = ame511_modId.lowercaseString;
+                if ([ame511_takenIds containsObject:ame511_idKey]) {
+                    NSLog(@"[Task511] seed skip duplicate modId '%@': %@ (first jar already seeded)",
+                          ame511_modId, ame511_f);
+                    continue;
+                }
+                [ame511_takenIds addObject:ame511_idKey];
+            }
+            if (ame499_cloneOrCopy(ame511_from, ame511_to)) {
+                ame511_n++;
+                NSLog(@"[Task511] seed jar: %@ (mc=%@ from %@)", ame511_f, ame511_mc,
+                      [ame511_src isEqualToString:ame511_pool] ? @"pool" : @"sibling");
+            }
+        }
+    }
+    return ame511_n;
+}
+
 static NSInteger ame499_seedStep(NSString *verDir, NSString *root) {
     NSFileManager *ame499_fm = [NSFileManager defaultManager];
     NSInteger ame499_seeded = 0;
     NSInteger ame510_narrowed = 0;
     for (NSString *ame499_item in ame499_payloadDirs()) {
         NSString *ame499_verItem = [verDir stringByAppendingPathComponent:ame499_item];
-        // ★Task510 版本局部 payload 收窄：mods/shaderpacks 只保结构位，绝不
-        //   跨版本克隆/合并（空目录 = 干净隔离实例的诚实起点）。
+        // ★Task510/511 版本局部 payload：shaderpacks 收窄保形（结构位照建，绝不跨
+        //   版本克隆）；mods 升级为【版本感知播种】（同 MC 版本池 jar 恢复，跨版本
+        //   仍结构性排除，见 Task511 判例链注释）。
         if ([ame499_noSeedDirs() containsObject:ame499_item]) {
+            if ([ame499_item isEqualToString:@"mods"]) {
+                BOOL ame511_isDir = NO;
+                BOOL ame511_exists = [ame499_fm fileExistsAtPath:ame499_verItem isDirectory:&ame511_isDir] && ame511_isDir;
+                BOOL ame511_empty = ame511_exists &&
+                    [ame499_fm contentsOfDirectoryAtPath:ame499_verItem error:nil].count == 0;
+                if (ame511_exists && !ame511_empty) {
+                    ame499_writeSeedMarker(verDir, ame499_item);   // 真实数据在位（一代台账补记）
+                    ame499_writeSeedMarker(verDir, @"mods_v2");    // v2 语义：有数据 = 已种
+                    continue;
+                }
+                NSString *ame511_v2 = [verDir stringByAppendingPathComponent:
+                    @".ame499_seeded/mods_v2"];
+                if ([ame499_fm fileExistsAtPath:ame511_v2]) {
+                    ame499_writeSeedMarker(verDir, ame499_item);   // 旧台账补齐（幂等）
+                    continue;   // v2 台账在位 = 本代已播过 / 用户主动清空 → 绝不复活
+                }
+                if (!ame511_exists) {
+                    [ame499_fm createDirectoryAtPath:ame499_verItem
+                                          withIntermediateDirectories:YES attributes:nil error:nil];
+                }
+                NSInteger ame511_n = ame511_seedVersionLocalMods(verDir, root);
+                ame499_writeSeedMarker(verDir, @"mods_v2");
+                ame499_writeSeedMarker(verDir, ame499_item);
+                if (ame511_n > 0) ame499_seeded += ame511_n;
+                NSLog(@"[Task511] version-aware mods seed: %ld compatible jar(s) -> versions/%@/mods (pool + same-MC siblings; cross-version excluded; mods_v2 marker armed)",
+                      (long)ame511_n, [verDir lastPathComponent]);
+                continue;
+            }
             if (![ame499_fm fileExistsAtPath:ame499_verItem]) {
                 [ame499_fm createDirectoryAtPath:ame499_verItem
                                       withIntermediateDirectories:YES attributes:nil error:nil];

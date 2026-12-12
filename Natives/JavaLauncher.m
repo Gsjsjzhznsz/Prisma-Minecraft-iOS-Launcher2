@@ -19,6 +19,7 @@
 #import "ZL2GamePath.h" // ★Task473: ZL2 版本隔离系统单入口
 #import "authenticator/ThirdPartyAuthenticator.h"
 #import "NMToast.h"
+#import "AmeTelemetry.h"   // ★Task511：preflight 判决出站（后端可见性缺口根修）
 #import "CrashAnalyzer.h"   // Task218：崩溃识别引擎（hs_err 分型/渲染器归因）
 // 鬼知道为什么copilot要把这玩意加里头……
 
@@ -1322,10 +1323,20 @@ static BOOL ame495_preflightWithWatchdog(NSString *ame507_dir, NSString *ame507_
     time_t ame508_now = time(NULL);
     NSString *ame508_verdict = ame508_pfPrefGet(ame508_vkey);
     if (ame508_verdict && ![ame508_verdict hasPrefix:@"ok"]) {
+        // ★Task511 分型衰减：dlopen 家族 hang = dyld 毒锁风险面，7 天衰减保形；
+        //   parsehang（step② 文件 IO 挂死）= 无 dyld 锁面的环境性卡顿，10 分钟
+        //   即重试。装机判例：一次容器 IO 停顿曾被 hang 判成 7 天禁用 =
+        //   「zink26 加载失败」每会话连坐（Dec 12 用户复诉）。inflight-stale
+        //   仍按 hang 落账（死亡现场不可分型，保守面保形）。
         long long ame508_ts = 0;
-        sscanf(ame508_verdict.UTF8String, "hang:%lld", &ame508_ts);
-        if (ame508_now - (time_t)ame508_ts > 604800) {
-            NSLog(@"[Task508] preflight hang verdict decayed (>7d) -- probe will be retried this session");
+        BOOL ame511_parseKind = [ame508_verdict hasPrefix:@"parsehang:"];
+        sscanf(ame508_verdict.UTF8String,
+               ame511_parseKind ? "parsehang:%lld" : "hang:%lld", &ame508_ts);
+        long long ame511_decay = ame511_parseKind ? 600 : 604800;
+        if (ame508_now - (time_t)ame508_ts > ame511_decay) {
+            NSLog(@"[Task511] preflight %s verdict decayed (%llds > %llds cap) -- probe will be retried this session",
+                  ame511_parseKind ? "parse-hang" : "hang",
+                  (long long)(ame508_now - (time_t)ame508_ts), ame511_decay);
             ame508_pfPrefSet(ame508_vkey, nil);
             ame508_verdict = nil;
         }
@@ -1342,7 +1353,8 @@ static BOOL ame495_preflightWithWatchdog(NSString *ame507_dir, NSString *ame507_
         }
     }
     if (ame508_verdict && ![ame508_verdict hasPrefix:@"ok"]) {
-        NSLog(@"[Task508] preflight verdict cache HIT (hang) for %@ -- probe SKIPPED entirely (zero dlopen, clean dyld lock) -- builtin Mesa25 osm fallback engages this session (plugin preference kept)",
+        NSLog(@"[Task511] preflight verdict cache HIT (%s) for %@ -- probe SKIPPED entirely (zero dlopen, clean dyld lock) -- builtin Mesa25 osm fallback engages this session (plugin preference kept)",
+              [ame508_verdict hasPrefix:@"parsehang:"] ? "parsehang" : "hang",
               ame507_mainDylib.lastPathComponent);
         if (ame507_outError) *ame507_outError = @"prior hang verdict (Task508 cache) -- probe skipped";
         return NO;
@@ -1366,8 +1378,12 @@ static BOOL ame495_preflightWithWatchdog(NSString *ame507_dir, NSString *ame507_
         if (ame507_ok) {
             ame508_pfPrefSet(ame508_vkey, @"ok");
         } else if (ame510_pfHangKind == 1) {
-            NSLog(@"[Task510] parse-hang verdict persisted for %@ (next sessions skip probe entirely)", ame507_mainDylib.lastPathComponent);
-            ame508_pfPrefSet(ame508_vkey, [NSString stringWithFormat:@"hang:%lld", (long long)time(NULL)]);
+            // ★Task511：解析挂死改记 parsehang（10 分钟衰减重试，非 7 天禁用）
+            //   —— 解析是纯文件 IO（有界循环体），无 dyld 锁面；环境性停顿
+            //   （容器逐出/IO 拥塞）不该把插件禁用一周。同会话照常回落，
+            //   下次启动重探；真正 dyld 毒锁面（dlopen 家族）hang 7 天保形。
+            NSLog(@"[Task511] parse-hang verdict recorded (parsehang, 10-min decay retry) for %@", ame507_mainDylib.lastPathComponent);
+            ame508_pfPrefSet(ame508_vkey, [NSString stringWithFormat:@"parsehang:%lld", (long long)time(NULL)]);
             [[NSUserDefaults standardUserDefaults] synchronize];
         } else {
             ame508_pfPrefSet(ame508_vkey, nil);
@@ -4424,8 +4440,25 @@ int launchJVM(NSString *accountId, id launchTarget, int width, int height, int m
                             unsetenv("AME429_RENDERER_PLUGIN");
                             unsetenv("AME429_RENDERER_PLUGIN_DIR");
                             unsetenv("AME429_RENDERER_DRIVER_CONFIG");
-                            [NMToast showMessage:localize(@"ame495.plugin.fallback.body",
-                                @"The renderer plugin failed to load; this launch fell back to the built-in Mesa (Zink) renderer. Your plugin choice is kept -- try re-installing the plugin or updating the launcher.")];
+                            // ★Task511：toast 携带预检原因 + 判决出站遥测
+                            //   （后端 blamedRenderer 长期全空 = 预检失败零可见性缺口；
+                            //   Dec 12 zink26「加载失败」复诉无档案可查的根修）。
+                            NSString *ame511_body = localize(@"ame495.plugin.fallback.body",
+                                @"The renderer plugin failed to load; this launch fell back to the built-in Mesa (Zink) renderer. Your plugin choice is kept -- try re-installing the plugin or updating the launcher.");
+                            if (ame495_probeError.length > 0) {
+                                ame511_body = [NSString stringWithFormat:@"%@ (%@)", ame511_body, ame495_probeError];
+                            }
+                            [NMToast showMessage:ame511_body];
+                            [AmeTelemetry ame503_postCrashAnalysisKind:@"ame511_preflight" analysis:@{
+                                @"source": @"ame511_preflight",
+                                @"category": @"renderer_plugin_preflight_fail",
+                                @"headline": [NSString stringWithFormat:@"renderer plugin preflight FAILED: %@ (%@)",
+                                             ame429_entry.pluginId ?: @"?", ame429_dylib.lastPathComponent ?: @"?"],
+                                @"details": @[[NSString stringWithFormat:@"reason=%@", ame495_probeError ?: @"(nil)"],
+                                              [NSString stringWithFormat:@"plugin=%@ dylib=%@", ame429_entry.pluginId ?: @"?", ame429_dylib ?: @"?"],
+                                              @"session diverted to builtin Mesa25 osm (preference kept)"],
+                                @"fix": @"reinstall the plugin or retry after 10 min (parse-hang verdict decays); see latestlog [Task495-A]/[Task507]/[Task510] anchors",
+                            }];
                         } else {
                             NSLog(@"[Task495-A] plugin session preflight OK (deps preloaded + handle kept; LWJGL dlopen will dedupe by inode)");
                         }

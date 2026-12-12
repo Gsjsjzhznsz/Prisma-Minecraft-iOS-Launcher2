@@ -464,3 +464,20 @@
   applyFilter 150ms 尾随合并 + 重复 modId 尾标；CurseForgeAPI.m keyless
   告警每会话一行。
 - 指纹延续：dev26xxxx / MobileGlues 2.0.x / 装机锚 Task509 顺延 Task510。
+
+## Task511 · 2026-12-12
+
+**MobileGL 本体零动轮**（vendored dylib 分毫不动；本轮全为启动器侧治理）。
+
+- 判例：Dec 12 用户复诉「zink26 加载失败 + 模组不见」+ 上传双 latestlog
+  （2fd042f 装机实测）+ IndieFeedback 后台 1006 crash 行全量分诊。
+  zink26 = Task510 parse-hang 判决误入 7 天 hang 禁用面（一次容器 IO 停顿
+  连坐每会话回落 toast）+ 预检失败后端零可见性（blamedRenderer 全空）；
+  模组 = Task510 收窄把同 MC 版本合法 jar 一并带走（新隔离实例天生空 mods）。
+- 变更：JavaLauncher.m verdict 分型衰减（parsehang 10min 重试 / hang 7d
+  保形）+ 回落 toast 携带预检原因 + ame511_preflight 判决出站遥测；
+  ZL2GamePath.m mods 播种粒度 vid → MC 版本（版本感知播种：源池 jar 读
+  fabric.mod.json depends.minecraft / mods.toml versionRange，仅兼容者
+  播种，同 modId 去重，mods_v2 台账换代一次性迁移治愈）；ModService
+  ame511_readJarEntry 类面包装。
+- 指纹延续：dev26xxxx / MobileGlues 2.0.x / 装机锚 Task510 顺延 Task511。

@@ -6331,3 +6331,70 @@ Stage Summary:
    日志一行 mod dedup + keyless 告警仅一行。
 4. 26.4（GL 路径）若再崩 GlslangToSpv：请带 Task510 构建新日志——Task507 修复
    复验面（四条旧证均为 Task506 前构建，不作数）。
+
+---
+
+## Task511 —— zink26 判决分型衰减 + 预检可见性出站 + 版本感知播种（「zink26 加载失败 + 模组不见」复诉根修）
+
+**日期**: 2026-12-12 ｜ **判例**: 用户装机 2fd042f（Task510）实测双日志 + 上轮复诉
+**两症状**: ①「zink26 加载失败」②「模组不见了」
+
+### 分诊（先证后修）
+- **zink26「加载失败」真身**：Task509 代 da5b23a 装机判例（Dec 12 19:23）step②
+  Mach-O 解析挂死 >8s → Task510 有界化后即时回落 + **parse-hang 判决误入
+  `hang:` 7 天禁用面**——解析是纯文件 IO（有界循环体，无 dyld 锁面），一次
+  容器 IO 停顿 = 插件被禁用一周，此后每会话 verdict 缓存直落回落（用户读感
+  = toast「渲染器插件加载失败」每会话连坐）。
+- **遥测可见性缺口**：IndieFeedback 后台 1006 crash 行（Dec 12 实测拉取）
+  blamedRenderer 100% 空 = preflight 失败零档案，用户复诉无证可查。
+- **「模组不见」真身（双层）**：① Task510 收窄把跨版本播种一刀切停，用户同
+  MC 版本合法 jar（sodium/fabric-api 26.4 系）一并带走 = 新隔离实例天生空
+  mods（1KFH8ep 的 1.21.11 家族污染 ≠ 26.4 系 jar 也有罪）；② FO 整合包安装
+  在 461+ 文件预装队列中被杀（跨会话无续传），新 profile = 真·零模组。
+
+### 变更
+1. **Natives/JavaLauncher.m**（zink26 判决语义）：
+   - verdict 分型衰减：`parsehang:<ts>`（10min 衰减重试）与 `hang:<ts>`
+     （7d，dyld 毒锁风险面保形）双型；cache-HIT/衰减日志按型改述；
+     inflight-stale 保形 hang（死亡现场不可分型，保守面）。
+   - 回落 toast 携带预检原因（probeError 括注）。
+   - **ame511_preflight 判决出站遥测**（ame503_postCrashAnalysisKind，
+     renderer_plugin_preflight_fail 类，pluginId/dylib/reason/回落去向四行
+     细节）——预检失败首次进后台档案。
+2. **Natives/ZL2GamePath.m**（版本感知播种 = 「模组不见」行为根修）：
+   - mods 播种粒度 vid → **MC 版本**：目标版本提取（versions/<vid>.json
+     inheritsFrom 权威 + vid 数字号 token 回落）；源池 = 主根 mods（第一
+     优先）+ **同 MC 版本兄弟实例** mods（补缺）；jar 逐个读声明依赖
+     （fabric.mod.json depends.minecraft / forge mods.toml versionRange，
+     区间求值器 = exact/>/>=/</<=/=/>~/^/通配 x/*/bracket 半开/|| OR/
+     空格 AND），**仅兼容者播种**（声明缺席 = 不播种诚实边界）——1.21.11
+     家族结构性进不来 = Task510 止画面保形。
+   - 同 modId 去重（Fabric Duplicate mod id 判例，Task510 尾标同源）。
+   - 台账换代 `.ame499_seeded/mods_v2`：Task510 代空 mods 是收窄产物非用户
+     清空 → 本轮补一次版本感知播种（迁移治愈，一次性）；此后清空 = v2
+     台账在位绝不复活（Task507 语义保形）。shaderpacks 收窄保形。
+3. **Natives/ModService.h/.m**：`ame511_readJarEntry:entryName:` 类面包装
+   （委托 readFileFromJar 原语，零新增解压面）。
+
+### 门禁（电池 125→**127** ALL GREEN）
+- task511_selfcheck **17 门**（A 判决分型五门 + B 版本感知播种六门 + C 包装
+  一门 + D 代际三门）+ selftest 三探针全红 ✓。
+- 换代 sweep task511_anchor_sweep.py **45 文件四形态**（Task510 → Task511 ·
+  2026-12-12，residual-zero，含 task510_selfcheck 门靶顺延）+ 前代门重锚三处
+  （task508 B1/C1 cache-HIT 动态述；task507 B3 台账五→十点；task510 A4/B2
+  parsehang + 版本感知语义）。
+- PROVENANCE Task511 条目（MobileGL 本体零动轮）+ BuildTag 重锚
+  `Task511 · 2026-12-12` + task439 ALL GREEN。
+- 后台 1006 crash 行台账账面：20:43-20:57（HKT）用户设备 hs_err ×2 +
+  sigkill_like ×4 = 游戏会话 JVM 侧死亡（StikDebug JIT 伴生面，非本轮
+  preflight 面）；ame511_preflight 上线后预检失败将首次可见。
+
+### 装机复验锚点（BuildTag = Task511 · 2026-12-12）
+1. 选 zink26 启动：解析侧停顿若复现，10 分钟后下次启动自动重探
+   （日志 `[Task511] parse-hang verdict recorded` / `verdict decayed`）；
+   回落 toast 括注内可见具体原因；后台 /admin crashes 出现
+   ame511_preflight 档案。
+2. 「Fabulously Optimized」等空 mods 隔离实例：下次启动模组页应重现池中
+   26.4 系 jar（`[Task511] version-aware mods seed: N compatible jar(s)` +
+   逐 jar `seed jar:` 行）；1.21.11 jar 不回归。
+3. 清空实例 mods 再启动：不再复活（mods_v2 台账门）。

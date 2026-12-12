@@ -17,7 +17,7 @@
   B 播种收窄（noSeedDirs / 结构位只保 / narrowed 锚 / 救援保形）
   C 模组页（合并调度 / 三调用点翻转 / 重复 modId 尾标 / 双源反查豁免）
   D CurseForge 告警降频（每会话一行 + keyless 语义保形）
-  E 代际（BuildTag Task510 · 2026-12-12 + 电池登记 task510 双 runner +
+  E 代际（BuildTag Task511 · 2026-12-12 + 电池登记 task510 双 runner +
     PROVENANCE Task510 条目）
 """
 import sys
@@ -45,9 +45,9 @@ def gate_a(jl):
     ok &= check("A3 主探针 LAZY 先行（LWJGL 同形 + NOW 退居复验）",
                 "ame510_preloadDylibLazyFirst(ame495_main, @\"main\")" in jl
                 and "LAZY|GLOBAL→NOW|GLOBAL" in jl)
-    ok &= check("A4 分型落账（parse-hang 持久判决 + synchronize）",
+    ok &= check("A4 分型落账（parse-hang 判决 Task511 parsehang 10min 衰减 + synchronize）",
                 "ame510_pfHangKind == 1" in jl
-                and "parse-hang verdict persisted" in jl
+                and "parse-hang verdict recorded" in jl
                 and jl.count("[[NSUserDefaults standardUserDefaults] synchronize];") >= 2)
     ok &= check("A5 外层超时改述（kind=step%d 分型改述 + kind=2 兜底）",
                 "kind=step%d" in jl and "ame510_pfHangKind = 2" in jl)
@@ -58,8 +58,8 @@ def gate_b(gp):
     ok &= check("B1 noSeedDirs 收窄面（mods + shaderpacks）",
                 "ame499_noSeedDirs" in gp
                 and '@[@"mods", @"shaderpacks"]' in gp)
-    ok &= check("B2 版本局部 payload 结构位只保（收窄注释 + 首见落台账 + continue）",
-                "版本局部 payload 收窄" in gp and "只保结构位" in gp
+    ok &= check("B2 版本局部 payload（Task511 版本感知播种 + mods_v2 台账 + shaderpacks 收窄保形）",
+                "版本感知播种" in gp and "mods_v2" in gp
                 and "首见即落台账（补种窗口关闭）" in gp)
     ok &= check("B3 narrowed 锚（no cross-version copy + userdata rescue unchanged）",
                 "isolation seed narrowed" in gp and "no cross-version copy" in gp)
@@ -96,14 +96,14 @@ def gate_d(cfa):
 
 def gate_e(tag, bat, prov):
     ok = True
-    ok &= check("E1 BuildTag = Task510 · 2026-12-12（Task509 全形残留清零）",
-                'ame415_buildTag = @"Task510 · 2026-12-12"' in tag
+    ok &= check("E1 BuildTag = Task511 · 2026-12-12（Task510 全形残留清零）",
+                'ame415_buildTag = @"Task511 · 2026-12-12"' in tag
                 and "Task509 · 2026-12-12" not in tag)
     ok &= check("E2 电池登记 task510 双 runner",
                 "run_py task510     scripts/task510_selfcheck.py" in bat
                 and "run_py task510_self scripts/task510_selfcheck.py --selftest" in bat)
     ok &= check("E3 PROVENANCE Task510 条目（指纹延续 + 判例关键词）",
-                "## Task510 · 2026-12-12" in prov and "no cross-version copy" in prov)
+                "## Task511 · 2026-12-12" in prov and "no cross-version copy" in prov)
     return ok
 
 def main():
@@ -121,7 +121,7 @@ def main():
     ok &= gate_c(vp)
     ok &= gate_d(cfa)
     ok &= gate_e(tag, bat, prov)
-    print(("ALL GREEN" if ok else "RED") + f"（本 selfcheck 源 = Task510 · 2026-12-12）")
+    print(("ALL GREEN" if ok else "RED") + f"（本 selfcheck 源 = Task511 · 2026-12-12）")
     return 0 if ok else 1
 
 def selftest():

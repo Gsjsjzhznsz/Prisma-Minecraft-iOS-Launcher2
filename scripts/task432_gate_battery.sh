@@ -398,6 +398,16 @@ run_py task509_self scripts/task509_selfcheck.py --selftest
 run_py task510     scripts/task510_selfcheck.py
 run_py task510_self scripts/task510_selfcheck.py --selftest
 
+# ★Task511 zink26 判决分型衰减 + 预检可见性 + 版本感知播种（Dec 12 用户复诉
+#   「zink26 加载失败 + 模组不见」装机 2fd042f 双日志判例：parse-hang 判决误入
+#   7 天禁用面 → parsehang 10min 衰减重试（hang 7d 保形）+ toast 携带预检原因
+#   + ame511_preflight 判决出站遥测（blamedRenderer 全空可见性缺口根修）；
+#   Task510 收窄把同 MC 版本合法 jar 一并带走 = 新隔离实例天生空 mods →
+#   播种粒度 vid 细化到 MC 版本（源池 jar 声明依赖求值，同 modId 去重，
+#   mods_v2 台账换代一次性迁移治愈）；MobileGL 本体零动轮；电池 125→127）
+run_py task511     scripts/task511_selfcheck.py
+run_py task511_self scripts/task511_selfcheck.py --selftest
+
 echo
 echo "════════ 电池总裁决 ════════"
 fails=0

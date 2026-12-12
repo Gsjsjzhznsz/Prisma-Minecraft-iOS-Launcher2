@@ -38,6 +38,11 @@ typedef void(^ModDownloadHandler)(NSError * _Nullable error); // Added for downl
 + (void)ame267_noteLastModDownloadToProfile:(nullable NSString *)profileName
                                        file:(nullable NSString *)fileName;
 
+/// ★Task511：jar 单条目读取（类面包装，供 ZL2GamePath 版本感知播种消费；
+/// 实现委托 sharedService 的 readFileFromJar 原语，零新增解压面）。
++ (nullable NSData *)ame511_readJarEntry:(NSString *)jarPath
+                               entryName:(NSString *)entryName;
+
 /// Task267：读取最近一次 mod 下载落点记录。
 /// 返回 @{ @"profile": NSString, @"file": NSString, @"ts": NSNumber(double) }；
 /// 从未成功落盘过 mod 时返回 nil。
