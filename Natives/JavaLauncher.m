@@ -1264,11 +1264,22 @@ static BOOL ame495_preflightPluginDylibs(NSString *ame495_dir, NSString *ame495_
 ///   若事后果真 dyld 锁挂死，回落会话将在 JVM 侧 GL.create 处给出清晰日志
 ///   终点（好于启动链无声冻结）。
 /// ★Task508 verdict 缓存 + dyld 毒锁探测辅助（preflight 挂死档案化）：
-///   key = "ame508.pf.{verdict,inflight}.<lastPathComponent>-<size>"（size 入键
-///   而非 mtime——retag pass 会原地补平台位改 mtime，mtime 入键则判决永失配；
-///   重装/换文件 size 变化自动出新探 + hang 7 天衰减双保险）。verdict 值 =
-///   "ok" | "hang:<unixts>"；inflight 值 = "<unixts>"（进程死于探针途中时
-///   残留 >120s 即视同 hang——探针永不完成 = 孤儿线程永持 dyld 锁家族）。
+///   key = "ame508.pf.{verdict,inflight}.<lastPathComponent>-<size>.<代际>"
+///   （size 入键而非 mtime——retag pass 会原地补平台位改 mtime，mtime 入键则判决永失配；
+///   重装/换文件 size 变化自动出新探 + 衰减双保险；
+///   ★Task512 代际后缀 = 探针策略换代旧判决永失配，见 ame512_pfGen）。
+///   verdict 值 = "ok" | "hang:<unixts>" | "parsehang:<unixts>"（Task511 分型）；
+///   inflight 值 = "<unixts>"（进程死于探针途中时残留 >120s 即视同 hang——
+///   探针永不完成 = 孤儿线程永持 dyld 锁家族）。
+
+/// ★Task512 探针代际绑定（pf1=NOW-first Task507~509 判决面 / pf2=LAZY-first
+///   Task510 / pf3=LAZY-first+衰减重定 Task512）。判例（Dec 13 装机
+///   f205407 latestlog line245）：NOW 时代写下的 libOSMesa26.dylib hang 判决
+///   在 LAZY 时代继续生效 = 用户两轮复诉「zink26 加载失败」而探针从未重跑
+///   （同代 mobileglues 探针 mode=0x9 LAZY|GLOBAL 一次成功 = 新策略无恙
+///   实锤）。key 携代际后缀 = 代际更替旧判决永失配，装机存量 hang 不再连坐。
+static NSString *const ame512_pfGen = @"pf3";
+
 static NSString *ame508_pfVerdictKey(NSString *ame508_path) {
     struct stat ame508_st;
     NSString *ame508_id = ame508_path.lastPathComponent;
@@ -1318,21 +1329,23 @@ static BOOL ame495_preflightWithWatchdog(NSString *ame507_dir, NSString *ame507_
     //   exit(0)（绝不带毒会话发射，下次启动判决缓存直落回落）；③探针完成
     //   侧同步落判决（成功=ok，fast-fail 清账可重试——dyld 拒载非挂死）。
     NSString *ame508_id = ame508_pfVerdictKey(ame507_mainDylib);
-    NSString *ame508_vkey = [NSString stringWithFormat:@"ame508.pf.verdict.%@", ame508_id];
-    NSString *ame508_ikey = [NSString stringWithFormat:@"ame508.pf.inflight.%@", ame508_id];
+    // ★Task512 key 携探针代际后缀（pf3）——pf1/pf2 时代判决失配自然过期
+    NSString *ame508_vkey = [NSString stringWithFormat:@"ame508.pf.verdict.%@.%@", ame508_id, ame512_pfGen];
+    NSString *ame508_ikey = [NSString stringWithFormat:@"ame508.pf.inflight.%@.%@", ame508_id, ame512_pfGen];
     time_t ame508_now = time(NULL);
     NSString *ame508_verdict = ame508_pfPrefGet(ame508_vkey);
     if (ame508_verdict && ![ame508_verdict hasPrefix:@"ok"]) {
-        // ★Task511 分型衰减：dlopen 家族 hang = dyld 毒锁风险面，7 天衰减保形；
-        //   parsehang（step② 文件 IO 挂死）= 无 dyld 锁面的环境性卡顿，10 分钟
-        //   即重试。装机判例：一次容器 IO 停顿曾被 hang 判成 7 天禁用 =
-        //   「zink26 加载失败」每会话连坐（Dec 12 用户复诉）。inflight-stale
-        //   仍按 hang 落账（死亡现场不可分型，保守面保形）。
+        // ★Task511 分型衰减 + ★Task512 hang 衰减重定：parsehang（step② 文件
+        //   IO 挂死，无 dyld 锁面）10 分钟重试；dlopen 家族 hang 7 天 → 30 分钟
+        //   ——pf2/pf3（LAZY-first）代际零实锤 hang（两轮复诉均为缓存拦截未触
+        //   探针；同代 mobileglues LAZY 探针一次成功），真 hang 也有 30 分钟
+        //   自愈面（最坏代价 = 半小时一次 35s 看门狗 + 毒锁守卫，绝不再
+        //   「加载失败」一周连坐）。inflight-stale 仍按 hang 落账。
         long long ame508_ts = 0;
         BOOL ame511_parseKind = [ame508_verdict hasPrefix:@"parsehang:"];
         sscanf(ame508_verdict.UTF8String,
                ame511_parseKind ? "parsehang:%lld" : "hang:%lld", &ame508_ts);
-        long long ame511_decay = ame511_parseKind ? 600 : 604800;
+        long long ame511_decay = ame511_parseKind ? 600 : 1800;
         if (ame508_now - (time_t)ame508_ts > ame511_decay) {
             NSLog(@"[Task511] preflight %s verdict decayed (%llds > %llds cap) -- probe will be retried this session",
                   ame511_parseKind ? "parse-hang" : "hang",
@@ -1378,10 +1391,11 @@ static BOOL ame495_preflightWithWatchdog(NSString *ame507_dir, NSString *ame507_
         if (ame507_ok) {
             ame508_pfPrefSet(ame508_vkey, @"ok");
         } else if (ame510_pfHangKind == 1) {
-            // ★Task511：解析挂死改记 parsehang（10 分钟衰减重试，非 7 天禁用）
+            // ★Task511：解析挂死改记 parsehang（10 分钟衰减重试）
             //   —— 解析是纯文件 IO（有界循环体），无 dyld 锁面；环境性停顿
             //   （容器逐出/IO 拥塞）不该把插件禁用一周。同会话照常回落，
-            //   下次启动重探；真正 dyld 毒锁面（dlopen 家族）hang 7 天保形。
+            //   下次启动重探；dlopen 家族 hang ★Task512 衰减重定 30 分钟
+            //   （pf3 代际零实锤，见 ame512_pfGen 注）。
             NSLog(@"[Task511] parse-hang verdict recorded (parsehang, 10-min decay retry) for %@", ame507_mainDylib.lastPathComponent);
             ame508_pfPrefSet(ame508_vkey, [NSString stringWithFormat:@"parsehang:%lld", (long long)time(NULL)]);
             [[NSUserDefaults standardUserDefaults] synchronize];

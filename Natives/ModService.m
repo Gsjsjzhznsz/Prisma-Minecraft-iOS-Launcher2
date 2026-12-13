@@ -617,6 +617,16 @@ static NSArray<NSString *> *ame474_payloadItems(void) {
     void (^ame371_push)(NSString *) = ^(NSString *dir) {
         if (dir.length == 0) return;
         NSString *std = [dir stringByStandardizingPath];
+        // ★Task512 纵深防线：modrinth 导入临时目录（modrinth_<UUID> 形态）绝不入
+        //   扫描根——路由侧 ame512_isImportStagingPath 已收口（ZL2GamePath 单
+        //   入口），此处兜存量 profile 字段直漏形态；Task474 提升后 staging/mods
+        //   空壳 = 「模组不见了」病历第一根（Dec 13 f205407 latestlog.old 77-79）。
+        for (NSString *ame512_c in std.pathComponents) {
+            if ([ame512_c hasPrefix:@"modrinth_"]) {
+                NSLog(@"[Task512] scan root skipped (modrinth staging dir): %@", std);
+                return;
+            }
+        }
         // ★Task506：去重键用解析真实路径（影子根 mods 是指向 versions/<vid>/mods
         //   的符号链接——不解析则同一物理目录以两个字符串身份被扫两遍）
         NSString *ame506_real = [std stringByResolvingSymlinksInPath];

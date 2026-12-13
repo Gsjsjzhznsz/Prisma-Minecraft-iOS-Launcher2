@@ -17,7 +17,7 @@
   B 播种收窄（noSeedDirs / 结构位只保 / narrowed 锚 / 救援保形）
   C 模组页（合并调度 / 三调用点翻转 / 重复 modId 尾标 / 双源反查豁免）
   D CurseForge 告警降频（每会话一行 + keyless 语义保形）
-  E 代际（BuildTag Task511 · 2026-12-12 + 电池登记 task510 双 runner +
+  E 代际（BuildTag Task512 · 2026-12-13 + 电池登记 task510 双 runner +
     PROVENANCE Task510 条目）
 """
 import sys
@@ -96,14 +96,14 @@ def gate_d(cfa):
 
 def gate_e(tag, bat, prov):
     ok = True
-    ok &= check("E1 BuildTag = Task511 · 2026-12-12（Task510 全形残留清零）",
-                'ame415_buildTag = @"Task511 · 2026-12-12"' in tag
+    ok &= check("E1 BuildTag = Task512 · 2026-12-13（Task510 全形残留清零）",
+                'ame415_buildTag = @"Task512 · 2026-12-13"' in tag
                 and "Task509 · 2026-12-12" not in tag)
     ok &= check("E2 电池登记 task510 双 runner",
                 "run_py task510     scripts/task510_selfcheck.py" in bat
                 and "run_py task510_self scripts/task510_selfcheck.py --selftest" in bat)
     ok &= check("E3 PROVENANCE Task510 条目（指纹延续 + 判例关键词）",
-                "## Task511 · 2026-12-12" in prov and "no cross-version copy" in prov)
+                "## Task512 · 2026-12-13" in prov and "no cross-version copy" in prov)
     return ok
 
 def main():
@@ -121,7 +121,7 @@ def main():
     ok &= gate_c(vp)
     ok &= gate_d(cfa)
     ok &= gate_e(tag, bat, prov)
-    print(("ALL GREEN" if ok else "RED") + f"（本 selfcheck 源 = Task511 · 2026-12-12）")
+    print(("ALL GREEN" if ok else "RED") + f"（本 selfcheck 源 = Task512 · 2026-12-13）")
     return 0 if ok else 1
 
 def selftest():

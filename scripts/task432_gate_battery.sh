@@ -408,6 +408,20 @@ run_py task510_self scripts/task510_selfcheck.py --selftest
 run_py task511     scripts/task511_selfcheck.py
 run_py task511_self scripts/task511_selfcheck.py --selftest
 
+# ★Task512 zink26 判决代际绑定 + 播种依赖闭包 + staging 旁路（Dec 13 装机
+#   f205407 双日志判例：NOW 时代 hang 判决在 LAZY 时代继续生效 = 两轮复诉
+#   探针从未重跑（cache HIT probe SKIPPED 实锤，同代 mobileglues LAZY 探针
+#   mode=0x9 一次成功）→ 判决 key 携代际后缀 pf3 + hang 衰减 7d→30min；
+#   Task511 播种无依赖闭包 = zoomify 播进而 kotlin 适配器缺席 = GUI 崩溃
+#   家族（Failed to setup mod Zoomify 实锤）→ 池 jar 清单四元组 + 依赖闭包
+#   不动点选种（提供者拉入/不可满足剔除）+ mods_v3 台账换代一次性迁移
+#   （补缺席提供者 + 不可满足池名克隆置 .disabled）；profile gameDir 停留
+#   modrinth_<UUID> 导入临时目录直通 = 扫描/ensure/下载落点全带偏（「模组
+#   不见了」第一根）→ gameDirForProfile staging 旁路 + 扫描根纵深防线；
+#   MobileGL 本体零动轮；电池 127→129）
+run_py task512     scripts/task512_selfcheck.py
+run_py task512_self scripts/task512_selfcheck.py --selftest
+
 echo
 echo "════════ 电池总裁决 ════════"
 fails=0

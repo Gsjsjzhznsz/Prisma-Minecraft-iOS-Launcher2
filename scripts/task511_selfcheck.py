@@ -38,8 +38,8 @@ def gate_a(jl):
     ok = True
     ok &= check("A1 parsehang 落账（parse-hang verdict recorded + parsehang:%lld）",
                 "parse-hang verdict recorded" in jl and "parsehang:%lld" in jl)
-    ok &= check("A2 分型衰减（ame511_decay 600 / 604800 双面）",
-                "ame511_decay" in jl and "600 : 604800" in jl)
+    ok &= check("A2 分型衰减（ame511_decay 600 / 1800 双面；★Task512 hang 7d→30min 重锚）",
+                "ame511_decay" in jl and "600 : 1800" in jl)
     ok &= check("A3 cache-HIT 分型述（parsehang ? : hang 动态）",
                 '? "parsehang" : "hang"' in jl)
     ok &= check("A4 toast 携带预检原因（ame511_body + probeError 拼接）",
@@ -83,14 +83,14 @@ def gate_c(gp):
 
 def gate_d(tag, bat, prov):
     ok = True
-    ok &= check("D1 BuildTag = Task511 · 2026-12-12",
-                'ame415_buildTag = @"Task511 · 2026-12-12"' in tag
+    ok &= check("D1 BuildTag = Task512 · 2026-12-13",
+                'ame415_buildTag = @"Task512 · 2026-12-13"' in tag
                 and "Task510 · 2026-12-12" not in tag)
     ok &= check("D2 电池登记 task511 双 runner",
                 "run_py task511     scripts/task511_selfcheck.py" in bat
                 and "run_py task511_self scripts/task511_selfcheck.py --selftest" in bat)
     ok &= check("D3 PROVENANCE Task511 条目（零动轮留档）",
-                "## Task511 · 2026-12-12" in prov and "版本感知播种" in prov)
+                "## Task512 · 2026-12-13" in prov and "版本感知播种" in prov)
     return ok
 
 
@@ -106,7 +106,7 @@ def main():
     ok &= gate_b(gp)
     ok &= gate_c(gp)
     ok &= gate_d(tag, bat, prov)
-    print(("ALL GREEN" if ok else "RED") + "（本 selfcheck 源 = Task511 · 2026-12-12）")
+    print(("ALL GREEN" if ok else "RED") + "（本 selfcheck 源 = Task512 · 2026-12-13）")
     return 0 if ok else 1
 
 

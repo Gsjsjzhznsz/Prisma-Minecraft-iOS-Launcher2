@@ -482,3 +482,29 @@
   直用 UZKArchive（ModService.h 新门在 CI 缓存陈旧接口面不可见判例摘除，
   ModService.h/.m 回到 Task510 原样零动）。
 - 指纹延续：dev26xxxx / MobileGlues 2.0.x / 装机锚 Task510 顺延 Task511。
+
+## Task512 · 2026-12-13
+
+**MobileGL 本体零动轮**（vendored dylib 分毫不动；本轮全为启动器侧治理）。
+
+- 判例：Dec 13 用户复诉「为什么模组不见了，还有zink26加载失败」+ 装机
+  f205407（Task511-r1）双 latestlog 全文分诊。zink26 = NOW 时代（pf1）
+  写下的 libOSMesa26.dylib hang 判决在 LAZY 时代（pf2/pf3）继续生效
+  （latestlog.txt line245 cache HIT (hang) probe SKIPPED 实锤：两轮复诉
+  探针从未重跑；同代 mobileglues LAZY 探针 mode=0x9 一次成功 = 新策略
+  无恙）；模组 = 双根：①Task511 播种无依赖闭包（zoomify 播进而 kotlin
+  语言适配器缺席 = 游戏 GUI 崩溃家族，latestlog.txt 545-583「Failed to
+  setup mod Zoomify / Could not find adapter 'kotlin'」实锤）；②profile
+  gameDir 停留 modrinth_<UUID> 导入临时目录直通（Task474 提升后空壳）=
+  扫描/ensure/下载落点全带偏（latestlog.old 77-79「模组不见了」第一根）。
+- 变更：JavaLauncher.m 判决 key 携探针代际后缀 pf3（ame512_pfGen，代际
+  更替旧判决永失配）+ hang 衰减 7d→30min（pf2/pf3 代际零实锤，真 hang
+  有 30min 自愈面）；ZL2GamePath.m 池 jar 清单四元组（ame512_jarManifest：
+  modId/mcOK/mcDeclared/deps，fabric.mod.json 权威 + forge toml mandatory
+  同吃）+ 依赖闭包不动点选种（ame512_dependencyClosedPlan：提供者拉入/
+  不可满足依赖者剔除/自依赖与环境键豁免）+ mods_v3 台账换代一次性迁移
+  （ame512_closureRepairVersionMods：数据在位补缺席提供者 + 不可满足池名
+  克隆置 .jar.disabled，用户手置不碰）+ gameDirForProfile staging 旁路
+  （ame512_isImportStagingPath + fall-through 隔离/主根解析）；ModService.m
+  扫描根纵深防线（ame371_push staging 过滤）。
+- 指纹延续：dev26xxxx / MobileGlues 2.0.x / 装机锚 Task511 顺延 Task512。

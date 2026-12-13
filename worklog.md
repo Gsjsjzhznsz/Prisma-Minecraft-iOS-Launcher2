@@ -6410,3 +6410,78 @@ Stage Summary:
   （ame511_jarEntry 包装，语义同 readFileFromJar 家法）；
   ModService.h/.m 回到 Task510 原样零动（新门摘除）；task511_selfcheck
   C1 重锚（UZK 直用 + ModService.h 残留反锚）；电池重跑 ALL GREEN。
+
+## Task512 · 2026-12-13 · zink26 判决代际绑定 + 播种依赖闭包 + staging 旁路
+
+### 病灶（装机 f205407 = Task511-r1 双 latestlog 全文分诊；用户复诉「为什么模组不见了，还有zink26加载失败」）
+1. **zink26 加载失败（第三次复诉定谳）**：latestlog.txt line245
+   `[Task511] preflight verdict cache HIT (hang) for libOSMesa26.dylib -- probe
+   SKIPPED entirely`——NOW 时代（pf1，Task507~509 探针面）写下的 hang 判决在
+   LAZY 时代（pf2/pf3）继续生效：Task510 已把主探针换 LAZY 先行（同会话
+   mobileglues 探针 mode=0x9 = LAZY|GLOBAL 一次成功 = 新策略无恙实锤），但
+   判决 key 不携代际 → 旧策略负面判决在新策略下永续，hang 衰减 7d 保形 →
+   两轮复诉探针从未重跑，「zink26 加载失败」实为判决缓存毒化的每会话连坐。
+2. **游戏 GUI 崩溃家族（本轮新定谳，用户观感的另一半）**：latestlog.txt
+   545-583 `Failed to setup mod Zoomify … Could not find adapter 'kotlin'`
+   ——Task511 版本感知播种只看 depends.minecraft，无模组间依赖闭包：
+   zoomify（Kotlin 系）播进而 fabric-language-kotlin 缺席 = 启动必崩；
+   崩溃观感叠加静默回落 = 「zink26 加载失败」双假象。
+3. **模组不见了（第三次复诉定谳）**：latestlog.old.txt 77-79 扫描根 =
+   `modrinth_F1BFFC47-…/mods`（Task474 提升后空壳）+ `versions/…-cb4018f4/mods`
+   （已删旧 vid）→ jars=0；真实 31 jar 在 `.prisma_isolated/…ced750fb/mods`。
+   第一根 = profile gameDir 停留 modrinth_<UUID> 导入临时目录且
+   gameDirForProfile ② 分支直通（单入口十面全带偏；启动链 ame353 祖先链
+   探测不受影响 → 写读分居）。
+
+### 变更
+1. **Natives/JavaLauncher.m**（判决缓存代际绑定）：
+   - `ame512_pfGen = @"pf3"`：判决/inflight 双 key 携代际后缀——探针策略
+     换代旧判决永失配，装机存量 hang 不再连坐（pf1/pf2 时代 key 自然孤儿）。
+   - hang 衰减 604800（7d）→ 1800（30min）：pf2/pf3 代际零实锤 hang，
+     真 hang 也有 30min 自愈面（最坏代价 = 半小时一次 35s 看门狗 + 毒锁
+     守卫）；parsehang 600 保形。
+2. **Natives/ZL2GamePath.m**（依赖闭包 + v3 台账 + staging 旁路）：
+   - 池 jar 清单 `ame512_jarManifest`：modId / mcOK / mcDeclared / deps
+     四元组（fabric.mod.json 权威 + forge toml mandatory=true 同吃；
+     单次解包双消费，ame511_jarSupportsMc 改薄壳供 Task511 门保形）。
+   - 依赖闭包不动点 `ame512_dependencyClosedPlan`：MC 兼容起点 + depends
+     闭包——提供者拉入（缺 MC 声明的库 jar 放行 = kotlin 适配器家族）/
+     不可满足依赖者剔除（绝不播带死依赖的 jar）/ 自依赖与环境键
+     （minecraft/java/fabricloader/quilt_loader/quilt_base）豁免。
+   - mods_v3 台账换代 `ame512_closureRepairVersionMods`（一次性）：v2 代
+     坏面在盘修复 = 闭包补种（复用选种核，dst 在位 skip 只补缺席）+
+     不可满足修剪不动点（≤3 轮；池名克隆才动置 .jar.disabled 可逆可见，
+     用户手置不碰）；数据在位/清空面/新播三面接线。
+   - `gameDirForProfile` ② 分支 staging 旁路 `ame512_isImportStagingPath`
+     （modrinth_<UUID> 组件形态不直通，fall-through 隔离/主根解析 +
+     路由日志；存储值惰性不洗——热读路径零写回）。
+3. **Natives/ModService.m**：扫描根纵深防线（ame371_push staging 过滤 +
+   skip 日志）——路由收口后的存量字段直漏兜底。
+
+### 门禁（电池 127→**129** ALL GREEN）
+- task512_selfcheck **17 门**（A 代际四门 + B 闭包七门 + C 旁路三门 + D 代际
+  三门）+ selftest 三探针全红 ✓。
+- 前代门重锚四处：task508 A3（mtime 判例短语原样保形）+ C1（1800 退役
+  604800）；task511 A2（1800）；task507 B3（台账点位 10→13，v3 三面）。
+- 换代 sweep task512_anchor_sweep.py **46 文件四形态**（Task511 · 2026-12-12
+  → Task512 · 2026-12-13，residual-zero，task511_selfcheck 前代门顺延）。
+- PROVENANCE Task512 条目（MobileGL 本体零动轮）+ BuildTag 重锚
+  `Task512 · 2026-12-13` + task439 ALL GREEN。
+- 环境注记：沙箱重建后浅克隆（depth=60）曾使 ame365 pickaxe v5 基线解析
+  落空（archive≠head 红灯）——fetch --unshallow 后 30/30 绿（Task498-r3
+  判例同源，非本轮回归）。
+
+### 装机复验锚点（BuildTag = Task512 · 2026-12-13）
+1. **zink26**：首次启动应见探针真实重跑（判决 key 换代失配；日志
+   `[Task507] preflight step②/③/④` 全链）——探针过 = zink26 本体加载
+   （`RENDERER is set to libOSMesa26.dylib`）；探针若复挂 35s 看门狗 →
+   回落 toast 括注原因 + **30 分钟后下次启动自动重探**（日志
+   `verdict decayed (…s > 1800s cap)`）。
+2. **模组页**：启动链日志应见 `[Task512] mods_v3 dependency-closure
+   migration: ops=N`——FLK 在池时 zoomify 经 `[Task512] seed closure:`
+   补齐 kotlin 适配器（游戏不再 `Could not find adapter 'kotlin'`）；
+   FLK 不在池时 zoomify 经 `[Task512] seed prune:` 置 .disabled（游戏
+   可启动，少一个 mod）；扫描根不再出现 modrinth_ 目录（`[Task512] scan
+   root skipped` 若见即路由旁路兜底生效）。
+3. **依赖断链预防**：新装整合包 + 新隔离实例 = 播种集依赖自洽
+   （seed exclude 日志 = 主动剔除证据，非静默丢失）。

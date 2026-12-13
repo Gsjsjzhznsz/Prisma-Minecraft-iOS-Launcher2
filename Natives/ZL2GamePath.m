@@ -120,6 +120,20 @@
     return ame473_comps.count >= 2 && [ame473_comps[0] isEqualToString:@"versions"];
 }
 
+// ★Task512 整合包导入临时目录形态（pathComponents 任一 modrinth_ 前缀组件）：
+//   Task474 提升后 staging/mods 是空壳，永不再是真实游戏根。装机判例
+//   （Dec 13 f205407 latestlog.old 77-79）：profile gameDir 停留
+//   modrinth_F1BFFC47-…/mods（旧导入会话残骸）→ 模组链（扫描/ensure/下载
+//   落点）全被带偏到空目录 = 「模组不见了」第一根；启动链 ame353 祖先链
+//   探测不受影响 → 写读分居。路由侧旁路 = 单入口十面同源收口。
++ (BOOL)ame512_isImportStagingPath:(NSString *)ame512_p {
+    if (![ame512_p isKindOfClass:[NSString class]] || ame512_p.length == 0) return NO;
+    for (NSString *ame512_c in ame512_p.pathComponents) {
+        if ([ame512_c hasPrefix:@"modrinth_"]) return YES;
+    }
+    return NO;
+}
+
 + (NSString *)gameDirForProfile:(NSString *)profileName {
     if (!profileName.length) {
         profileName = PLProfiles.current.selectedProfileName ?: @"(Default)";
@@ -138,7 +152,8 @@
         ? ame473_prof[@"gameDir"] : @"";
     if (ame473_gd.length > 0 && ![ame473_gd isEqualToString:@"."]
         && ![ame473_gd isEqualToString:@"./"]
-        && ![self isIsolationFormGameDir:ame473_gd]) {
+        && ![self isIsolationFormGameDir:ame473_gd]
+        && ![self ame512_isImportStagingPath:ame473_gd]) {
         if ([ame473_gd isAbsolutePath]) {
             // ★Task494（P1 容器重托管）：旧容器 UUID 死路径不再直通下发——
             //   先经 ame494_healLegacyGameDirPath 收敛（存在性通过时原样返回
@@ -151,6 +166,12 @@
         }
         NSString *ame473_clean = [ame473_gd hasPrefix:@"./"] ? [ame473_gd substringFromIndex:2] : ame473_gd;
         return [[self gameHome] stringByAppendingPathComponent:ame473_clean];
+    }
+    // ★Task512（判例同上）：staging 形态 gameDir 不直通，落旁路日志（「模组
+    //   不见了」第一根；存储值惰性不洗——热读路径零写回，旁路即全域生效）。
+    if (ame473_gd.length > 0 && [self ame512_isImportStagingPath:ame473_gd]) {
+        NSLog(@"[Task512] gameDirForProfile: profile '%@' gameDir points into modrinth import staging (%@) -- stale import dir is never a real game home, falling through to isolation/main-root resolution",
+              profileName, ame473_gd);
     }
     // ③ ★Task499：版本级隔离复活（影子根口径）——隔离开启（版本三态或全局档
     //    默认 YES）且版本实体在盘时返回影子根 <root>/.prisma_isolated/<vid>/
@@ -604,59 +625,238 @@ static NSData *ame511_jarEntry(NSString *ame511_jar, NSString *ame511_entry) {
     return [ame511_arc extractDataFromFile:ame511_entry error:&ame511_err];
 }
 
-// jar 声明的 MC 依赖是否兼容目标版本；outModId 供同 modId 去重（声明缺席 = 不兼容不播种）
-static BOOL ame511_jarSupportsMc(NSString *jarPath, NSString *mc, NSString **outModId) {
-    if (mc.length == 0) return NO;
-    NSData *ame511_fabric = ame511_jarEntry(jarPath, @"fabric.mod.json");
-    if (ame511_fabric) {
-        id ame511_json = [NSJSONSerialization JSONObjectWithData:ame511_fabric options:0 error:nil];
-        if ([ame511_json isKindOfClass:[NSDictionary class]]) {
-            NSDictionary *ame511_dict = (NSDictionary *)ame511_json;
-            if (outModId) {
-                id ame511_id = ame511_dict[@"id"];
-                if ([ame511_id isKindOfClass:[NSString class]]) *outModId = ame511_id;
-            }
-            id ame511_dep = ame511_dict[@"depends"];
-            if ([ame511_dep isKindOfClass:[NSDictionary class]]) {
-                id ame511_mcDep = ((NSDictionary *)ame511_dep)[@"minecraft"];
-                NSArray<NSString *> *ame511_ranges = nil;
-                if ([ame511_mcDep isKindOfClass:[NSString class]]) ame511_ranges = @[ame511_mcDep];
-                else if ([ame511_mcDep isKindOfClass:[NSArray class]]) ame511_ranges = ame511_mcDep;
-                for (NSString *ame511_r in ame511_ranges) {
-                    if ([ame511_r isKindOfClass:[NSString class]] && ame511_rangeMatches(ame511_r, mc)) return YES;
-                }
-            }
-        }
-        return NO;   // fabric jar 缺 minecraft 声明 = 不播种（诚实边界）
-    }
-    for (NSString *ame511_toml in @[@"META-INF/mods.toml", @"META-INF/neoforge.mods.toml"]) {
-        NSData *ame511_d = ame511_jarEntry(jarPath, ame511_toml);
-        if (!ame511_d) continue;
-        NSString *ame511_text = [[NSString alloc] initWithData:ame511_d encoding:NSUTF8StringEncoding];
-        if (!ame511_text) continue;
-        BOOL ame511_inMc = NO;
-        for (NSString *ame511_raw in [ame511_text componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]]) {
-            NSString *ame511_L = [ame511_raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-            if ([ame511_L hasPrefix:@"[[dependencies"]) { ame511_inMc = NO; continue; }
-            if ([ame511_L hasPrefix:@"modId="]) {
-                ame511_inMc = ([ame511_L rangeOfString:@"\"minecraft\""].location != NSNotFound);
-                continue;
-            }
-            if (ame511_inMc && [ame511_L hasPrefix:@"versionRange="]) {
-                NSRange ame511_q1 = [ame511_L rangeOfString:@"\""];
-                NSRange ame511_q2 = [ame511_L rangeOfString:@"\"" options:NSBackwardsSearch];
-                if (ame511_q1.location != NSNotFound && ame511_q2.location > ame511_q1.location) {
-                    NSString *ame511_r = [ame511_L substringWithRange:
-                        NSMakeRange(ame511_q1.location + 1, ame511_q2.location - ame511_q1.location - 1)];
-                    if (ame511_rangeMatches(ame511_r, mc)) return YES;
-                }
-            }
-        }
-    }
-    return NO;
+// ★Task512 环境依赖键（非 jar 可满足面）：依赖闭包/可满足性判定豁免——
+//   minecraft/java/fabricloader/quilt_loader/quilt_base 由游戏本体、JVM 与
+//   Loader 提供，池内永无对应 jar，入判定 = 全军覆没。
+static NSSet<NSString *> *ame512_envDepKeys(void) {
+    static NSSet<NSString *> *ame512_s;
+    static dispatch_once_t ame512_once;
+    dispatch_once(&ame512_once, ^{
+        ame512_s = [NSSet setWithArray:@[@"minecraft", @"java", @"fabricloader",
+                                         @"quilt_loader", @"quilt_base"]];
+    });
+    return ame512_s;
 }
 
-// 版本感知 mods 播种：源池 = 主根 mods（第一优先）+ 同 MC 版本兄弟实例 mods（补缺）
+// ★Task512 池 jar 清单（单次解包读面，ame511_jarEntry 家法）：
+//   @{"modId": NSString, "mcOK": @(BOOL), "mcDeclared": @(BOOL), "deps": @[modId...]}
+//   - fabric.mod.json 权威：depends.minecraft 求值（ame511_rangeMatches 全族）；
+//     其余键 = 模组间依赖 modId 集（★Task512 闭包消费面）。
+//   - forge 系 META-INF/mods.toml / neoforge.mods.toml：[[dependencies.X]] +
+//     mandatory=true（缺省 false 不收）同吃；minecraft 键求值 MC 兼容。
+//   - 返回 nil = jar 不可读（清单缺席不参与闭包，诚实边界保形）。
+//   - mcDeclared=NO（缺 minecraft 声明）≠ 不兼容：自动选种仍不收（Task511
+//     保形），★Task512 依赖闭包按需拉入（语言适配器/库 jar 家族；装机
+//     判例：fabric-language-kotlin 未播 → zoomify「Could not find adapter
+//     'kotlin'」GUI 崩溃，Dec 13 latestlog.txt 545-583）。
+static NSDictionary *ame512_jarManifest(NSString *jarPath, NSString *mc) {
+    NSData *ame512_fabric = ame511_jarEntry(jarPath, @"fabric.mod.json");
+    if (ame512_fabric) {
+        id ame512_json = [NSJSONSerialization JSONObjectWithData:ame512_fabric options:0 error:nil];
+        if (![ame512_json isKindOfClass:[NSDictionary class]]) return nil;
+        NSDictionary *ame512_dict = (NSDictionary *)ame512_json;
+        NSString *ame512_modId = [ame512_dict[@"id"] isKindOfClass:[NSString class]]
+            ? ame512_dict[@"id"] : @"";
+        BOOL ame512_declared = NO;
+        BOOL ame512_ok = NO;
+        NSMutableSet<NSString *> *ame512_deps = [NSMutableSet set];
+        id ame512_dep = ame512_dict[@"depends"];
+        if ([ame512_dep isKindOfClass:[NSDictionary class]]) {
+            for (NSString *ame512_k in ame512_dep) {
+                if (![ame512_k isKindOfClass:[NSString class]] || ame512_k.length == 0) continue;
+                if ([ame512_k isEqualToString:@"minecraft"]) {
+                    ame512_declared = YES;
+                    id ame512_v = ame512_dep[ame512_k];
+                    NSArray<NSString *> *ame512_ranges = nil;
+                    if ([ame512_v isKindOfClass:[NSString class]]) ame512_ranges = @[ame512_v];
+                    else if ([ame512_v isKindOfClass:[NSArray class]]) ame512_ranges = ame512_v;
+                    for (NSString *ame512_r in ame512_ranges) {
+                        if ([ame512_r isKindOfClass:[NSString class]] &&
+                            ame511_rangeMatches(ame512_r, mc)) { ame512_ok = YES; break; }
+                    }
+                } else if (![ame512_envDepKeys() containsObject:ame512_k.lowercaseString]) {
+                    [ame512_deps addObject:ame512_k];
+                }
+            }
+        }
+        return @{@"modId": ame512_modId, @"mcOK": @(ame512_ok),
+                 @"mcDeclared": @(ame512_declared), @"deps": [ame512_deps allObjects]};
+    }
+    for (NSString *ame512_toml in @[@"META-INF/mods.toml", @"META-INF/neoforge.mods.toml"]) {
+        NSData *ame512_d = ame511_jarEntry(jarPath, ame512_toml);
+        if (!ame512_d) continue;
+        NSString *ame512_text = [[NSString alloc] initWithData:ame512_d encoding:NSUTF8StringEncoding];
+        if (!ame512_text) continue;
+        NSString *ame512_curDep = nil;
+        BOOL ame512_mandatory = NO;
+        BOOL ame512_declared = NO;
+        BOOL ame512_ok = NO;
+        NSMutableSet<NSString *> *ame512_deps = [NSMutableSet set];
+        for (NSString *ame512_raw in [ame512_text componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]]) {
+            NSString *ame512_L = [ame512_raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+            if ([ame512_L hasPrefix:@"[[dependencies."]) {
+                NSRange ame512_q1 = [ame512_L rangeOfString:@"."];
+                NSRange ame512_q2 = [ame512_L rangeOfString:@"]]" options:NSBackwardsSearch];
+                ame512_curDep = (ame512_q1.location != NSNotFound && ame512_q2.location > ame512_q1.location)
+                    ? [ame512_L substringWithRange:NSMakeRange(ame512_q1.location + 1,
+                                                               ame512_q2.location - ame512_q1.location - 1)] : nil;
+                ame512_mandatory = NO;
+                continue;
+            }
+            if ([ame512_L hasPrefix:@"[[mods]]"]) { ame512_curDep = nil; ame512_mandatory = NO; continue; }
+            if ([ame512_L hasPrefix:@"modId="]) {
+                NSRange ame512_q1 = [ame512_L rangeOfString:@"\""];
+                NSRange ame512_q2 = [ame512_L rangeOfString:@"\"" options:NSBackwardsSearch];
+                if (ame512_q1.location != NSNotFound && ame512_q2.location > ame512_q1.location) {
+                    ame512_curDep = [ame512_L substringWithRange:NSMakeRange(ame512_q1.location + 1,
+                                                                           ame512_q2.location - ame512_q1.location - 1)];
+                }
+                ame512_mandatory = NO;
+                continue;
+            }
+            if ([ame512_L hasPrefix:@"mandatory="]) {
+                ame512_mandatory = ([ame512_L rangeOfString:@"true"].location != NSNotFound);
+                if (ame512_mandatory && ame512_curDep.length > 0) {
+                    if ([ame512_curDep isEqualToString:@"minecraft"]) ame512_declared = YES;
+                    else if (![ame512_envDepKeys() containsObject:ame512_curDep.lowercaseString])
+                        [ame512_deps addObject:ame512_curDep];
+                }
+                continue;
+            }
+            if (ame512_declared && ame512_curDep && [ame512_curDep isEqualToString:@"minecraft"] &&
+                [ame512_L hasPrefix:@"versionRange="]) {
+                NSRange ame512_q1 = [ame512_L rangeOfString:@"\""];
+                NSRange ame512_q2 = [ame512_L rangeOfString:@"\"" options:NSBackwardsSearch];
+                if (ame512_q1.location != NSNotFound && ame512_q2.location > ame512_q1.location) {
+                    NSString *ame512_r = [ame512_L substringWithRange:NSMakeRange(ame512_q1.location + 1,
+                                                                                 ame512_q2.location - ame512_q1.location - 1)];
+                    if (ame511_rangeMatches(ame512_r, mc)) ame512_ok = YES;
+                }
+            }
+        }
+        if (ame512_declared || ame512_deps.count > 0 || ame512_ok) {
+            return @{@"modId": @"", @"mcOK": @(ame512_ok),
+                     @"mcDeclared": @(ame512_declared), @"deps": [ame512_deps allObjects]};
+        }
+    }
+    return nil;
+}
+
+// jar 声明的 MC 依赖是否兼容目标版本；outModId 供同 modId 去重（声明缺席 = 不兼容不播种）
+// ★Task512 改由 ame512_jarManifest 供数（单次解包双消费；语义逐分支保形）
+static BOOL ame511_jarSupportsMc(NSString *jarPath, NSString *mc, NSString **outModId) {
+    if (mc.length == 0) return NO;
+    NSDictionary *ame512_m = ame512_jarManifest(jarPath, mc);
+    if (!ame512_m) return NO;
+    if (outModId) *outModId = ame512_m[@"modId"];
+    return [ame512_m[@"mcOK"] boolValue];
+}
+
+// ★Task512 播种源池构建（原 ame511_seedVersionLocalMods 内联逻辑抽出，供
+//   v3 迁移复用）：主根 mods（第一优先）+ 同 MC 版本兄弟实例 mods（补缺）。
+static NSArray<NSString *> *ame512_seedSources(NSString *verDir, NSString *root, NSString *mc) {
+    NSFileManager *ame512_fm = [NSFileManager defaultManager];
+    NSMutableArray<NSString *> *ame512_srcs = [NSMutableArray array];
+    NSString *ame512_dstReal = [[verDir stringByAppendingPathComponent:@"mods"] stringByResolvingSymlinksInPath];
+    NSString *ame512_pool = [[root stringByAppendingPathComponent:@"mods"] stringByResolvingSymlinksInPath];
+    if (ame512_pool.length > 0 && [ame512_fm fileExistsAtPath:ame512_pool] &&
+        ![ame512_pool isEqualToString:ame512_dstReal]) {
+        [ame512_srcs addObject:ame512_pool];
+    }
+    NSString *ame512_versionsDir = [[root stringByAppendingPathComponent:@"versions"] stringByResolvingSymlinksInPath];
+    for (NSString *ame512_sib in [ame512_fm contentsOfDirectoryAtPath:ame512_versionsDir error:nil]) {
+        if ([ame512_sib isEqualToString:verDir.lastPathComponent]) continue;
+        NSString *ame512_sibMods = [ame512_versionsDir stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"%@/mods", ame512_sib]];
+        NSString *ame512_sibReal = [ame512_sibMods stringByResolvingSymlinksInPath];
+        if ([ame512_sibReal isEqualToString:ame512_dstReal]) continue;
+        if (![ame512_fm fileExistsAtPath:ame512_sibReal]) continue;
+        NSString *ame512_sibMc = ame511_mcVersionFromVersionDir(
+            [ame512_versionsDir stringByAppendingPathComponent:ame512_sib]);
+        if (ame512_sibMc.length == 0 || ![ame512_sibMc isEqualToString:mc]) continue;
+        if (![ame512_srcs containsObject:ame512_sibReal]) [ame512_srcs addObject:ame512_sibReal];
+    }
+    return [ame512_srcs copy];
+}
+
+// ★Task512 依赖闭包选种（「Could not find adapter 'kotlin'」判例根修）：
+//   选种 = MC 兼容 jar 起点 + depends 闭包不动点——依赖 modId 池内有可满足
+//   提供者 → 拉入（缺 minecraft 声明的库 jar 放行；声明不兼容拒入）；池内
+//   无提供者 → 依赖者本体剔除（绝不播「带死依赖」的 jar = GUI 崩溃预防）。
+//   环境键（ame512_envDepKeys）豁免；自依赖（modId = 自身）视同满足。
+//   inv 条目 = @{path,name,src,modId,mcOK,mcDeclared,deps}；返回 plan 条目
+//   @{path,name,src,modId,closure}（source 序保形 = 池优先先到先得）。
+static NSArray<NSDictionary *> *ame512_dependencyClosedPlan(NSArray<NSDictionary *> *inv) {
+    NSSet<NSString *> *ame512_env = ame512_envDepKeys();
+    NSMutableDictionary<NSString *, NSNumber *> *ame512_prov = [NSMutableDictionary dictionary];
+    for (NSUInteger ame512_i = 0; ame512_i < inv.count; ame512_i++) {
+        NSString *ame512_id = inv[ame512_i][@"modId"];
+        if ([ame512_id isKindOfClass:[NSString class]] && ame512_id.length > 0 &&
+            ame512_prov[ame512_id.lowercaseString] == nil) {
+            ame512_prov[ame512_id.lowercaseString] = @(ame512_i);
+        }
+    }
+    NSMutableIndexSet *ame512_sel = [NSMutableIndexSet indexSet];
+    NSMutableIndexSet *ame512_base = [NSMutableIndexSet indexSet];
+    for (NSUInteger ame512_i = 0; ame512_i < inv.count; ame512_i++) {
+        if ([inv[ame512_i][@"mcOK"] boolValue]) {
+            [ame512_sel addIndex:ame512_i];
+            [ame512_base addIndex:ame512_i];
+        }
+    }
+    NSMutableIndexSet *ame512_banned = [NSMutableIndexSet indexSet];
+    for (int ame512_iter = 0; ame512_iter < 8; ame512_iter++) {
+        __block BOOL ame512_changed = NO;
+        NSIndexSet *ame512_snapshot = [ame512_sel copy];
+        [ame512_snapshot enumerateIndexesUsingBlock:^(NSUInteger ame512_i, BOOL *ame512_stop) {
+            for (NSString *ame512_dep in inv[ame512_i][@"deps"]) {
+                if (![ame512_dep isKindOfClass:[NSString class]] || ame512_dep.length == 0) continue;
+                if ([ame512_env containsObject:ame512_dep.lowercaseString]) continue;
+                NSNumber *ame512_pj = ame512_prov[ame512_dep.lowercaseString];
+                BOOL ame512_sat = NO;
+                if (ame512_pj) {
+                    NSUInteger ame512_j = ame512_pj.unsignedIntegerValue;
+                    if (ame512_j == ame512_i) {
+                        ame512_sat = YES;   // 自依赖视同满足
+                    } else if (![ame512_banned containsIndex:ame512_j]) {
+                        if ([ame512_sel containsIndex:ame512_j]) {
+                            ame512_sat = YES;
+                        } else if ([inv[ame512_j][@"mcOK"] boolValue] ||
+                                   ![inv[ame512_j][@"mcDeclared"] boolValue]) {
+                            [ame512_sel addIndex:ame512_j];
+                            NSLog(@"[Task512] seed closure: %@ provides '%@' (depended by %@%@)",
+                                  inv[ame512_j][@"name"], ame512_dep, inv[ame512_i][@"name"],
+                                  [inv[ame512_j][@"mcDeclared"] boolValue]
+                                      ? @"" : @" -- no MC declaration, library pass");
+                            ame512_sat = YES;
+                            ame512_changed = YES;
+                        }
+                    }
+                }
+                if (!ame512_sat) {
+                    NSLog(@"[Task512] seed exclude: %@ requires '%@' -- no satisfiable provider in pool (jar left out, game-side dep crash prevented)",
+                          inv[ame512_i][@"name"], ame512_dep);
+                    [ame512_sel removeIndex:ame512_i];
+                    [ame512_banned addIndex:ame512_i];
+                    ame512_changed = YES;
+                    *ame512_stop = YES;
+                }
+            }
+        }];
+        if (!ame512_changed) break;
+    }
+    NSMutableArray<NSDictionary *> *ame512_plan = [NSMutableArray array];
+    [ame512_sel enumerateIndexesUsingBlock:^(NSUInteger ame512_i, BOOL *ame512_stop) {
+        [ame512_plan addObject:@{@"path": inv[ame512_i][@"path"], @"name": inv[ame512_i][@"name"],
+                                 @"src": inv[ame512_i][@"src"], @"modId": inv[ame512_i][@"modId"],
+                                 @"closure": @(![ame512_base containsIndex:ame512_i])}];
+    }];
+    return [ame512_plan copy];
+}
+
+// 版本感知 mods 播种（★Task511 面 + ★Task512 依赖闭包核）：源池 = 主根 mods
+// （第一优先）+ 同 MC 版本兄弟实例 mods（补缺，ame512_seedSources）；选种 =
+// MC 兼容起点 + depends 闭包（ame512_dependencyClosedPlan）。
 static NSInteger ame511_seedVersionLocalMods(NSString *verDir, NSString *root) {
     NSFileManager *ame511_fm = [NSFileManager defaultManager];
     NSString *ame511_mc = ame511_mcVersionFromVersionDir(verDir);
@@ -665,57 +865,114 @@ static NSInteger ame511_seedVersionLocalMods(NSString *verDir, NSString *root) {
     if (![ame511_fm fileExistsAtPath:ame511_dst]) {
         [ame511_fm createDirectoryAtPath:ame511_dst withIntermediateDirectories:YES attributes:nil error:nil];
     }
-    NSString *ame511_dstReal = [ame511_dst stringByResolvingSymlinksInPath];
-    NSMutableArray<NSString *> *ame511_srcs = [NSMutableArray array];
+    NSArray<NSString *> *ame512_srcs = ame512_seedSources(verDir, root, ame511_mc);
     NSString *ame511_pool = [[root stringByAppendingPathComponent:@"mods"] stringByResolvingSymlinksInPath];
-    if (ame511_pool.length > 0 && [ame511_fm fileExistsAtPath:ame511_pool] &&
-        ![ame511_pool isEqualToString:ame511_dstReal]) {
-        [ame511_srcs addObject:ame511_pool];
-    }
-    NSString *ame511_versionsDir = [[root stringByAppendingPathComponent:@"versions"] stringByResolvingSymlinksInPath];
-    for (NSString *ame511_sib in [ame511_fm contentsOfDirectoryAtPath:ame511_versionsDir error:nil]) {
-        if ([ame511_sib isEqualToString:verDir.lastPathComponent]) continue;
-        NSString *ame511_sibMods = [ame511_versionsDir stringByAppendingPathComponent:
-            [NSString stringWithFormat:@"%@/mods", ame511_sib]];
-        NSString *ame511_sibReal = [ame511_sibMods stringByResolvingSymlinksInPath];
-        if ([ame511_sibReal isEqualToString:ame511_dstReal]) continue;
-        if (![ame511_fm fileExistsAtPath:ame511_sibReal]) continue;
-        NSString *ame511_sibMc = ame511_mcVersionFromVersionDir(
-            [ame511_versionsDir stringByAppendingPathComponent:ame511_sib]);
-        if (ame511_sibMc.length == 0 || ![ame511_sibMc isEqualToString:ame511_mc]) continue;
-        if (![ame511_srcs containsObject:ame511_sibReal]) [ame511_srcs addObject:ame511_sibReal];
-    }
-    NSMutableSet<NSString *> *ame511_taken = [NSMutableSet set];
-    NSMutableSet<NSString *> *ame511_takenIds = [NSMutableSet set];
-    NSInteger ame511_n = 0;
-    for (NSString *ame511_src in ame511_srcs) {
+    // ★Task512 清单盘点（同名先到先得保形；清单不可读 jar 不参与闭包）
+    NSMutableArray<NSDictionary *> *ame512_inv = [NSMutableArray array];
+    NSMutableSet<NSString *> *ame512_names = [NSMutableSet set];
+    for (NSString *ame511_src in ame512_srcs) {
+        NSString *ame511_srcLabel = [ame511_src isEqualToString:ame511_pool] ? @"pool" : @"sibling";
         for (NSString *ame511_f in [ame511_fm contentsOfDirectoryAtPath:ame511_src error:nil]) {
             if (!([ame511_f hasSuffix:@".jar"] || [ame511_f hasSuffix:@".jar.disabled"])) continue;
             NSString *ame511_key = ame511_f.lowercaseString;
-            if ([ame511_taken containsObject:ame511_key]) continue;
-            [ame511_taken addObject:ame511_key];
+            if ([ame512_names containsObject:ame511_key]) continue;
+            [ame512_names addObject:ame511_key];
             NSString *ame511_from = [ame511_src stringByAppendingPathComponent:ame511_f];
-            NSString *ame511_to = [ame511_dst stringByAppendingPathComponent:ame511_f];
-            if ([ame511_fm fileExistsAtPath:ame511_to]) continue;
-            NSString *ame511_modId = nil;
-            if (!ame511_jarSupportsMc(ame511_from, ame511_mc, &ame511_modId)) continue;
-            if (ame511_modId.length > 0) {
-                NSString *ame511_idKey = ame511_modId.lowercaseString;
-                if ([ame511_takenIds containsObject:ame511_idKey]) {
-                    NSLog(@"[Task511] seed skip duplicate modId '%@': %@ (first jar already seeded)",
-                          ame511_modId, ame511_f);
-                    continue;
-                }
-                [ame511_takenIds addObject:ame511_idKey];
+            NSDictionary *ame512_m = ame512_jarManifest(ame511_from, ame511_mc);
+            if (!ame512_m) continue;
+            [ame512_inv addObject:@{@"path": ame511_from, @"name": ame511_f, @"src": ame511_srcLabel,
+                                    @"modId": ame512_m[@"modId"], @"mcOK": ame512_m[@"mcOK"],
+                                    @"mcDeclared": ame512_m[@"mcDeclared"], @"deps": ame512_m[@"deps"]}];
+        }
+    }
+    NSArray<NSDictionary *> *ame512_plan = ame512_dependencyClosedPlan(ame512_inv);
+    // 播种（dst 在位 skip 保形 + 同 modId 去重保形：闭包拉入者与起点撞 id
+    //   时先到先得，Task511 判例日志保形）
+    NSMutableSet<NSString *> *ame511_takenIds = [NSMutableSet set];
+    NSInteger ame511_n = 0;
+    for (NSDictionary *ame512_p in ame512_plan) {
+        NSString *ame511_f = ame512_p[@"name"];
+        NSString *ame511_to = [ame511_dst stringByAppendingPathComponent:ame511_f];
+        if ([ame511_fm fileExistsAtPath:ame511_to]) continue;
+        NSString *ame512_mid = ame512_p[@"modId"];
+        if ([ame512_mid isKindOfClass:[NSString class]] && ame512_mid.length > 0) {
+            NSString *ame511_idKey = ame512_mid.lowercaseString;
+            if ([ame511_takenIds containsObject:ame511_idKey]) {
+                NSLog(@"[Task511] seed skip duplicate modId '%@': %@ (first jar already seeded)",
+                      ame512_mid, ame511_f);
+                continue;
             }
-            if (ame499_cloneOrCopy(ame511_from, ame511_to)) {
-                ame511_n++;
-                NSLog(@"[Task511] seed jar: %@ (mc=%@ from %@)", ame511_f, ame511_mc,
-                      [ame511_src isEqualToString:ame511_pool] ? @"pool" : @"sibling");
-            }
+            [ame511_takenIds addObject:ame511_idKey];
+        }
+        if (ame499_cloneOrCopy(ame512_p[@"path"], ame511_to)) {
+            ame511_n++;
+            NSLog(@"[Task512] seed jar: %@ (mc=%@ from %@%@)", ame511_f, ame511_mc,
+                  ame512_p[@"src"], [ame512_p[@"closure"] boolValue] ? @", closure" : @"");
         }
     }
     return ame511_n;
+}
+
+// ★Task512 v3 迁移原语（mods_v2 代无闭包坏面在盘修复）：①闭包补种（复用
+//   ame511_seedVersionLocalMods——dst 在位 skip = 只补缺席提供者，绝不覆盖）；
+//   ②不可满足修剪不动点（≤3 轮）：dst 内池名克隆 jar 依赖终检不可满足 →
+//   .jar.disabled（可逆、可见；用户手置 jar 名不在池 = 绝不动）。返回修复
+//   操作数。
+static NSInteger ame512_closureRepairVersionMods(NSString *verDir, NSString *root) {
+    NSFileManager *ame512_fm = [NSFileManager defaultManager];
+    NSInteger ame512_ops = 0;
+    ame512_ops += ame511_seedVersionLocalMods(verDir, root);   // ①补种（闭包核复用）
+    NSString *ame511_mc = ame511_mcVersionFromVersionDir(verDir);
+    if (ame511_mc.length == 0) return ame512_ops;
+    NSString *ame512_dst = [verDir stringByAppendingPathComponent:@"mods"];
+    NSArray<NSString *> *ame512_srcs = ame512_seedSources(verDir, root, ame511_mc);
+    // 池名清单（修剪守卫：只动我们自己克隆过的 jar）
+    NSMutableSet<NSString *> *ame512_poolNames = [NSMutableSet set];
+    for (NSString *ame512_src in ame512_srcs) {
+        for (NSString *ame512_f in [ame512_fm contentsOfDirectoryAtPath:ame512_src error:nil]) {
+            if ([ame512_f hasSuffix:@".jar"] || [ame512_f hasSuffix:@".jar.disabled"]) {
+                [ame512_poolNames addObject:ame512_f.lowercaseString];
+            }
+        }
+    }
+    for (int ame512_round = 0; ame512_round < 3; ame512_round++) {
+        BOOL ame512_changed = NO;
+        // dst 在盘 .jar 清单（disabled 不充当提供者）
+        NSMutableDictionary<NSString *, NSDictionary *> *ame512_dstInv = [NSMutableDictionary dictionary];
+        NSMutableSet<NSString *> *ame512_ids = [NSMutableSet set];
+        for (NSString *ame512_f in [ame512_fm contentsOfDirectoryAtPath:ame512_dst error:nil]) {
+            if (![ame512_f hasSuffix:@".jar"]) continue;
+            NSDictionary *ame512_m = ame512_jarManifest([ame512_dst stringByAppendingPathComponent:ame512_f], ame511_mc);
+            if (!ame512_m) continue;
+            ame512_dstInv[ame512_f] = ame512_m;
+            NSString *ame512_id = ame512_m[@"modId"];
+            if ([ame512_id isKindOfClass:[NSString class]] && ame512_id.length > 0) {
+                [ame512_ids addObject:ame512_id.lowercaseString];
+            }
+        }
+        for (NSString *ame512_f in [ame512_dstInv.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
+            NSDictionary *ame512_m = ame512_dstInv[ame512_f];
+            NSString *ame512_badDep = nil;
+            for (NSString *ame512_dep in ame512_m[@"deps"]) {
+                if (![ame512_dep isKindOfClass:[NSString class]]) continue;
+                if ([ame512_envDepKeys() containsObject:ame512_dep.lowercaseString]) continue;
+                if (![ame512_ids containsObject:ame512_dep.lowercaseString]) { ame512_badDep = ame512_dep; break; }
+            }
+            if (!ame512_badDep) continue;
+            if (![ame512_poolNames containsObject:ame512_f.lowercaseString]) continue;   // 用户手置不碰
+            NSString *ame512_to = [ame512_dst stringByAppendingPathComponent:
+                [NSString stringWithFormat:@"%@.disabled", ame512_f]];
+            if ([ame512_fm moveItemAtPath:[ame512_dst stringByAppendingPathComponent:ame512_f]
+                                      toPath:ame512_to error:nil]) {
+                NSLog(@"[Task512] seed prune: %@ (dep '%@' unsatisfiable) -> .jar.disabled",
+                      ame512_f, ame512_badDep);
+                ame512_ops++;
+                ame512_changed = YES;
+            }
+        }
+        if (!ame512_changed) break;
+    }
+    return ame512_ops;
 }
 
 static NSInteger ame499_seedStep(NSString *verDir, NSString *root) {
@@ -733,15 +990,30 @@ static NSInteger ame499_seedStep(NSString *verDir, NSString *root) {
                 BOOL ame511_exists = [ame499_fm fileExistsAtPath:ame499_verItem isDirectory:&ame511_isDir] && ame511_isDir;
                 BOOL ame511_empty = ame511_exists &&
                     [ame499_fm contentsOfDirectoryAtPath:ame499_verItem error:nil].count == 0;
+                // ★Task512 v3 台账：v2 代播种无依赖闭包（zoomify 播进而 kotlin 语言
+                //   适配器缺席 = GUI 崩溃家族，Dec 13 装机 f205407 latestlog.txt
+                //   545-583 实锤）→ v3 换代 = 一次性闭包修复（ame512_closureRepair
+                //   VersionMods：补缺席提供者 + 不可满足池名克隆置 .disabled）。
+                //   v3 在位后语义与 v2 保形（清空绝不复活）。
+                NSString *ame512_v3 = [verDir stringByAppendingPathComponent:
+                    @".ame499_seeded/mods_v3"];
+                BOOL ame512_v3Armed = [ame499_fm fileExistsAtPath:ame512_v3];
                 if (ame511_exists && !ame511_empty) {
                     ame499_writeSeedMarker(verDir, ame499_item);   // 真实数据在位（一代台账补记）
                     ame499_writeSeedMarker(verDir, @"mods_v2");    // v2 语义：有数据 = 已种
+                    if (!ame512_v3Armed) {
+                        NSInteger ame512_ops = ame512_closureRepairVersionMods(verDir, root);
+                        ame499_writeSeedMarker(verDir, @"mods_v3");
+                        NSLog(@"[Task512] mods_v3 dependency-closure migration: ops=%ld (versions/%@/mods; add missing providers + prune unsatisfiable pool clones)",
+                              (long)ame512_ops, [verDir lastPathComponent]);
+                    }
                     continue;
                 }
                 NSString *ame511_v2 = [verDir stringByAppendingPathComponent:
                     @".ame499_seeded/mods_v2"];
                 if ([ame499_fm fileExistsAtPath:ame511_v2]) {
                     ame499_writeSeedMarker(verDir, ame499_item);   // 旧台账补齐（幂等）
+                    if (!ame512_v3Armed) ame499_writeSeedMarker(verDir, @"mods_v3");   // ★Task512 清空面 v3 补账（清空不复活保形）
                     continue;   // v2 台账在位 = 本代已播过 / 用户主动清空 → 绝不复活
                 }
                 if (!ame511_exists) {
@@ -750,6 +1022,7 @@ static NSInteger ame499_seedStep(NSString *verDir, NSString *root) {
                 }
                 NSInteger ame511_n = ame511_seedVersionLocalMods(verDir, root);
                 ame499_writeSeedMarker(verDir, @"mods_v2");
+                ame499_writeSeedMarker(verDir, @"mods_v3");   // ★Task512 v3 换代记账
                 ame499_writeSeedMarker(verDir, ame499_item);
                 if (ame511_n > 0) ame499_seeded += ame511_n;
                 NSLog(@"[Task511] version-aware mods seed: %ld compatible jar(s) -> versions/%@/mods (pool + same-MC siblings; cross-version excluded; mods_v2 marker armed)",

@@ -19,7 +19,7 @@
   F 分步锚补全（step② done / step③ sibling enumeration / step③ done / step④ done）
   G Task507 保形（semaphore + walltime 35s + WATCHDOG timeout (35s) +
     preflight watchdog timeout 出参 + 调用点看门狗包装 + step②/④ begin 锚）
-  H 代际（BuildTag Task511 · 2026-12-12 + 电池登记 task508 双 runner +
+  H 代际（BuildTag Task512 · 2026-12-13 + 电池登记 task508 双 runner +
     PROVENANCE Task508 条目）
 """
 import sys
@@ -62,8 +62,8 @@ def gate_b(jl):
 
 def gate_c(jl):
     ok = True
-    ok &= check("C1 分型衰减（604800 + decayed 日志，Task511 parsehang 10min 共面）",
-                "604800" in jl and "verdict decayed" in jl)
+    ok &= check("C1 分型衰减（★Task512 重锚：hang 1800 30min 自愈面 + decayed 日志；604800 退役）",
+                "600 : 1800" in jl and "verdict decayed" in jl)
     ok &= check("C2 陈旧 inflight 120s（stale inflight marker + 落账）",
                 "> 120" in jl and "stale inflight marker" in jl and "recording hang verdict" in jl)
     ok &= check("C3 inflight 先行落账（探针发射前）",
@@ -122,14 +122,14 @@ def gate_g(jl):
 
 def gate_h(tag, bat, prov):
     ok = True
-    ok &= check("H1 BuildTag = Task511 · 2026-12-12（Task510 全形残留清零）",
-                'ame415_buildTag = @"Task511 · 2026-12-12"' in tag
+    ok &= check("H1 BuildTag = Task512 · 2026-12-13（Task510 全形残留清零）",
+                'ame415_buildTag = @"Task512 · 2026-12-13"' in tag
                 and "Task507 · 2026-12-10" not in tag)
     ok &= check("H2 电池登记 task508 双 runner",
                 "run_py task508     scripts/task508_selfcheck.py" in bat
                 and "run_py task508_self scripts/task508_selfcheck.py --selftest" in bat)
     ok &= check("H3 PROVENANCE Task508 条目（指纹延续 + 判例关键词）",
-                "## Task511 · 2026-12-12" in prov and "判决缓存" in prov)
+                "## Task512 · 2026-12-13" in prov and "判决缓存" in prov)
     return ok
 
 def main():
@@ -147,7 +147,7 @@ def main():
     ok &= gate_f(jl)
     ok &= gate_g(jl)
     ok &= gate_h(tag, bat, prov)
-    print(("ALL GREEN" if ok else "RED") + f"（本 selfcheck 源 = Task511 · 2026-12-12）")
+    print(("ALL GREEN" if ok else "RED") + f"（本 selfcheck 源 = Task512 · 2026-12-13）")
     return 0 if ok else 1
 
 def selftest():
